@@ -21,9 +21,9 @@ Commands:
   identity-verification <documentId> <assignmentId> <signerId>      Fetch a signer identity review and its evidence summary
   identity-image [options] <documentId> <assignmentId> <signerId>   Download identity review evidence while the review is open
   review-identity [options] <documentId> <assignmentId> <signerId>  Approve certification or reject and cancel the document after identity review
-  schedule [options] <documentId>                                   Schedule an assignment without sending or charging now (staging)
-  signer-capacities <documentId>                                    Read the capacities signers were assigned (staging)
-  notification-history <documentId>                                 Read notification delivery/open times (staging)
+  schedule [options] <documentId>                                   Schedule an assignment without sending or charging now
+  signer-capacities <documentId>                                    Read the capacities signers were assigned
+  notification-history <documentId>                                 Read notification delivery/open times
   help [command]                                                    display help for command
 ```
 
@@ -214,7 +214,7 @@ Options:
 ```text
 Usage: assinafy assignments schedule [options] <documentId>
 
-Schedule an assignment without sending or charging now (staging)
+Schedule an assignment without sending or charging now
 
 Arguments:
   documentId     Document ID
@@ -229,7 +229,7 @@ Options:
 ```text
 Usage: assinafy assignments signer-capacities [options] <documentId>
 
-Read the capacities signers were assigned (staging)
+Read the capacities signers were assigned
 
 Arguments:
   documentId  Document ID
@@ -243,7 +243,7 @@ Options:
 ```text
 Usage: assinafy assignments notification-history [options] <documentId>
 
-Read notification delivery/open times (staging)
+Read notification delivery/open times
 
 Arguments:
   documentId  Document ID

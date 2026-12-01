@@ -7,7 +7,7 @@ import { confirmDestructive } from '../lib/prompts';
 import { runWithClient } from '../lib/run';
 
 export const scheduledSendsCommand = new Command('scheduled-sends').description(
-	'List, cancel or send queued requests (staging)',
+	'List, cancel or send queued requests',
 );
 scheduledSendsCommand.addCommand(
 	addPaginationOptions(new Command('list').description('List queued assignments and envelopes'))

@@ -2,9 +2,7 @@
 
 _Português · [Read in English](README.en.md)_
 
-CLI e SDK TypeScript para as 147 operações de produção e 157 de staging publicadas da [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, envelopes, assinatura incorporada, OAuth e webhooks.
-
-Staging também oferece envios agendados, observadores, capacidades dos signatários e histórico de entrega: [fluxos e contratos](docs/sdk-reference.md#scheduled-sends-clientscheduledsends). Configure `ASSINAFY_BASE_URL=https://api.angry-pisco.stage.assinafy.com.br/v1` com credenciais próprias.
+CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 158 operações de produção publicadas.
 
 ## Instalação
 
@@ -178,7 +176,7 @@ Respostas envelopadas resolvem para `data`; listas paginadas retornam `{ data, m
 
 ## Referências e desenvolvimento
 
-- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 147 operações publicadas.
+- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 158 operações publicadas.
 - [Referência do SDK](docs/sdk-reference.md): métodos, helpers, compatibilidade e fluxos adicionais.
 - [Comandos](docs/README.md): documentos, signatários, assignments, signer, OAuth, auth, workspaces, usuários, templates, contratos, tags, fields, webhooks e configuração.
 - [Segurança](SECURITY.md), [contribuição](CONTRIBUTING.md) e [releases](docs/releasing.md).

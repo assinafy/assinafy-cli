@@ -32,7 +32,7 @@ import { BaseResource } from './base.js';
 
 /** Workspace envelopes keep separate document assignments and charge one document allowance. */
 export class EnvelopeResource extends BaseResource {
-	/** Schedule one envelope request; idempotency headers are not supported here (staging). */
+	/** Schedule one envelope request; idempotency headers are not supported here. */
 	async schedule(
 		payload: ICreateEnvelopePayload & { send_at: string | number },
 		accountId?: string,
@@ -45,7 +45,7 @@ export class EnvelopeResource extends BaseResource {
 		);
 	}
 
-	/** Estimate one reminder for the whole envelope without sending or charging (staging). */
+	/** Estimate one reminder for the whole envelope without sending or charging. */
 	async estimateResendCost(
 		envelopeId: string,
 		signerId: string,

@@ -5,7 +5,7 @@
 ```text
 Usage: assinafy scheduled-sends [options] [command]
 
-List, cancel or send queued requests (staging)
+List, cancel or send queued requests
 
 Options:
   -h, --help                          display help for command

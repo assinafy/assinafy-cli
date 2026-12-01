@@ -62,7 +62,7 @@ Source: git+https://github.com/commander-js/extra-typings.git
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## @types/node 26.6.6
+## @types/node 26.6.11
 
 License: MIT
 
@@ -124,7 +124,7 @@ Source: git+https://github.com/alexindigo/asynckit.git
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## axios 1.21.0
+## axios 1.21.1
 
 License: MIT
 
@@ -499,7 +499,7 @@ Source: git+https://github.com/43081j/fast-wrap-ansi.git
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## follow-redirects 1.16.2
+## follow-redirects 1.16.3
 
 License: MIT
 

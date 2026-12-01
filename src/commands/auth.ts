@@ -307,24 +307,6 @@ const resetPasswordCommand = new Command('reset-password')
 		});
 	});
 
-const apiKeyCreateCommand = new Command('create')
-	.description('Generate (and rotate) the current user API key')
-	.addOption(
-		new Option('--password <password>', 'Account password (prompted if omitted)').env(
-			'ASSINAFY_PASSWORD',
-		),
-	)
-	.action(async (opts, command) => {
-		await runWithClient(command, async ({ client, config }) => {
-			const password = opts.password ?? (await promptSecret('Password'));
-			const result = await withSpinner('Creating API key', config, () =>
-				client.auth.createApiKey(password),
-			);
-			printSuccess('API key generated', config);
-			printData(result, config, (r) => renderKeyValue({ api_key: r.api_key }));
-		});
-	});
-
 const apiKeyGetCommand = new Command('get')
 	.description('Show the masked current API key')
 	.action(async (_opts, command) => {
@@ -352,8 +334,7 @@ const apiKeyDeleteCommand = new Command('delete')
 	});
 
 const apiKeysCommand = new Command('api-keys')
-	.description('Manage the current user personal API key')
-	.addCommand(apiKeyCreateCommand)
+	.description('Inspect or revoke the current user personal API key')
 	.addCommand(apiKeyGetCommand)
 	.addCommand(apiKeyDeleteCommand);
 

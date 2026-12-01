@@ -4,7 +4,7 @@ _[Leia em português](README.md) · English_
 
 The official command-line interface and Node.js SDK for the [Assinafy API](https://api.assinafy.com.br/v1/docs), a Brazilian digital-signature platform. Upload PDFs, manage signers, request signatures, track activity history, and download certified documents — from a terminal, a shell script, or an application.
 
-The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api` covering all 147 published API operations.
+The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api`; the HTTP reference covers all 158 published production operations.
 
 This document reads top to bottom: install, authenticate, send your first signature request, then understand the model well enough to automate it. The [command reference](#command-reference) and [SDK](#nodejs-sdk) sections near the end are lookup tables you can jump to once the flow makes sense.
 
@@ -86,11 +86,11 @@ Use an API key for direct owner integrations, OAuth for customer-consented marke
 | OAuth access token | `Authorization: Bearer <token>` | Marketplace connections, limited to granted scopes and one workspace. |
 | User JWT           | `Authorization: Bearer <jwt>`   | User sessions and permitted account operations.                       |
 
-Generate an API key from the Assinafy dashboard, or from the CLI with an existing session:
+Generate an API key from the Assinafy dashboard. The CLI can inspect or revoke an existing key with a permitted user session:
 
 ```bash
-assinafy auth login you@example.com          # returns a JWT
-assinafy auth api-keys create --token <jwt>  # generates (and rotates) the key
+assinafy auth login user@example.com       # returns a JWT
+assinafy auth api-keys get --token <jwt>   # shows the masked key
 ```
 
 When two-factor authentication is enabled, `auth login` asks for an authenticator or recovery code (or reads `--mfa-code` / `ASSINAFY_MFA_CODE`); the challenge is single-use and expires after 5 minutes. `auth mfa enroll`, `confirm`, `list`, `recovery-codes`, and `remove` manage the authenticator and recovery codes.
@@ -450,7 +450,7 @@ Assinafy runs a **separate sandbox** at `https://sandbox.assinafy.com.br/v1`. It
 
 ## Command reference
 
-Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 147 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
+Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 158 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
 
 Global flags accepted by every command: `--api-key`, `--token`, `--account-id`, `--base-url`, `-p, --profile`, `--json`, `-q, --quiet`. `assinafy -v` prints the version.
 
@@ -480,6 +480,7 @@ assinafy send contract.pdf \
 | `documents thumbnail <id> [-o] [--force]`                                                 | Download the thumbnail (JPEG)                                                                     |
 | `documents download-page <id> <pageId> [-o] [--force]`                                    | Download one page (JPEG)                                                                          |
 | `documents activities <id>`                                                               | Activity log                                                                                      |
+| `documents cancel <id> [-y]`                                                              | Cancel an open document and retain its files and history                                          |
 | `documents delete <id> [-y]`                                                              | Delete a document                                                                                 |
 | `documents tags <id>`                                                                     | List attached tags                                                                                |
 | `documents tags-set <id> [tags...]`                                                       | Replace the tag set by name (none detaches all)                                                   |
@@ -559,7 +560,7 @@ Field definitions are what `--method collect` assignments gather. Run `fields ty
 
 ### `auth`
 
-`login <email> [--mfa-code]` · `social-login` · `link-social-login` · `change-password` · `request-password-reset <email>` · `reset-password --reset-token` · `api-keys create|get|delete` · `mfa verify --mfa-token [--mfa-code]` · `mfa list` · `mfa enroll [--label]` · `mfa confirm <methodId> [--code] [--password|--reauth-code]` · `mfa recovery-codes [--password|--mfa-code]` · `mfa remove <methodId> [--password|--mfa-code] [-y]`
+`login <email> [--mfa-code]` · `social-login` · `link-social-login` · `change-password` · `request-password-reset <email>` · `reset-password --reset-token` · `api-keys get|delete` · `mfa verify --mfa-token [--mfa-code]` · `mfa list` · `mfa enroll [--label]` · `mfa confirm <methodId> [--code] [--password|--reauth-code]` · `mfa recovery-codes [--password|--mfa-code]` · `mfa remove <methodId> [--password|--mfa-code] [-y]`
 
 For server-to-server use, prefer an API key (`assinafy login` or `--api-key`) and skip this group. `auth login`, `auth mfa verify`, `auth social-login`, `auth request-password-reset`, and `auth reset-password` run without stored credentials; the rest accept the API key or JWT documented for their endpoint.
 
@@ -653,9 +654,9 @@ The [release runbook](./docs/releasing.md) covers tags, trusted publishing, and 
 
 ## Contract boundaries
 
-- The production OpenAPI publishes 147 operations and the SDK implements all of them. Sandbox deployments can lag individual routes — account/user statistics and user notification preferences may return route-level 404s there despite being documented in production.
+- The production OpenAPI publishes 158 operations. The SDK intentionally omits personal API-key creation; create keys in the Assinafy dashboard. Masked lookup and revocation remain available.
 - The SDK keeps two platform-compatible template routes (`GET /accounts/{id}/templates/{id}` and its page download) that are absent from the published OpenAPI paths.
-- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 147 OpenAPI operations.
+- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 158 OpenAPI operations.
 - `send-token` sends the email-only body `{ "channel": "email", "recipient": "..." }`; WhatsApp and the older `{ "email" }` body are rejected by the API with `400`.
 - `signer documents` and `signer search` accept the workspace API key or token when `--access-code` is omitted.
 - Webhook signatures follow Standard Webhooks; `WebhookVerifier.verifyDelivery` implements the published scheme. The older `verify(body, signature)` method is deprecated and does not match Assinafy deliveries.
@@ -664,4 +665,4 @@ The [release runbook](./docs/releasing.md) covers tags, trusted publishing, and 
 
 MIT © Assinafy
 
-Staging publishes additional scheduled-send, watcher, signer-capacity, delivery-history and envelope-reminder-estimate operations. Set `ASSINAFY_BASE_URL=https://api.angry-pisco.stage.assinafy.com.br/v1` with staging credentials. See [SDK flows](docs/sdk-reference.md#scheduled-sends-clientscheduledsends) and [complete staging HTTP contracts](docs/api-reference-staging.md).
+Scheduled sends, document watchers, signer capacities, notification history and envelope reminder estimates are published production operations. See their [SDK flows](docs/sdk-reference.md#scheduled-sends-clientscheduledsends) and [HTTP contracts](docs/api-reference.md).

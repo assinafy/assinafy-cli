@@ -345,6 +345,7 @@ const cases: Case[] = [
 	],
 	['GET /v1/documents/statuses', (c) => c.documents.statuses(), undefined, 'array'],
 	['GET /v1/documents/{documentId}', (c) => c.documents.details(id)],
+	['PUT /v1/documents/{documentId}/cancel', (c) => c.documents.cancel(id)],
 	['DELETE /v1/documents/{documentId}', (c) => c.documents.delete(id), undefined, 'array'],
 	[
 		'PATCH /v1/documents/{documentId}',
@@ -627,11 +628,6 @@ const cases: Case[] = [
 	],
 	['GET /v1/users/self', (c) => c.users.self()],
 	['GET /v1/users/api-keys', (c) => c.auth.getApiKey()],
-	[
-		'POST /v1/users/api-keys',
-		(c) => c.auth.createApiKey('example-secret'),
-		{ password: 'example-secret' },
-	],
 	['DELETE /v1/users/api-keys', (c) => c.auth.deleteApiKey(), undefined, 'array'],
 	['GET /v1/accounts/{accountId}/webhooks/subscriptions', (c) => c.webhooks.get()],
 	[
@@ -730,10 +726,12 @@ const operations = ['', '-staging'].flatMap((suffix) => {
 	const manifest = JSON.parse(
 		readFileSync(new URL(`../../docs/api-operations${suffix}.json`, import.meta.url), 'utf8'),
 	) as { operations: { method: string; path: string }[] };
-	return manifest.operations.map(({ method, path }) => `${method} ${path}`);
+	return manifest.operations
+		.map(({ method, path }) => `${method} ${path}`)
+		.filter((operation) => operation !== 'POST /v1/users/api-keys');
 });
 
-it('has a transport case for every published operation', () => {
+it('has a transport case for every supported published operation', () => {
 	expect(cases.map(([operation]) => operation).sort()).toEqual([...new Set(operations)].sort());
 });
 

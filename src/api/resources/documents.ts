@@ -77,7 +77,7 @@ export interface IDocumentUploadOptions {
 }
 
 export class DocumentResource extends BaseResource {
-	/** Read contacts who receive a completion email without document access (staging). */
+	/** Read contacts who receive a completion email without document access. */
 	async listWatchers(documentId: string): Promise<ISigner[]> {
 		const id = this.requireId(documentId, 'Document ID');
 		return this.call('Failed to list document watchers', () =>
@@ -85,7 +85,7 @@ export class DocumentResource extends BaseResource {
 		);
 	}
 
-	/** Replace all watchers; an empty list clears them. Owner credentials required (staging). */
+	/** Replace all watchers; an empty list clears them. Owner credentials required. */
 	async setWatchers(documentId: string, watcherIds: string[]): Promise<ISigner[]> {
 		const id = this.requireId(documentId, 'Document ID');
 		if (
@@ -358,6 +358,12 @@ export class DocumentResource extends BaseResource {
 	async delete(documentId: string): Promise<IEmptyResult> {
 		const id = this.requireId(documentId, 'Document ID');
 		return this.call('Failed to delete document', () => this.http.delete(`/documents/${id}`));
+	}
+
+	/** Cancel an open document while retaining its files and history. */
+	async cancel(documentId: string): Promise<IDocumentDetailsResponse> {
+		const id = this.requireId(documentId, 'Document ID');
+		return this.call('Failed to cancel document', () => this.http.put(`/documents/${id}/cancel`));
 	}
 
 	/** List the tags attached to a document. */

@@ -23,7 +23,8 @@ Commands:
                                   existing credentials required)
   reset-password [options]        Complete a password reset with the emailed
                                   token (no existing credentials required)
-  api-keys                        Manage the current user personal API key
+  api-keys                        Inspect or revoke the current user personal
+                                  API key
   mfa                             Two-factor authentication: login verification,
                                   enrollment, and recovery codes
   help [command]                  display help for command
@@ -125,29 +126,15 @@ Options:
 ```text
 Usage: assinafy auth api-keys [options] [command]
 
-Manage the current user personal API key
+Inspect or revoke the current user personal API key
 
 Options:
   -h, --help           display help for command
 
 Commands:
-  create [options]     Generate (and rotate) the current user API key
   get                  Show the masked current API key
   delete|rm [options]  Revoke the current API key
   help [command]       display help for command
-```
-
-#### `assinafy auth api-keys create`
-
-```text
-Usage: assinafy auth api-keys create [options]
-
-Generate (and rotate) the current user API key
-
-Options:
-  --password <password>  Account password (prompted if omitted) (env:
-                         ASSINAFY_PASSWORD)
-  -h, --help             display help for command
 ```
 
 #### `assinafy auth api-keys get`

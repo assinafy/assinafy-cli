@@ -12,6 +12,7 @@ import {
 } from './api-doc-values.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const excludedSdkOperations = new Set(['POST /users/api-keys']);
 for (const suffix of ['', '-staging']) {
 	const manifest = JSON.parse(
 		readFileSync(path.join(root, 'docs', `api-operations${suffix}.json`), 'utf8'),
@@ -111,9 +112,10 @@ for (const suffix of ['', '-staging']) {
 		}
 	}
 
-	const unimplemented = manifest.operations.filter(
-		(operation) => !implemented.has(normalizeRoute(operation.method, operation.path)),
-	);
+	const unimplemented = manifest.operations.filter((operation) => {
+		const route = normalizeRoute(operation.method, operation.path);
+		return !excludedSdkOperations.has(route) && !implemented.has(route);
+	});
 	if (unimplemented.length > 0) {
 		throw new Error(
 			`SDK does not implement ${unimplemented.length} published operation(s): ${unimplemented
@@ -121,9 +123,15 @@ for (const suffix of ['', '-staging']) {
 				.join(', ')}`,
 		);
 	}
+	for (const operation of excludedSdkOperations) {
+		if (implemented.has(operation)) throw new Error(`SDK must not implement ${operation}`);
+	}
 
+	const excludedCount = manifest.operations.filter((operation) =>
+		excludedSdkOperations.has(normalizeRoute(operation.method, operation.path)),
+	).length;
 	console.log(
-		`Verified documentation and SDK coverage for ${manifest.operations.length} API operations`,
+		`Verified documentation for ${manifest.operations.length} API operations and SDK coverage for ${manifest.operations.length - excludedCount}`,
 	);
 }
 

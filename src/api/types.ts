@@ -259,7 +259,7 @@ export type IPaginatedResponse<T> = PaginatedResult<T>;
 
 export type ISignerListResponse = PaginatedResult<ISigner>;
 
-/** Capacity stated by the sender on the certificate page (staging). */
+/** Capacity stated by the sender on the certificate page. */
 export const SIGNER_CAPACITIES = [
 	'Sign',
 	'Approve',
@@ -1353,7 +1353,7 @@ export type NotificationPreferenceCode = (typeof NOTIFICATION_PREFERENCE_CODES)[
 export type INotificationPreferences = Record<NotificationPreferenceCode, boolean>;
 export type IUpdateNotificationPreferencesPayload = Partial<INotificationPreferences>;
 
-/** Authentication: API key payload returned by `POST /users/api-keys`. */
+/** Authentication: API key payload. */
 export interface IApiKeyResponse {
 	api_key: string | null;
 }
@@ -1580,7 +1580,7 @@ export interface IOAuthUserInfo {
 	email_verified?: boolean | null;
 }
 
-/** A queued assignment or envelope; staging deployment only. */
+/** A queued assignment or envelope. */
 export interface IScheduledSend {
 	resource?: string;
 	id: string;

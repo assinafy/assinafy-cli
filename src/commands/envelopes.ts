@@ -223,7 +223,7 @@ envelopesCommand.addCommand(
 
 envelopesCommand.addCommand(
 	new Command('schedule')
-		.description('Schedule an envelope without sending or charging now (staging)')
+		.description('Schedule an envelope without sending or charging now')
 		.requiredOption('--data <json>', 'Envelope JSON with send_at (ISO 8601 or Unix seconds)')
 		.action(async (opts, command) => {
 			await runWithClient(command, async ({ client, config }) => {
@@ -237,7 +237,7 @@ envelopesCommand.addCommand(
 );
 envelopesCommand.addCommand(
 	new Command('estimate-resend-cost')
-		.description('Estimate one envelope reminder without sending or charging (staging)')
+		.description('Estimate one envelope reminder without sending or charging')
 		.argument('<envelopeId>', 'Envelope ID')
 		.argument('<signerId>', 'Signer ID')
 		.action(async (id, signerId, _opts, command) => {

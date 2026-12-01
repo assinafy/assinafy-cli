@@ -84,6 +84,15 @@ describe('current API command coverage', () => {
 			true,
 		);
 	});
+
+	it('exposes document cancellation', () => {
+		expect(documentsCommand.commands.some((command) => command.name() === 'cancel')).toBe(true);
+	});
+
+	it('does not expose API-key creation', () => {
+		const apiKeys = authCommand.commands.find((command) => command.name() === 'api-keys');
+		expect(apiKeys?.commands.map((command) => command.name())).toEqual(['get', 'delete']);
+	});
 });
 
 describe('mutating option safety', () => {

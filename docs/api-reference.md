@@ -6,8 +6,8 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
-- Operations: 147
-- Contract SHA-256: `bd1c42d8293167ea95fc5ffcd26730960e37c219dc9a67f224295e6012c3d115`
+- Operations: 158
+- Contract SHA-256: `8300f6ac4d3b348777a60729fb5778d68c3eae260e8454bd7a2f842d322d8f66`
 
 ## Accounts
 
@@ -865,7 +865,7 @@ Called with an OAuth application token, this returns exactly one workspace: the 
 
 `POST /v1/accounts`
 
-Create a new workspace account owned by the authenticated user.
+Create a workspace owned by the authenticated user. Additional workspaces require ownership of a workspace with an active paid subscription or an active user contract.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -924,6 +924,24 @@ Example:
 ```json
 {
     "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
     "message": "Bad request.",
     "data": null,
     "code": "PlanRestricted",
@@ -2108,7 +2126,7 @@ Get a document by its ID. `decline_reason` is only present when the access token
 
 `DELETE /v1/documents/{documentId}`
 
-Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first.
+Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its signers and owner are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -2342,6 +2360,178 @@ Example:
     "message": "Bad request.",
     "data": null,
     "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Cancel document
+
+`PUT /v1/documents/{documentId}/cancel`
+
+Cancel a document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`), and keep it: it moves to `rejected_by_user`, its signers and owner are told, the cancellation is recorded, and the document, its files and its history stay. `DELETE /v1/documents/{documentId}` runs this same cancel before it deletes. A document every signer has already signed can't be cancelled by this route: its certification is underway, or it already closed. A document of an envelope can't be cancelled on its own while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`), or take the document out of it (`DELETE /v1/accounts/{accountId}/envelopes/{envelopeId}/documents/{documentId}`), which cancels it and keeps it.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Responses
+
+##### 200 — The cancelled document
+
+```json
+{
+    "data": {
+        "resource": "document",
+        "id": "example_id_3",
+        "account_id": "example_id_4",
+        "template_id": null,
+        "name": "document.pdf",
+        "status": "metadata_ready",
+        "artifacts": {
+            "original": "https://example.com/example-url-2"
+        },
+        "is_closed": false,
+        "signing_url": "https://example.com/example-url-3",
+        "verification_code": "example_secret",
+        "verification_url": "https://example.com/example-url-4",
+        "decline_reason": null,
+        "declined_by": null,
+        "tags": [
+            {
+                "id": "example_id_5",
+                "name": "string",
+                "color": "ff8800"
+            }
+        ],
+        "assignment": null,
+        "pages": [
+            {
+                "id": "example_id_6",
+                "number": 1,
+                "height": 2100,
+                "width": 1275,
+                "download_url": "https://example.com/example-url-5"
+            }
+        ],
+        "envelope_id": null,
+        "envelope": null,
+        "has_contract": true,
+        "created_at": "2026-06-03T03:54:16Z",
+        "updated_at": "2026-06-03T03:54:16Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — The document is not out for signature or held for an identity review.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 409 — The document belongs to an envelope that is still open (`EnvelopeOpen`), or every signer has signed it: it is being certificated or already is (`DocumentClosed`).
+
+```json
+{
+    "status": 409,
+    "code": "PlanRestricted",
+    "message": "Bad request.",
+    "data": null,
     "errors": [
         {
             "field": "full_name",
@@ -2886,6 +3076,229 @@ Detach a single tag from a document.
 }
 ```
 
+### List a document's watchers
+
+`GET /v1/documents/{documentId}/watchers`
+
+The contacts set with **Set a document's watchers**, in the order they were set. A deleted contact is left out.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Responses
+
+##### 200 — The document's watchers
+
+```json
+{
+    "data": [
+        {
+            "resource": "signer",
+            "id": "example_id_10",
+            "full_name": "Example User",
+            "email": "user1@example.com",
+            "whatsapp_phone_number": "+5500000000000",
+            "government_id": "00000000000",
+            "has_accepted_terms": false
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The document is not in the workspace.
+
+```json
+{
+    "status": 404,
+    "message": "Document not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Set a document's watchers
+
+`PUT /v1/documents/{documentId}/watchers`
+
+Replaces the document's watchers: up to 10 contacts of the workspace, each with an e-mail address, who follow the document without signing it. Each is e-mailed once the document ends: declined (naming who declined), expired or signed by all. The e-mail names the document and its sender, and nothing else of it: no link, no file. It is queued, so it goes out shortly after. Naming a contact here is what lets them receive it; the workspace's notification settings don't apply to them. A signer named as a watcher gets this e-mail besides their own. They can be set before the document is sent and changed until it ends; an empty list removes them all.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `watcher_ids` (array, required) — Contact ids, as **Create signer** answers them; one given twice counts once.
+
+Example:
+
+```json
+{
+    "watcher_ids": [
+        "example_id_10"
+    ]
+}
+```
+
+#### Responses
+
+##### 200 — The document's watchers
+
+```json
+{
+    "data": [
+        {
+            "resource": "signer",
+            "id": "example_id_10",
+            "full_name": "Example User",
+            "email": "user1@example.com",
+            "whatsapp_phone_number": "+5500000000000",
+            "government_id": "00000000000",
+            "has_accepted_terms": false
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — `watcher_ids` missing or not a list of ids; more than 10; an id that is not a contact of the workspace or a contact without an e-mail address; or the document has ended (expired, signed by all, declined, cancelled or failed).
+
+```json
+{
+    "status": 400,
+    "message": "A document takes at most 10 watchers."
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The document is not in the workspace.
+
+```json
+{
+    "status": 404,
+    "message": "Document not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ### Download document thumbnail
 
 `GET /v1/documents/{documentId}/thumbnail`
@@ -3202,7 +3615,7 @@ Generate a new document from a template. The request is checked (roles, fields, 
 Fields (`application/json`):
 
 - `signers` (array, required) — One entry per template role.
-- `editor_fields` (array) — Values for the fields placed on the template's `Editor` role, baked into the generated document. The `Editor` role takes no `signers` entry: it is filled only through this list. Every field placed on it needs an entry with a non-empty `value` (`400` otherwise); when it has no fields, send nothing. In `signers`, every `Signer` role needs an entry (`400` otherwise), and a `CopyReceiver` role takes an entry only for someone who should receive the certified document; a copy receiver's `verification_method`, `notification_methods` and `step` are ignored.
+- `editor_fields` (array) — Values for the fields placed on the template's `Editor` role, baked into the generated document. The `Editor` role takes no `signers` entry: it is filled only through this list. Every field placed on it needs an entry with a non-empty `value` (`400` otherwise); when it has no fields, send nothing. A CPF field's value written in digits must be a valid CPF (`400` naming the field); other text is stamped as given. In `signers`, every `Signer` role needs an entry (`400` otherwise), and a `CopyReceiver` role takes an entry only for someone who should receive the certified document; a copy receiver's `verification_method`, `notification_methods` and `step` are ignored.
 - `name` (string) — Title for the document. Defaults to the template name.
 - `message` (string) — Optional message sent to signers.
 - `expires_at` (string) — Assignment expiration date (ISO 8601). No expiration by default. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.
@@ -3215,9 +3628,9 @@ Example:
 {
     "signers": [
         {
-            "role_id": "example_id_10",
-            "id": "example_id_11",
-            "email": "user1@example.com",
+            "role_id": "example_id_11",
+            "id": "example_id_12",
+            "email": "user2@example.com",
             "name": "Maria Silva",
             "whatsapp_phone_number": "+5500000000000",
             "verification_method": "Email",
@@ -3230,7 +3643,7 @@ Example:
     ],
     "editor_fields": [
         {
-            "field_id": "example_id_12",
+            "field_id": "example_id_13",
             "value": "Field value"
         }
     ],
@@ -3350,7 +3763,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -3431,7 +3844,7 @@ Example:
 {
     "signers": [
         {
-            "role_id": "example_id_10",
+            "role_id": "example_id_11",
             "verification_method": "Whatsapp",
             "notification_methods": [
                 "Whatsapp"
@@ -3491,7 +3904,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -3591,10 +4004,10 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
     "data": [
         {
             "resource": "assignment",
-            "id": "example_id_13",
+            "id": "example_id_14",
             "document_id": "example_id_3",
             "created_at": "2026-06-03T03:54:16Z",
-            "sender_email": "user2@example.com",
+            "sender_email": "user3@example.com",
             "method": "virtual",
             "expires_at": null,
             "message": null,
@@ -3610,9 +4023,9 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
                     "completed": null,
                     "notification_history": null,
                     "resource": "signer",
-                    "id": "example_id_14",
+                    "id": "example_id_10",
                     "full_name": "Example User",
-                    "email": "user3@example.com",
+                    "email": "user1@example.com",
                     "whatsapp_phone_number": "+5500000000000",
                     "government_id": "00000000000",
                     "has_accepted_terms": false
@@ -3948,7 +4361,7 @@ Example — Create with input fields (method: collect):
     "data": {
         "resource": "assignment",
         "id": "example_id_21",
-        "sender_email": "user2@example.com",
+        "sender_email": "user3@example.com",
         "method": "virtual",
         "expires_at": "2021-09-30T21:00:00Z",
         "message": null,
@@ -4038,8 +4451,8 @@ Example — Create with input fields (method: collect):
     "message": "",
     "data": {
         "resource": "assignment",
-        "id": "example_id_13",
-        "sender_email": "user2@example.com",
+        "id": "example_id_14",
+        "sender_email": "user3@example.com",
         "method": "collect",
         "expires_at": "2021-09-30T21:00:00Z",
         "message": null,
@@ -4192,7 +4605,7 @@ Example — Create with input fields (method: collect):
 }
 ```
 
-##### 403 — The workspace's plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -4324,6 +4737,7 @@ Example:
     "signers": [
         {
             "verification_method": "Whatsapp",
+            "sign_as": "Sign",
             "notification_methods": [
                 "Email"
             ]
@@ -4385,7 +4799,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -4489,7 +4903,7 @@ Resend the signature-request notification to a signer of the assignment who has 
 }
 ```
 
-##### 400 — The document is not pending signature, the signer is not part of the assignment, has already signed, or waits for an earlier signing step; or the account lacks credits for the reminder.
+##### 400 — The document is not pending signature or its deadline (`expires_at`) has passed, the signer is not part of the assignment, has already signed, or waits for an earlier signing step; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; for a document of an envelope, a reminder through the envelope or any of its documents counts); or the account lacks credits for the reminder.
 
 ```json
 {
@@ -4583,7 +4997,7 @@ Resend the signature-request notification to a signer of the assignment who has 
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/estimate-resend-cost`
 
-Estimate the cost of resending the signature request to a signer. The response has its own shape (`total`, not `total_credits`), because a reminder uses no document.
+Estimate the cost of resending the signature request to a signer. The response has its own shape (`total`, not `total_credits`), because a reminder uses no document. It does not check whether the reminder would be accepted now: the reminder itself refuses a document past its deadline, or a signer reminded too recently or too often (`400`).
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -4691,10 +5105,10 @@ Example:
 {
     "data": {
         "resource": "assignment",
-        "id": "example_id_13",
+        "id": "example_id_14",
         "document_id": "example_id_3",
         "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "user2@example.com",
+        "sender_email": "user3@example.com",
         "method": "virtual",
         "expires_at": null,
         "message": null,
@@ -4710,9 +5124,9 @@ Example:
                 "completed": null,
                 "notification_history": null,
                 "resource": "signer",
-                "id": "example_id_14",
+                "id": "example_id_10",
                 "full_name": "Example User",
-                "email": "user3@example.com",
+                "email": "user1@example.com",
                 "whatsapp_phone_number": "+5500000000000",
                 "government_id": "00000000000",
                 "has_accepted_terms": false
@@ -5192,6 +5606,729 @@ Example:
 }
 ```
 
+### Get signer capacities
+
+`GET /v1/documents/{documentId}/signer-capacities`
+
+The capacity each signer of the document's assignment signs in, as the sender gave it with `sign_as` on **Create assignment**: `Sign` for a signer given none. In the order **Get document** lists the assignment's signers; an empty list for a document not sent yet. Reachable with the `documents:read` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Responses
+
+##### 200 — The signers' capacities
+
+```json
+{
+    "data": [
+        {
+            "signer_id": "example_id_15",
+            "sign_as": "Witness"
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The document is not in the workspace.
+
+```json
+{
+    "status": 404,
+    "message": "Document not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Get notification history with delivery times
+
+`GET /v1/documents/{documentId}/notification-history`
+
+Each signer of the document's assignment, in the order **Get document** lists them, with its `notification_history` as **Get document** gives it, each entry adding `delivered_at` and `opened_at`, `null` until then: an e-mail's first delivery and its first open or click; a WhatsApp message's delivery and read as WhatsApp last reported them. `opened_at` is a hint, not proof: a mail app or a link scanner can open a message before anyone reads it, and blocked images or WhatsApp read receipts turned off hide an open. An empty list for a document not sent yet. Reachable with the `documents:read` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Responses
+
+##### 200 — The signers' notification history
+
+```json
+{
+    "data": [
+        {
+            "signer_id": "example_id_15",
+            "notification_history": [
+                {
+                    "delivered_at": "2026-07-07T12:00:05Z",
+                    "opened_at": "2026-07-07T12:30:00Z",
+                    "event": "signature_request",
+                    "status": "failed",
+                    "error_code": "MailboxFull",
+                    "error_message": "A caixa de entrada do destinatário está cheia. Peça ao signatário para liberar espaço ou use outro e-mail.",
+                    "sent_at": "2026-07-07T12:00:00Z",
+                    "failed_at": "2026-07-07T12:05:00Z"
+                }
+            ]
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The document is not in the workspace.
+
+```json
+{
+    "status": 404,
+    "message": "Document not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Schedule an assignment
+
+`POST /v1/documents/{documentId}/scheduled-sends`
+
+Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers (`403 FreePlanSignerLimit`).
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `send_at` (object, required) — When to send: ISO 8601 with its offset (none means UTC), or a Unix time. From one hour to 90 days ahead.
+- `method` (string) — As in **Create assignment**; `virtual` when left out.
+- `signers` (array, required) — As in **Create assignment**; each must be a contact of the workspace.
+- `expires_at` (object) — As in **Create assignment**, an absolute time (ISO 8601 or a Unix time), or null for none; at least two hours after `send_at`, since the request must still have an hour left when it is made.
+
+Example:
+
+```json
+{
+    "send_at": "2026-11-20T09:00:00-03:00",
+    "method": "virtual",
+    "signers": [
+        {}
+    ],
+    "expires_at": null
+}
+```
+
+#### Responses
+
+##### 200 — The scheduled send
+
+```json
+{
+    "data": {
+        "resource": "scheduled_send",
+        "id": "example_id_27",
+        "type": "assignment",
+        "document_ids": [
+            "example_id_3"
+        ],
+        "status": "pending",
+        "send_at": "2026-11-20T12:00:00Z",
+        "next_attempt_at": null,
+        "assignment_id": null,
+        "envelope_id": null,
+        "failure_reason": null,
+        "created_at": "2026-11-14T18:00:00Z",
+        "processed_at": null
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; or the request refused as **Estimate assignment cost** refuses it.
+
+```json
+{
+    "status": 400,
+    "message": "The scheduled send must be at least one hour ahead."
+}
+```
+
+##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "code": "PlanRestricted",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The document is not in the workspace, or a signer named is not a contact of it.
+
+```json
+{
+    "status": 404,
+    "message": "Document not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### List scheduled sends
+
+`GET /v1/accounts/{accountId}/scheduled-sends`
+
+The workspace's scheduled sends, assignments and envelopes, newest first, whatever their status. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list. An OAuth app needs `documents:write` here, not only `documents:read`: a failed send's `failure_reason` can say the workspace's balance ran out or a member left, which an app learns only from a request it can make.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `page` | query | integer | no | Page number. |
+| `per-page` | query | integer | no | Records per page: 20 by default, at most 50; a larger value answers 50 a page. |
+| `document_id` | query | string | no | Only the sends of this document. |
+
+#### Responses
+
+##### 200 — The workspace's scheduled sends
+
+```json
+{
+    "data": [
+        {
+            "resource": "scheduled_send",
+            "id": "example_id_27",
+            "type": "assignment",
+            "document_ids": [
+                "example_id_3"
+            ],
+            "status": "pending",
+            "send_at": "2026-11-20T12:00:00Z",
+            "next_attempt_at": null,
+            "assignment_id": null,
+            "envelope_id": null,
+            "failure_reason": null,
+            "created_at": "2026-11-14T18:00:00Z",
+            "processed_at": null
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — `document_id` not text.
+
+```json
+{
+    "status": 400,
+    "message": "Give document_id as a document id.",
+    "errors": [
+        {
+            "field": "document_id",
+            "code": "Invalid",
+            "message": "Give document_id as a document id."
+        }
+    ]
+}
+```
+
+##### 403 — An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+```json
+{
+    "status": 403,
+    "code": "PlanRestricted",
+    "message": "Bad request.",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Cancel a scheduled send
+
+`PUT /v1/accounts/{accountId}/scheduled-sends/{scheduledSendId}/cancel`
+
+Cancels a `pending` scheduled send; nothing is sent or charged. A send already being sent, sent, failed or cancelled answers `409`.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `scheduledSendId` | path | string | yes | The scheduled send ID. |
+
+#### Responses
+
+##### 200 — The cancelled scheduled send
+
+```json
+{
+    "data": {
+        "resource": "scheduled_send",
+        "id": "example_id_27",
+        "type": "assignment",
+        "document_ids": [
+            "example_id_3"
+        ],
+        "status": "pending",
+        "send_at": "2026-11-20T12:00:00Z",
+        "next_attempt_at": null,
+        "assignment_id": null,
+        "envelope_id": null,
+        "failure_reason": null,
+        "created_at": "2026-11-14T18:00:00Z",
+        "processed_at": null
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+```json
+{
+    "status": 403,
+    "code": "PlanRestricted",
+    "message": "Bad request.",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The workspace does not exist, or the scheduled send is not the workspace's.
+
+```json
+{
+    "status": 404,
+    "message": "Scheduled send not found."
+}
+```
+
+##### 409 — Only a `pending` scheduled send can be cancelled.
+
+```json
+{
+    "status": 409,
+    "message": "Only a pending scheduled send can be cancelled."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Send a scheduled send now
+
+`PUT /v1/accounts/{accountId}/scheduled-sends/{scheduledSendId}/send`
+
+Makes a `pending` scheduled send's request now rather than at `send_at`: as **Create assignment** or **Create envelope** would make it then, as the member who scheduled it, with the same checks and charges. A refusal answers as that route would answer the member who scheduled it: no documents or credits left, a signer removed, the document already sent, the plan without Envelopes, a `max_total_credits` below the cost now (`409` `CreditCeilingExceeded`), the free plan's daily signer email limit with no room now (`429` `FreePlanEmailLimit`, with `Retry-After`), that member gone from the workspace (`400`) or the workspace's deletion pending (`403`); the send then stays `pending`, to go at `send_at` unless cancelled, and no one is e-mailed. A send already being sent, sent, failed or cancelled answers `409`.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `scheduledSendId` | path | string | yes | The scheduled send ID. |
+
+#### Responses
+
+##### 200 — The scheduled send, `sent`, with the assignment or envelope it created
+
+```json
+{
+    "data": {
+        "resource": "scheduled_send",
+        "id": "example_id_27",
+        "type": "assignment",
+        "document_ids": [
+            "example_id_3"
+        ],
+        "status": "pending",
+        "send_at": "2026-11-20T12:00:00Z",
+        "next_attempt_at": null,
+        "assignment_id": null,
+        "envelope_id": null,
+        "failure_reason": null,
+        "created_at": "2026-11-14T18:00:00Z",
+        "processed_at": null
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — The request refused as **Create assignment** or **Create envelope** refuses it, or the member who scheduled it has left the workspace. The send stays `pending`.
+
+```json
+{
+    "status": 400,
+    "message": "Account does not have enough documents."
+}
+```
+
+##### 403 — The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds three signers (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "code": "PlanRestricted",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The workspace does not exist, or the scheduled send is not the workspace's; or the document an assignment sends no longer exists (`Document not found.`), and the send stays `pending`.
+
+```json
+{
+    "status": 404,
+    "message": "Scheduled send not found."
+}
+```
+
+##### 409 — Only a `pending` scheduled send can be sent now; or the request's `max_total_credits` is below what it costs now (`CreditCeilingExceeded`, nothing charged), and the send stays `pending`.
+
+```json
+{
+    "status": 409,
+    "message": "Only a pending scheduled send can be sent now."
+}
+```
+
+##### 429 — The free plan's daily signer email limit has no room for its invitations now (`FreePlanEmailLimit`); `Retry-After` gives the seconds until it has. Nothing is charged and the send stays `pending`.
+
+```json
+{
+    "status": 429,
+    "message": "Bad request.",
+    "code": "PlanRestricted",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ### List WhatsApp notifications
 
 `GET /v1/documents/{documentId}/assignments/{assignmentId}/whatsapp-notifications`
@@ -5224,7 +6361,7 @@ List all WhatsApp notification messages sent for an assignment. The response inc
                 }
             ],
             "phone_number": "+5500000000000",
-            "signer_id": "example_id_27"
+            "signer_id": "example_id_28"
         }
     ],
     "status": 200,
@@ -5274,7 +6411,7 @@ List all WhatsApp notification messages sent for an assignment. The response inc
 
 `POST /v1/login`
 
-Authenticate with email and password and receive a JWT access token.
+Authenticate with email and password and receive a JWT access token. Returns `403` with code `UserInactive` when the password is right but the user has been deactivated.
 
 **Authentication:** none (public endpoint).
 
@@ -5303,7 +6440,7 @@ Example:
     "data": {
         "access_token": "example_credential",
         "user": {
-            "id": "example_id_28",
+            "id": "example_id_29",
             "name": "John Smith",
             "email": "user9@example.com",
             "telephone": "+5500000000000",
@@ -5335,6 +6472,24 @@ Example:
 ```json
 {
     "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
     "message": "Bad request.",
     "data": null,
     "code": "PlanRestricted",
@@ -5659,7 +6814,7 @@ Example:
     "data": {
         "access_token": "example_credential",
         "user": {
-            "id": "example_id_28",
+            "id": "example_id_29",
             "name": "John Smith",
             "email": "user9@example.com",
             "telephone": "+5500000000000",
@@ -5741,7 +6896,7 @@ The authenticated user's enrolled two-factor methods and how many recovery codes
     "data": {
         "methods": [
             {
-                "id": "example_id_29",
+                "id": "example_id_30",
                 "type": "Totp",
                 "label": "My phone",
                 "confirmed_at": "2026-09-09T14:21:03Z",
@@ -5820,7 +6975,7 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_29",
+        "id": "example_id_30",
         "secret": "example_secret",
         "provisioning_uri": "https://example.com/example-url-11"
     },
@@ -5886,7 +7041,7 @@ Example:
 
 ```json
 {
-    "id": "example_id_29",
+    "id": "example_id_30",
     "code": "123456",
     "password": "example_secret",
     "reauth_code": "string"
@@ -6226,7 +7381,7 @@ Example:
     "data": {
         "access_token": "example_credential",
         "user": {
-            "id": "example_id_28",
+            "id": "example_id_29",
             "name": "John Smith",
             "email": "user9@example.com",
             "telephone": "+5500000000000",
@@ -6440,7 +7595,7 @@ Retrieve a masked version of the existing API key. The full key cannot be retrie
 
 `POST /v1/users/api-keys`
 
-Generate an API key for the user, used via the `X-Api-Key` header. Generating a new key deletes the previous one. Never use an API key from a front-end application.
+Generate an API key for the user, used via the `X-Api-Key` header. Generating a new key deletes the previous one. Never use an API key from a front-end application. Requires a verified e-mail address and a confirmed two-factor authentication method. Otherwise returns `403` with code `EmailNotVerified` or `MfaRequired`.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -6469,6 +7624,24 @@ Example:
     },
     "status": 200,
     "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -6604,7 +7777,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_30",
+            "document_id": "example_id_31",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -6616,14 +7789,14 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_31",
+            "owner_id": "example_id_32",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_32"
+                    "id": "example_id_33"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
@@ -6641,7 +7814,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_30",
+            "document_id": "example_id_31",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -6653,20 +7826,20 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_31",
+            "owner_id": "example_id_32",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_32"
+                    "id": "example_id_33"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
             "updated_at": "2026-10-23T12:00:00Z",
             "document": {
-                "id": "example_id_30",
+                "id": "example_id_31",
                 "account_id": "example_id_4",
                 "template_id": null,
                 "name": "Contrato de prestação de serviços.pdf",
@@ -6773,7 +7946,7 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_31",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -6785,23 +7958,23 @@ The contract terms tracked on a document, with `amendments`: the documents that 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_32",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_33"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_33",
+                "document_id": "example_id_34",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_30",
+                "parent_document_id": "example_id_31",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -6843,9 +8016,9 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_34",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_31",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -6973,14 +8146,14 @@ Example — Set every term:
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "owner_id": "example_id_31",
+    "owner_id": "example_id_32",
     "metadata": {
         "crm_stage": "won"
     },
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_32"
+            "id": "example_id_33"
         }
     ]
 }
@@ -7002,11 +8175,11 @@ Example — Replace the external references:
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_32"
+            "id": "example_id_33"
         },
         {
             "system": "erp",
-            "id": "example_id_34"
+            "id": "example_id_35"
         }
     ]
 }
@@ -7016,7 +8189,7 @@ Example — Link an aditivo that changes the value and the end date:
 
 ```json
 {
-    "parent_document_id": "example_id_30",
+    "parent_document_id": "example_id_31",
     "relation_type": "amendment",
     "value": 130000,
     "end_date": "2028-06-30"
@@ -7035,7 +8208,7 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_31",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7047,14 +8220,14 @@ Example — Link an aditivo that changes the value and the end date:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_32",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_33"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7071,9 +8244,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_34",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_31",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -7113,9 +8286,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_34",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_31",
         "relation_type": "amendment",
         "number": 1,
         "status": "applied",
@@ -7261,7 +8434,7 @@ The family the document belongs to, seen from its root: the contract terms with 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_31",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7273,23 +8446,23 @@ The family the document belongs to, seen from its root: the contract terms with 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_32",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_33"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_33",
+                "document_id": "example_id_34",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_30",
+                "parent_document_id": "example_id_31",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -7423,7 +8596,7 @@ Example — Renew to a date with a new value:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_31",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7435,14 +8608,14 @@ Example — Renew to a date with a new value:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_32",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_33"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7580,7 +8753,7 @@ Example — Terminate with a reason:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_31",
         "status": "terminated",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7592,14 +8765,14 @@ Example — Terminate with a reason:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_32",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_33"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7719,7 +8892,7 @@ List the origins allowed to embed the workspace's signing pages, oldest first. R
 {
     "data": [
         {
-            "id": "example_id_35",
+            "id": "example_id_36",
             "origin": "https://example.com/example-url-14",
             "created_at": "2026-11-04T12:05:00Z"
         }
@@ -7818,7 +8991,7 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_35",
+        "id": "example_id_36",
         "origin": "https://example.com/example-url-14",
         "created_at": "2026-11-04T12:05:00Z"
     },
@@ -7935,7 +9108,7 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_35",
+        "id": "example_id_36",
         "origin": "https://example.com/example-url-14",
         "created_at": "2026-11-04T12:05:00Z"
     },
@@ -8278,8 +9451,8 @@ Example:
 {
     "data": {
         "signer_access_code": "example_secret",
-        "signer_id": "example_id_35",
-        "document_id": "example_id_36",
+        "signer_id": "example_id_36",
+        "document_id": "example_id_37",
         "verification_method": "Email",
         "embed_origins": [
             "https://example.com/example-url-14"
@@ -8341,7 +9514,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
     "data": [
         {
             "resource": "envelope",
-            "id": "example_id_37",
+            "id": "example_id_38",
             "name": "Contrato de prestação de serviços",
             "message": "Segue o contrato e seus anexos.",
             "documents": [
@@ -8356,7 +9529,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
                     },
                     "signers": [
                         {
-                            "id": "example_id_11",
+                            "id": "example_id_12",
                             "full_name": "Example User",
                             "email": "user10@example.com",
                             "whatsapp_phone_number": "+5500000000000",
@@ -8477,7 +9650,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
 
 `POST /v1/accounts/{accountId}/envelopes`
 
-Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). A refused request creates and charges nothing; `errors` names every field at fault.
+Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope (`403 FreePlanSignerLimit`). A refused request creates and charges nothing; `errors` names every field at fault.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -8507,7 +9680,7 @@ Example:
     "max_total_credits": 1.5,
     "signers": [
         {
-            "id": "example_id_11",
+            "id": "example_id_12",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -8540,11 +9713,11 @@ Example:
                 }
             ],
             "signer_ids": [
-                "example_id_11"
+                "example_id_12"
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_38"
+                "example_id_39"
             ]
         }
     ]
@@ -8559,7 +9732,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_38",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -8574,7 +9747,7 @@ Example:
                 },
                 "signers": [
                     {
-                        "id": "example_id_11",
+                        "id": "example_id_12",
                         "full_name": "Example User",
                         "email": "user10@example.com",
                         "whatsapp_phone_number": "+5500000000000",
@@ -8618,7 +9791,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -8743,7 +9916,7 @@ Example:
     "max_total_credits": 1.5,
     "signers": [
         {
-            "id": "example_id_11",
+            "id": "example_id_12",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -8776,11 +9949,11 @@ Example:
                 }
             ],
             "signer_ids": [
-                "example_id_11"
+                "example_id_12"
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_38"
+                "example_id_39"
             ]
         }
     ]
@@ -8835,7 +10008,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -8930,7 +10103,7 @@ One envelope of the workspace: its documents in order, each with its status and 
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_38",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -8945,7 +10118,7 @@ One envelope of the workspace: its documents in order, each with its status and 
                 },
                 "signers": [
                     {
-                        "id": "example_id_11",
+                        "id": "example_id_12",
                         "full_name": "Example User",
                         "email": "user10@example.com",
                         "whatsapp_phone_number": "+5500000000000",
@@ -9193,7 +10366,7 @@ Example:
     "message": "Segue o contrato e seus anexos.",
     "document_ids": [
         "example_id_3",
-        "example_id_39"
+        "example_id_40"
     ]
 }
 ```
@@ -9206,7 +10379,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_38",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -9221,7 +10394,7 @@ Example:
                 },
                 "signers": [
                     {
-                        "id": "example_id_11",
+                        "id": "example_id_12",
                         "full_name": "Example User",
                         "email": "user10@example.com",
                         "whatsapp_phone_number": "+5500000000000",
@@ -9363,7 +10536,7 @@ The envelope's trail: the activities of every document it has had, one taken out
 {
     "data": [
         {
-            "document_id": "example_id_40",
+            "document_id": "example_id_41",
             "document_name": "Contrato.pdf",
             "id": 4,
             "event": "assignment_created",
@@ -9679,7 +10852,7 @@ Reminds a signer of the whole envelope at once: one message, the envelope's invi
 }
 ```
 
-##### 400 — The signer has nothing left to sign in the envelope: every document of theirs is signed or closed; or the account lacks credits for the reminder.
+##### 400 — The signer has nothing left to sign in the envelope: every document of theirs is signed, closed or past its deadline; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; a reminder through any document of the envelope counts); or the account lacks credits for the reminder.
 
 ```json
 {
@@ -9769,11 +10942,113 @@ Reminds a signer of the whole envelope at once: one message, the envelope's invi
 }
 ```
 
+### Estimate envelope reminder cost
+
+`POST /v1/accounts/{accountId}/envelopes/{envelopeId}/signers/{signerId}/estimate-resend-cost`
+
+What reminding a signer of the whole envelope would cost, sending and charging nothing. The reminder is one message per notification method for all of the envelope's documents, so it costs what one document's reminder costs, whatever the number of documents, at the workspace's reminder prices: nothing by e-mail and the WhatsApp resend price by WhatsApp, unless its plan prices them otherwise. Answers as a document's reminder estimate. It does not check whether a reminder would be accepted now: the reminder itself refuses a closed envelope (`409`), and a signer with nothing left to sign or one reminded too recently or too often (`400`).
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `envelopeId` | path | string | yes | The envelope ID. |
+| `signerId` | path | string | yes | The signer ID. |
+
+#### Responses
+
+##### 200 — Cost estimate
+
+```json
+{
+    "data": {
+        "total": 0.45,
+        "breakdown": [
+            {
+                "code": "NotificationWhatsappResend",
+                "name": "Whatsapp Notification Resend",
+                "cost": 0.45
+            }
+        ],
+        "credit_balance": 10,
+        "has_sufficient_credits": true
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — An OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+```json
+{
+    "status": 403,
+    "code": "PlanRestricted",
+    "message": "Bad request.",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The envelope was not found, or the signer is not one of its signers.
+
+```json
+{
+    "status": 404,
+    "message": "Signer not found."
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ### Add document to envelope
 
 `POST /v1/accounts/{accountId}/envelopes/{envelopeId}/documents`
 
-Add a document to an open envelope for some of its signers. The document is checked as on creation: a `metadata_ready` document of the workspace with no assignment, signed on its virtual page or, with `collect`, on the fields placed in `entries`, with its own `expires_at` and `copy_receiver_ids`. An envelope holds up to 20 documents. It charges only its digital-certificate signatures, the envelope having paid for its document and its signers' notifications and identity checks when it was sent, and goes last in the envelope's order; a signer whose identity check the envelope approved is verified on it too. Each chosen signer is sent the envelope's invitation again, through the methods and with the link of their first invitation, now listing the new document, even once the document that invitation was sent from is taken out; the other signers hear nothing. The signers are the envelope's own: no one new joins once it was sent. Needs the Envelopes feature on the workspace's plan, as creating does. A refused request creates and charges nothing; `errors` names every field at fault.
+Add a document to an open envelope for some of its signers. The document is checked as on creation: a `metadata_ready` document of the workspace with no assignment, signed on its virtual page or, with `collect`, on the fields placed in `entries`, with its own `expires_at` and `copy_receiver_ids`. An envelope holds up to 20 documents, and 60 over its life, ones taken out included: past that, adding answers `400` and sends nothing. It charges only its digital-certificate signatures, the envelope having paid for its document and its signers' notifications and identity checks when it was sent, and goes last in the envelope's order; a signer whose identity check the envelope approved is verified on it too. Each chosen signer is sent the envelope's invitation again, through the methods and with the link of their first invitation, now listing the new document, even once the document that invitation was sent from is taken out; the other signers hear nothing. The signers are the envelope's own: no one new joins once it was sent. Needs the Envelopes feature on the workspace's plan, as creating does. A refused request creates and charges nothing; `errors` names every field at fault.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -9824,11 +11099,11 @@ Example:
         }
     ],
     "signer_ids": [
-        "example_id_11"
+        "example_id_12"
     ],
     "expires_at": "2026-12-31T23:59:59Z",
     "copy_receiver_ids": [
-        "example_id_38"
+        "example_id_39"
     ]
 }
 ```
@@ -9841,7 +11116,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_38",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -9856,7 +11131,7 @@ Example:
                 },
                 "signers": [
                     {
-                        "id": "example_id_11",
+                        "id": "example_id_12",
                         "full_name": "Example User",
                         "email": "user10@example.com",
                         "whatsapp_phone_number": "+5500000000000",
@@ -9884,7 +11159,7 @@ Example:
 }
 ```
 
-##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document, a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document, a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 ```json
 {
@@ -9900,7 +11175,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -10016,7 +11291,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_38",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -10031,7 +11306,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
                 },
                 "signers": [
                     {
-                        "id": "example_id_11",
+                        "id": "example_id_12",
                         "full_name": "Example User",
                         "email": "user10@example.com",
                         "whatsapp_phone_number": "+5500000000000",
@@ -10103,6 +11378,193 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
     "code": "PlanRestricted",
     "message": "Bad request.",
     "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Schedule an envelope
+
+`POST /v1/accounts/{accountId}/scheduled-sends`
+
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above three signers on free plans, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `send_at` (object) — When to send: ISO 8601 with its offset (none means UTC), or a Unix time. From one hour to 90 days ahead.
+- `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
+- `message` (string | null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
+- `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
+- `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
+
+Example:
+
+```json
+{
+    "send_at": "2026-11-20T09:00:00-03:00",
+    "name": "Contrato de prestação de serviços",
+    "message": "Segue o contrato e seus anexos.",
+    "max_total_credits": 1.5,
+    "signers": [
+        {
+            "id": "example_id_12",
+            "verification_method": "Email",
+            "notification_methods": [
+                "Email"
+            ],
+            "embedded": true
+        }
+    ],
+    "documents": [
+        {
+            "id": "example_id_3",
+            "method": "virtual",
+            "entries": [
+                {
+                    "page_id": "example_id_5",
+                    "fields": [
+                        {
+                            "signer_id": "example_id_5",
+                            "field_id": "example_id_5",
+                            "display_settings": {
+                                "left": 69,
+                                "top": 282,
+                                "width": 421,
+                                "height": 45.86,
+                                "fontFamily": "Arial",
+                                "fontSize": 22,
+                                "backgroundColor": "#D5EBFF"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "signer_ids": [
+                "example_id_12"
+            ],
+            "expires_at": "2026-12-31T23:59:59Z",
+            "copy_receiver_ids": [
+                "example_id_39"
+            ]
+        }
+    ]
+}
+```
+
+#### Responses
+
+##### 200 — The scheduled send
+
+```json
+{
+    "data": {
+        "resource": "scheduled_send",
+        "id": "example_id_27",
+        "type": "assignment",
+        "document_ids": [
+            "example_id_3"
+        ],
+        "status": "pending",
+        "send_at": "2026-11-20T12:00:00Z",
+        "next_attempt_at": null,
+        "assignment_id": null,
+        "envelope_id": null,
+        "failure_reason": null,
+        "created_at": "2026-11-14T18:00:00Z",
+        "processed_at": null
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — `send_at` missing, unreadable, less than an hour or more than 90 days ahead; a document's `expires_at` less than two hours after it; a document already assigned or in a scheduled send pending or being sent; or the request refused as **Estimate envelope cost** refuses it, in `errors`.
+
+```json
+{
+    "status": 400,
+    "message": "The scheduled send must be at least one hour ahead."
+}
+```
+
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+
+```json
+{
+    "status": 403,
+    "code": "PlanRestricted",
+    "message": "Bad request.",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
     "errors": [
         {
             "field": "full_name",
@@ -10459,7 +11921,7 @@ Fields (`application/json`):
 
 - `name` (string)
 - `regex` (string | null)
-- `is_active` (boolean)
+- `is_active` (boolean) — Whether the field is offered for new placements: the field list leaves an inactive one out unless `include_inactive` is set. Documents and templates already using an inactive field keep working: its values are still validated and signed.
 
 Example:
 
@@ -10649,7 +12111,7 @@ Validate an input value against a field definition. Typically called with a sign
 
 Fields (`application/json`):
 
-- `value` (object, required) — The input value to validate.
+- `value` (object, required) — The input value to validate. Zero, as a number or as text, is a value; null, `false`, empty text and an empty list are none.
 
 Example:
 
@@ -10804,7 +12266,7 @@ Example:
 ```json
 [
     {
-        "field_id": "example_id_41",
+        "field_id": "example_id_42",
         "value": "1111111111111"
     }
 ]
@@ -10818,7 +12280,7 @@ Example:
 {
     "data": [
         {
-            "field_id": "example_id_41",
+            "field_id": "example_id_42",
             "type": "cpf",
             "success": false,
             "error_message": "Invalid CPF."
@@ -11485,7 +12947,7 @@ Returns the profile of the user owning the access token. Not available to OAuth 
 ```json
 {
     "data": {
-        "id": "example_id_28",
+        "id": "example_id_29",
         "name": "John Smith",
         "email": "user9@example.com",
         "telephone": "+5500000000000",
@@ -11724,7 +13186,7 @@ Claims about the user who authorized this token. Requires the openid scope; name
 
 ```json
 {
-    "sub": "example_id_31",
+    "sub": "example_id_32",
     "name": "Maria Silva",
     "email": null,
     "email_verified": null
@@ -11943,7 +13405,7 @@ Retrieve a publicly shared document by ID. Public endpoint.
 
 `PUT /v1/public/documents/{documentId}/send-token`
 
-Send a one-time access token to a signer of a public document, so they can view it. The document must be pending signature, and `recipient` must belong to a signer of the document who has not signed yet. Only the `email` channel is supported. Public endpoint.
+Sends the signer this document's signature request again, by e-mail, with its existing link, and its verification code when the signer's verification method uses one: nothing is renewed. A `200` means the request was accepted, not that the e-mail was delivered. The document must be pending signature and within its deadline, and `recipient` must be the e-mail address of a signer of the document who has not signed yet and whose turn has come. A signer gets it through this route at most once every two minutes, whoever asks; an envelope's documents share the signer's one interval. A send that failed may still have gone out, so it counts, unless it was refused before sending. Public endpoint.
 
 **Authentication:** none (public endpoint).
 
@@ -11958,14 +13420,14 @@ Send a one-time access token to a signer of a public document, so they can view 
 Fields (`application/json`):
 
 - `channel` (string, required) — Where to send the token. Only `email` is supported.
-- `recipient` (string, required) — The signer's address on that channel — for `email`, the signer's email address.
+- `recipient` (string, required) — The signer's e-mail address, as text.
 
 Example:
 
 ```json
 {
     "channel": "email",
-    "recipient": "user1@example.com"
+    "recipient": "user2@example.com"
 }
 ```
 
@@ -11978,20 +13440,20 @@ Example:
     "data": {
         "document": {
             "resource": "document",
-            "id": "example_id_42",
+            "id": "example_id_43",
             "name": "Contract.pdf",
             "page_count": 3,
             "created_by": "Jane Doe"
         },
         "channel": "email",
-        "recipient": "user1@example.com"
+        "recipient": "user2@example.com"
     },
     "status": 200,
     "message": ""
 }
 ```
 
-##### 400 — One or more fields failed validation.
+##### 400 — The document is not pending signature, or its deadline has passed; `channel` or `recipient` is missing or not text; `channel` is not `email`; or the signer already signed, their step has not started (sequential signing), or they are not notified by e-mail.
 
 ```json
 {
@@ -12009,11 +13471,29 @@ Example:
 }
 ```
 
-##### 404 — The requested resource does not exist.
+##### 404 — The document doesn't exist, or `recipient` is not one of its signers.
 
 ```json
 {
     "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 429 — The signer was sent their invitation through this route less than two minutes ago; `Retry-After` gives the seconds left.
+
+```json
+{
+    "status": 429,
     "message": "Bad request.",
     "data": null,
     "code": "PlanRestricted",
@@ -12083,9 +13563,9 @@ Return the signer identified by the signer access code, including the `has_signa
         "is_signature_reusable": false,
         "verification_method": "Email",
         "resource": "signer",
-        "id": "example_id_14",
+        "id": "example_id_10",
         "full_name": "Example User",
-        "email": "user3@example.com",
+        "email": "user1@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
         "has_accepted_terms": false
@@ -12573,9 +14053,9 @@ Return the document and the signer's assignment items, scoped to the signer acce
             ],
             "completed": false,
             "resource": "signer",
-            "id": "example_id_14",
+            "id": "example_id_10",
             "full_name": "Example User",
-            "email": "user3@example.com",
+            "email": "user1@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
             "has_accepted_terms": false
@@ -12705,7 +14185,7 @@ Return the document and the signer's assignment items, scoped to the signer acce
 
 `GET /v1/sign`
 
-Retrieve the document a signer has been invited to sign, using the signer access code. Marks the document as viewed. The assignment carries only this signer's items, and leaves out the other signers, their signing links (`signing_urls`), the copy receivers and the signing `summary`. The response adds `current_signer`: this signer, with their `verification_method`, `notification_methods` and `completed` (whether they have already signed). Returns 409 while the document is still being prepared (retry with backoff). Once the signer is done (signed, or the document was declined, cancelled, expired or failed; for a document of an envelope, with every document of the envelope they are on) for more than 30 minutes, or the workspace was deleted, the code is closed: this returns only `id`, `name`, `status`, `current_signer` and `certified_copy`, with `is_signer_access_closed: true` (and `envelope`, when asked for), and the signer's other endpoints answer `410`. `certified_copy` says whether the signer can ask for the certified copy again (`POST /v1/sign/certified-copy`): `available`, the `notification_method` it goes on and, for WhatsApp, `resends_left`.
+Retrieve the document a signer has been invited to sign, using the signer access code. Marks the document as viewed. The assignment carries only this signer's items, and leaves out the other signers, their signing links (`signing_urls`), the copy receivers and the signing `summary`. The response adds `current_signer`: this signer, with their `verification_method`, `notification_methods` and `completed` (whether they have already signed). Returns 409 `DocumentNotReady` while the document is still being prepared (retry with backoff), and 409 `DocumentClosed` once it was declined, cancelled, expired or failed, until the code closes (don't retry). Once the signer is done (signed, or the document was declined, cancelled, expired or failed; for a document of an envelope, with every document of the envelope they are on) for more than 30 minutes, or the workspace was deleted, the code is closed: this returns only `id`, `name`, `status`, `current_signer` and `certified_copy`, with `is_signer_access_closed: true` (and `envelope`, when asked for), and the signer's other endpoints answer `410`. `certified_copy` says whether the signer can ask for the certified copy again (`POST /v1/sign/certified-copy`): `available`, the `notification_method` it goes on and, for WhatsApp, `resends_left`.
 
 **Signers whose verification method is `DigitalCertificate`** must have confirmed their data *and* accepted the terms before this returns the document; otherwise it is `400`. Both are satisfied in one call to `PUT /v1/documents/{documentId}/signers/confirm-data` with `has_accepted_terms: true`, so send that before this endpoint — the `has_accepted_terms` query parameter here is too late to open the gate. `PUT /v1/signers/accept-terms` also works and is never gated.
 
@@ -12733,9 +14213,9 @@ Retrieve the document a signer has been invited to sign, using the signer access
             ],
             "completed": false,
             "resource": "signer",
-            "id": "example_id_14",
+            "id": "example_id_10",
             "full_name": "Example User",
-            "email": "user3@example.com",
+            "email": "user1@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
             "has_accepted_terms": false
@@ -12789,14 +14269,14 @@ Retrieve the document a signer has been invited to sign, using the signer access
 }
 ```
 
-##### 400 — A digital-certificate signer has not yet confirmed their data or accepted the terms, the signer's step has not started yet (sequential signing), or, with the code of a document of an envelope, `document_id` is no document id.
+##### 400 — A digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), the signer's step has not started yet (sequential signing), or, with the code of a document of an envelope, `document_id` is no document id.
 
 ```json
 {
     "status": 400,
     "message": "Bad request.",
-    "data": null,
     "code": "PlanRestricted",
+    "data": null,
     "errors": [
         {
             "field": "full_name",
@@ -12825,7 +14305,7 @@ Retrieve the document a signer has been invited to sign, using the signer access
 }
 ```
 
-##### 409 — The document is not ready to be viewed yet.
+##### 409 — `DocumentNotReady`: the document is still being prepared, retry with backoff. `DocumentClosed`: it closed (declined, cancelled, expired or failed) and won't open again, don't retry; the message names its status.
 
 ```json
 {
@@ -12883,7 +14363,7 @@ Retrieve the document a signer has been invited to sign, using the signer access
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}`
 
-Sign a document with input fields (collect method): submit the signer's item values, completing their items. Signing again after the signer has signed changes nothing and returns the current assignment. For **virtual** assignments the signer must first confirm their data via `PUT /v1/documents/{documentId}/signers/confirm-data`, otherwise this returns `400` (Signer data must be confirmed before signing). Signers whose verification method is `DigitalCertificate` cannot use this endpoint — their signature must be produced through `POST /v1/signers/certificate/start` + `/complete`, and this returns `400`. The request body is a JSON array of item entries. Uses the signer access code. With the code of a document of an envelope, it acts on the signer's request on the document the route names, if that document is in the same envelope, carrying the code's e-mail or WhatsApp verification there.
+Sign a document with input fields (collect method): submit the signer's item values, completing their items. An item left out is filled when it can be: a read-only field (the signature date) takes its own value and an optional one stays empty; one the signer must give is refused. Signing again after the signer has signed changes nothing and returns `200` with the current assignment, even once that signature closed the document. For **virtual** assignments the signer must first confirm their data via `PUT /v1/documents/{documentId}/signers/confirm-data`, otherwise this returns `400` (Signer data must be confirmed before signing). On a `collect` assignment the signer must have both a `signature` and an `initial` image stored (`POST /v1/signature`), even when the document has no `initial` field; otherwise this returns `400`. Signers whose verification method is `DigitalCertificate` cannot use this endpoint — their signature must be produced through `POST /v1/signers/certificate/start` + `/complete`, and this returns `400`. The request body is a JSON array of item entries; on a `virtual` assignment it is ignored, so send an empty array. Uses the signer access code. With the code of a document of an envelope, it acts on the signer's request on the document the route names, if that document is in the same envelope, carrying the code's e-mail or WhatsApp verification there.
 
 **Authentication:** signer access code (`signer-access-code` query or body parameter).
 
@@ -12929,7 +14409,7 @@ Example:
 }
 ```
 
-##### 200 — Signing result
+##### 200 — Signing result: the assignment as the signer reads it in their list of documents, with no `signing_urls`, only their own `items`, and the other parties' contact details and ID number null.
 
 ```json
 {
@@ -12939,14 +14419,14 @@ Example:
 }
 ```
 
-##### 400 — Signer data must be confirmed before signing (virtual assignments), the signer must sign with a digital certificate through the digital certificate endpoints, an entry names a page, field or item that is not one of this signer's, or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
+##### 400 — Signer data must be confirmed before signing (virtual assignments; `SignerDataUnconfirmed`), the signer's code was not verified (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not accepted the terms (`TermsNotAccepted`), the signer has no stored `signature` or `initial` image (collect assignments), the signer must sign with a digital certificate through the digital certificate endpoints (`DigitalCertificateRequired`), an entry names a page, field or item that is not one of this signer's, the entries leave out a field the signer must give (named in the message), or the signer's step has not started yet (sequential signing). Nothing is signed when an entry is refused.
 
 ```json
 {
     "status": 400,
     "message": "Bad request.",
-    "data": null,
     "code": "PlanRestricted",
+    "data": null,
     "errors": [
         {
             "field": "full_name",
@@ -12975,7 +14455,7 @@ Example:
 }
 ```
 
-##### 409 — The document is not ready to be signed yet.
+##### 409 — `DocumentNotReady`: the document can't be signed now: still being prepared (retry with backoff), held for an identity review, or being certificated. `DocumentClosed`: it closed (declined, cancelled, expired or failed, or certificated) and won't open again, don't retry; the message names its status.
 
 ```json
 {
@@ -13088,7 +14568,7 @@ Example:
 }
 ```
 
-##### 400 — `decline_reason` is missing or longer than 2000 characters, the assignment or the document is no longer pending, or the signer's step has not started yet (sequential signing).
+##### 400 — `decline_reason` is missing or longer than 2000 characters, the assignment or the document is no longer pending, the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`), or the signer's step has not started yet (sequential signing).
 
 ```json
 {
@@ -13179,8 +14659,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_43",
-        "example_id_44"
+        "example_id_44",
+        "example_id_45"
     ]
 }
 ```
@@ -13215,14 +14695,14 @@ Example:
 }
 ```
 
-##### 400 — A listed document is not a virtual document of this signer, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope.
+##### 400 — A listed document is not a virtual document of this signer, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; the signer must first confirm their data (`SignerDataUnconfirmed`); the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`); a digital-certificate signer has not accepted the terms (`TermsNotAccepted`); or the signer signs with a digital certificate (`DigitalCertificateRequired`).
 
 ```json
 {
     "status": 400,
     "message": "Bad request.",
-    "data": null,
     "code": "PlanRestricted",
+    "data": null,
     "errors": [
         {
             "field": "full_name",
@@ -13307,8 +14787,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_43",
-        "example_id_44"
+        "example_id_44",
+        "example_id_45"
     ],
     "decline_reason": "Unfavorable terms."
 }
@@ -13344,7 +14824,7 @@ Example:
 }
 ```
 
-##### 400 — A listed document is not this signer's, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope. Nothing is declined.
+##### 400 — A listed document is not this signer's, is not pending signature, waits for an earlier signing step, or, for the code of a document of an envelope, is not part of that envelope; or the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`). Nothing is declined.
 
 ```json
 {
@@ -13544,7 +15024,7 @@ Example:
 
 `PUT /v1/documents/{documentId}/signers/confirm-data`
 
-The signer confirms or updates their data before signing. Uses the signer access code. With the code of a document of an envelope, it acts on the signer's request on the document the route names, if that document is in the same envelope, carrying the code's e-mail or WhatsApp verification there. The code's own document, taken out of its envelope, takes the confirmation too while a document of the envelope still awaits signatures: it signs nothing (that document stays cancelled) and opens the reads a certificate or identity-check signer's method gates, so the signer reaches the documents left.
+The signer confirms or updates their data before signing. Only `email`, `whatsapp_phone_number` and `has_accepted_terms` are read; other keys are ignored. Uses the signer access code. With the code of a document of an envelope, it acts on the signer's request on the document the route names, if that document is in the same envelope, carrying the code's e-mail or WhatsApp verification there. The code's own document, taken out of its envelope, takes the confirmation too while a document of the envelope still awaits signatures: it signs nothing (that document stays cancelled) and opens the reads a certificate or identity-check signer's method gates, so the signer reaches the documents left.
 
 **Authentication:** signer access code (`signer-access-code` query or body parameter).
 
@@ -13620,7 +15100,7 @@ Example:
 }
 ```
 
-##### 400 — An e-mail or WhatsApp number the signer's methods need is missing, invalid or not theirs, or the signer's step has not started yet (sequential signing).
+##### 400 — An e-mail or WhatsApp number the signer's methods need is missing, invalid or not theirs, or the signer's step has not started yet (sequential signing). A newly supplied undeliverable e-mail returns code `InvalidEmail`.
 
 ```json
 {
@@ -13708,7 +15188,7 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 {
     "data": {
         "full_name": "Example User",
-        "email": "user3@example.com",
+        "email": "user1@example.com",
         "has_accepted_terms": true
     },
     "status": 200,
@@ -13716,14 +15196,14 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 }
 ```
 
-##### 400 — The signer's verification is not done yet (e.g. the e-mail code), or the signer's step has not started yet (sequential signing).
+##### 400 — The signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`), or the signer's step has not started yet (sequential signing).
 
 ```json
 {
     "status": 400,
     "message": "Bad request.",
-    "data": null,
     "code": "PlanRestricted",
+    "data": null,
     "errors": [
         {
             "field": "full_name",
@@ -13774,7 +15254,7 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 
 `POST /v1/signature`
 
-Upload the signer's signature (or initials) image as the raw request body. Uses the signer access code.
+Upload the signer's signature (or initials) image as the raw request body, a PNG or JPEG file. Uses the signer access code. The image is stored on the signer, one per `type`, and serves all of their documents: an upload replaces the previous image of its type, and a document is stamped with the image stored when it is certificated, so documents signed earlier and not yet certificated get the new one too. An image larger than 1000 px on a side is scaled down to fit; transparency is kept.
 
 **Authentication:** signer access code (`signer-access-code` query or body parameter).
 
@@ -13823,7 +15303,7 @@ Example:
 }
 ```
 
-##### 400 — The image is not a PNG or JPEG file, or it is blank; or the signer's step has not started yet (sequential signing).
+##### 400 — The image is not a PNG or JPEG file (`code` `SignatureImageInvalid`), or it is blank (`SignatureImageBlank`); the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or the signer's step has not started yet (sequential signing).
 
 ```json
 {
@@ -13989,7 +15469,7 @@ Download the signer's stored signature/initials image. Uses the signer access co
 
 `GET /v1/signers/{signerId}/documents`
 
-List the documents a signer is party to. Accepts either the signer access code or the account's own credentials (API key or bearer token) — with account credentials, the signer must belong to that account's workspace. With the signer access code, `signerId` must be the code's own signer (otherwise `403`), only documents whose signing step has been reached are listed (for the code of a document of an envelope, only that envelope's documents), and each assignment leaves out `signing_urls`.
+List the documents a signer is party to. Accepts either the signer access code or the account's own credentials (API key or bearer token) — with account credentials, the signer must belong to that account's workspace. With the signer access code, `signerId` must be the code's own signer (otherwise `403`), only documents whose signing step has been reached are listed (for the code of a document of an envelope, only that envelope's documents), and each assignment leaves out `signing_urls`, has only the signer's own `items`, and gives every other signer and copy receiver, in `signers`, `copy_receivers` and `summary.signers`, with `email`, `whatsapp_phone_number` and `government_id` null, `notification_history` empty, and `identity_verification_status` null where present.
 
 **Authentication:** signer access code (`signer-access-code` query or body parameter) or Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -14108,7 +15588,7 @@ List the documents a signer is party to. Accepts either the signer access code o
 }
 ```
 
-##### 400 — With a signer access code, the signer's step has not started yet (sequential signing); or `envelope_id` is not text, an entry of `errors`.
+##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
 
 ```json
 {
@@ -14275,7 +15755,7 @@ Search the documents a signer is party to (compact representation). Accepts eith
 }
 ```
 
-##### 400 — With a signer access code, the signer's step has not started yet (sequential signing); or `envelope_id` is not text, an entry of `errors`.
+##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
 
 ```json
 {
@@ -14561,7 +16041,7 @@ Example:
 }
 ```
 
-##### 400 — The signer's step has not started yet (sequential signing), or, with the code of a document of an envelope, `document_id` is no document id.
+##### 400 — The signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`), or, with the code of a document of an envelope, `document_id` is no document id.
 
 ```json
 {
@@ -14736,9 +16216,9 @@ List the signers of a workspace.
     "data": [
         {
             "resource": "signer",
-            "id": "example_id_14",
+            "id": "example_id_10",
             "full_name": "Example User",
-            "email": "user3@example.com",
+            "email": "user1@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
             "has_accepted_terms": false
@@ -14789,7 +16269,7 @@ List the signers of a workspace.
 
 `POST /v1/accounts/{accountId}/signers`
 
-Create a signer in the workspace.
+Create a signer in the workspace. An undeliverable e-mail returns `400` with code `InvalidEmail`.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -14805,7 +16285,7 @@ Fields (`application/json`):
 
 - `full_name` (string, required)
 - `email` (string)
-- `whatsapp_phone_number` (string) — E.164; normalized on save.
+- `whatsapp_phone_number` (string) — E.164; normalized on save. A number written with `+` is read with the country code it names first, and as Brazilian if it isn't valid there; one without `+` is read as a Brazilian area code and number first.
 - `government_id` (string) — Signer's CPF (11 digits) or CNPJ (14 characters; may be alphanumeric). Formatting is accepted and the value is normalized on save. Required before the signer can use a verification method that identifies them by CPF.
 
 Example:
@@ -14813,7 +16293,7 @@ Example:
 ```json
 {
     "full_name": "Example User",
-    "email": "user3@example.com",
+    "email": "user1@example.com",
     "whatsapp_phone_number": "+5500000000000",
     "government_id": "00000000000"
 }
@@ -14827,9 +16307,9 @@ Example:
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_14",
+        "id": "example_id_10",
         "full_name": "Example User",
-        "email": "user3@example.com",
+        "email": "user1@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
         "has_accepted_terms": false
@@ -14916,9 +16396,9 @@ Retrieve a signer's information.
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_14",
+        "id": "example_id_10",
         "full_name": "Example User",
-        "email": "user3@example.com",
+        "email": "user1@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
         "has_accepted_terms": false
@@ -14986,7 +16466,7 @@ Retrieve a signer's information.
 
 `PUT /v1/accounts/{accountId}/signers/{signerId}`
 
-Update a signer's information. Only the fields sent change; send just the ones you are changing.
+Update a signer's information. Only the fields sent change; send just the ones you are changing. An undeliverable new e-mail returns `400` with code `InvalidEmail`.
 
 **Clearing a field:** `null` or `"` clears `email`, `whatsapp_phone_number` and `government_id` (`whatsapp_phone_number` is stored as `null` either way; the other two keep the value sent). `full_name` cannot be cleared.
 
@@ -15007,7 +16487,7 @@ Fields (`application/json`):
 
 - `full_name` (string)
 - `email` (string) — Can't be changed or cleared while the signer has verified it on an in-flight document, or on a document of an envelope while another of their documents of it is in flight (`400`).
-- `whatsapp_phone_number` (string) — E.164; normalized on save, and compared after normalizing, so the same number in another format is not a change. Can't be changed or cleared while the signer has verified it on an in-flight document, or on a document of an envelope while another of their documents of it is in flight (`400`).
+- `whatsapp_phone_number` (string) — E.164; normalized on save, and compared after normalizing, so the same number in another format is not a change. A number written with `+` is read with the country code it names first, and as Brazilian if it isn't valid there; one without `+` is read as a Brazilian area code and number first. Can't be changed or cleared while the signer has verified it on an in-flight document, or on a document of an envelope while another of their documents of it is in flight (`400`).
 - `government_id` (string) — Signer's CPF (11 digits) or CNPJ (14 characters; may be alphanumeric). Formatting is accepted and the value is normalized on save.
 
 Example:
@@ -15015,7 +16495,7 @@ Example:
 ```json
 {
     "full_name": "Example User",
-    "email": "user3@example.com",
+    "email": "user1@example.com",
     "whatsapp_phone_number": "+5500000000000",
     "government_id": "00000000000"
 }
@@ -15029,9 +16509,9 @@ Example:
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_14",
+        "id": "example_id_10",
         "full_name": "Example User",
-        "email": "user3@example.com",
+        "email": "user1@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
         "has_accepted_terms": false
@@ -15651,7 +17131,7 @@ The `status` field of a template is one of:
     "data": [
         {
             "resource": "template",
-            "id": "example_id_45",
+            "id": "example_id_46",
             "name": "template.pdf",
             "document_name": null,
             "message": null,
@@ -16095,14 +17575,14 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
     "data": [
         {
             "resource": "activity_dispatching_history",
-            "id": "example_id_46",
+            "id": "example_id_47",
             "event": "document_ready",
             "activity_id": 456,
-            "endpoint_id": "example_id_47",
+            "endpoint_id": "example_id_48",
             "endpoint": "https://example.com/example-url-21",
             "payload": null,
             "delivered": true,
-            "webhook_id": "example_id_48",
+            "webhook_id": "example_id_49",
             "attempt": 2,
             "kind": "scheduled",
             "will_retry": true,
@@ -16178,14 +17658,14 @@ Sends the entry's event to the entry's endpoint once, now, even while the endpoi
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_46",
+        "id": "example_id_47",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_47",
+        "endpoint_id": "example_id_48",
         "endpoint": "https://example.com/example-url-21",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_48",
+        "webhook_id": "example_id_49",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,
@@ -16297,7 +17777,7 @@ List the account's webhook endpoints, oldest first. Requires the `account:read` 
     "data": [
         {
             "resource": "activity_event_subscription",
-            "id": "example_id_47",
+            "id": "example_id_48",
             "name": "ERP",
             "url": "https://example.com/example-url-22",
             "email": "user13@example.com",
@@ -16404,7 +17884,7 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_48",
         "name": "ERP",
         "url": "https://example.com/example-url-22",
         "email": "user13@example.com",
@@ -16618,7 +18098,7 @@ Retrieve one webhook endpoint. Requires the `account:read` OAuth scope.
 {
     "data": {
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_48",
         "name": "ERP",
         "url": "https://example.com/example-url-22",
         "email": "user13@example.com",
@@ -16742,7 +18222,7 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_48",
         "name": "ERP",
         "url": "https://example.com/example-url-22",
         "email": "user13@example.com",
@@ -17155,14 +18635,14 @@ Sends the endpoint one `webhook_test` event now, signed and sent like any delive
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_46",
+        "id": "example_id_47",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_47",
+        "endpoint_id": "example_id_48",
         "endpoint": "https://example.com/example-url-21",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_48",
+        "webhook_id": "example_id_49",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,

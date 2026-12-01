@@ -20,6 +20,7 @@ Commands:
   thumbnail [options] <id>                       Download the document thumbnail (JPEG)
   download-page [options] <id> <pageId>          Download a single document page (JPEG)
   activities [options] <id>                      Show one page of the activity log for a document
+  cancel [options] <id>                          Cancel an open document while retaining its files and history
   delete|rm [options] <id>                       Delete a document
   tags <id>                                      List the tags attached to a document
   tags-set <id> [tags...]                        Replace a document tag set by name
@@ -33,8 +34,8 @@ Commands:
   send-token [options] <id>                      Email a one-time access token to a signer of a pending document
   progress <id>                                  Show signing progress for a document
   wait [options] <id>                            Poll a document until it is ready (or fails / times out)
-  watchers <documentId>                          List document watchers (staging; owner credentials required)
-  set-watchers [options] <documentId>            Replace contacts notified when the document ends (staging)
+  watchers <documentId>                          List document watchers (owner credentials required)
+  set-watchers [options] <documentId>            Replace contacts notified when the document ends
   help [command]                                 display help for command
 ```
 
@@ -202,6 +203,21 @@ Options:
   --per-page <n>  Items per page
   --sort <field>  Sort by id or -id (default: -id, newest first)
   -h, --help      display help for command
+```
+
+### `assinafy documents cancel`
+
+```text
+Usage: assinafy documents cancel [options] <id>
+
+Cancel an open document while retaining its files and history
+
+Arguments:
+  id          Document ID
+
+Options:
+  -y, --yes   Skip the confirmation prompt
+  -h, --help  display help for command
 ```
 
 ### `assinafy documents delete`
@@ -408,7 +424,7 @@ Options:
 ```text
 Usage: assinafy documents watchers [options] <documentId>
 
-List document watchers (staging; owner credentials required)
+List document watchers (owner credentials required)
 
 Arguments:
   documentId  Document ID
@@ -422,7 +438,7 @@ Options:
 ```text
 Usage: assinafy documents set-watchers [options] <documentId>
 
-Replace contacts notified when the document ends (staging)
+Replace contacts notified when the document ends
 
 Arguments:
   documentId            Document ID

@@ -307,6 +307,22 @@ const deleteCommand = new Command('delete')
 		});
 	});
 
+const cancelCommand = new Command('cancel')
+	.description('Cancel an open document while retaining its files and history')
+	.argument('<id>', 'Document ID')
+	.option('-y, --yes', 'Skip the confirmation prompt')
+	.action(async (id, opts, command) => {
+		await runWithClient(command, async ({ client, config }) => {
+			const ok = await confirmDestructive(`Cancel document ${id}?`, Boolean(opts.yes));
+			if (!ok) return;
+			const document = await withSpinner('Cancelling document', config, () =>
+				client.documents.cancel(id),
+			);
+			printSuccess(`Cancelled document ${id}`, config);
+			printData(document, config);
+		});
+	});
+
 const tagsCommand = new Command('tags')
 	.description('List the tags attached to a document')
 	.argument('<id>', 'Document ID')
@@ -539,6 +555,7 @@ export const documentsCommand = new Command('documents')
 	.addCommand(thumbnailCommand)
 	.addCommand(downloadPageCommand)
 	.addCommand(activitiesCommand)
+	.addCommand(cancelCommand)
 	.addCommand(deleteCommand)
 	.addCommand(tagsCommand)
 	.addCommand(tagsSetCommand)
@@ -555,7 +572,7 @@ export const documentsCommand = new Command('documents')
 
 documentsCommand.addCommand(
 	new Command('watchers')
-		.description('List document watchers (staging; owner credentials required)')
+		.description('List document watchers (owner credentials required)')
 		.argument('<documentId>', 'Document ID')
 		.action(async (id, _opts, command) => {
 			await runWithClient(command, async ({ client, config }) => {
@@ -565,7 +582,7 @@ documentsCommand.addCommand(
 );
 documentsCommand.addCommand(
 	new Command('set-watchers')
-		.description('Replace contacts notified when the document ends (staging)')
+		.description('Replace contacts notified when the document ends')
 		.argument('<documentId>', 'Document ID')
 		.requiredOption('--watcher-ids <json>', 'JSON array of contact IDs; [] removes all watchers')
 		.action(async (id, opts, command) => {

@@ -294,7 +294,7 @@ export const assignmentsCommand = new Command('assignments')
 
 assignmentsCommand.addCommand(
 	new Command('schedule')
-		.description('Schedule an assignment without sending or charging now (staging)')
+		.description('Schedule an assignment without sending or charging now')
 		.argument('<documentId>', 'Document ID')
 		.requiredOption('--data <json>', 'Assignment JSON with send_at (ISO 8601 or Unix seconds)')
 		.action(async (id, opts, command) => {
@@ -315,8 +315,8 @@ for (const [name, method] of [
 		new Command(name)
 			.description(
 				name === 'signer-capacities'
-					? 'Read the capacities signers were assigned (staging)'
-					: 'Read notification delivery/open times (staging)',
+					? 'Read the capacities signers were assigned'
+					: 'Read notification delivery/open times',
 			)
 			.argument('<documentId>', 'Document ID')
 			.action(async (id, _opts, command) => {

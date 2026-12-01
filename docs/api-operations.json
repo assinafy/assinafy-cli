@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "bd1c42d8293167ea95fc5ffcd26730960e37c219dc9a67f224295e6012c3d115",
+  "hash": "8300f6ac4d3b348777a60729fb5778d68c3eae260e8454bd7a2f842d322d8f66",
   "operations": [
     {
       "method": "GET",
@@ -163,6 +163,14 @@
       "hasRequestBody": true
     },
     {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/signer-capacities",
+      "tag": "Assignments",
+      "summary": "Get signer capacities",
+      "operationId": "6daa15d8655f99845cf17c23d20a9aea",
+      "hasRequestBody": false
+    },
+    {
       "method": "POST",
       "path": "/v1/login",
       "tag": "Authentication",
@@ -307,6 +315,14 @@
       "hasRequestBody": true
     },
     {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/cancel",
+      "tag": "Documents",
+      "summary": "Cancel document",
+      "operationId": "c793201fa6dbc4e109bbea08894c3ab5",
+      "hasRequestBody": false
+    },
+    {
       "method": "GET",
       "path": "/v1/documents/{documentId}/download/{artifactName}",
       "tag": "Documents",
@@ -353,6 +369,22 @@
       "summary": "Detach document tag",
       "operationId": "8011e62c2c57c68797e3da40b27e9cc6",
       "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/watchers",
+      "tag": "Documents",
+      "summary": "List a document's watchers",
+      "operationId": "7ecfff3791dd9808618ba634dff087ba",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/watchers",
+      "tag": "Documents",
+      "summary": "Set a document's watchers",
+      "operationId": "52c71922a6c64fddd4513ce92772491e",
+      "hasRequestBody": true
     },
     {
       "method": "GET",
@@ -484,6 +516,14 @@
     },
     {
       "method": "POST",
+      "path": "/v1/accounts/{accountId}/envelopes/{envelopeId}/signers/{signerId}/estimate-resend-cost",
+      "tag": "Envelopes",
+      "summary": "Estimate envelope reminder cost",
+      "operationId": "f16c3c68b20af5fdc3758b0484dd3488",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
       "path": "/v1/accounts/{accountId}/envelopes/{envelopeId}/documents",
       "tag": "Envelopes",
       "summary": "Add document to envelope",
@@ -604,6 +644,14 @@
     },
     {
       "method": "GET",
+      "path": "/v1/documents/{documentId}/notification-history",
+      "tag": "Assignments",
+      "summary": "Get notification history with delivery times",
+      "operationId": "4adb1abce1c8086884b47f126ab54f74",
+      "hasRequestBody": false
+    },
+    {
+      "method": "GET",
       "path": "/v1/accounts/{accountId}/notification-policy",
       "tag": "Accounts",
       "summary": "Get the workspace notification policy",
@@ -705,6 +753,46 @@
       "summary": "Update my push notification preferences",
       "operationId": "25d7de6c8ba5a6718612b0b7eb08956c",
       "hasRequestBody": true
+    },
+    {
+      "method": "POST",
+      "path": "/v1/documents/{documentId}/scheduled-sends",
+      "tag": "Assignments",
+      "summary": "Schedule an assignment",
+      "operationId": "0a37e9f88de36cc3c76d7577ce2322a5",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/scheduled-sends",
+      "tag": "Assignments",
+      "summary": "List scheduled sends",
+      "operationId": "75d9f5d4568e8e7cad214320cbf0450a",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/scheduled-sends",
+      "tag": "Envelopes",
+      "summary": "Schedule an envelope",
+      "operationId": "629950248a869b5fe0f8d4cecc0c623a",
+      "hasRequestBody": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/scheduled-sends/{scheduledSendId}/cancel",
+      "tag": "Assignments",
+      "summary": "Cancel a scheduled send",
+      "operationId": "d1598396bc5fbd8b13895555a8e2c938",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/scheduled-sends/{scheduledSendId}/send",
+      "tag": "Assignments",
+      "summary": "Send a scheduled send now",
+      "operationId": "07b9d3df4de843789391718ee8731e75",
+      "hasRequestBody": false
     },
     {
       "method": "GET",

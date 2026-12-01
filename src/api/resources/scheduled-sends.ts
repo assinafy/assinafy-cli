@@ -2,7 +2,7 @@ import type { IScheduledSend, IScheduledSendListParams, PaginatedResult } from '
 import { cleanParams } from '../utils.js';
 import { BaseResource } from './base.js';
 
-/** Follow requests queued by assignments.schedule or envelopes.schedule (staging). */
+/** Follow requests queued by assignments.schedule or envelopes.schedule. */
 export class ScheduledSendResource extends BaseResource {
 	async list(
 		params: IScheduledSendListParams = {},

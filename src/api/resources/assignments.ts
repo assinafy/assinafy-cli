@@ -158,7 +158,7 @@ function normaliseSignerRef(
 }
 
 export class AssignmentResource extends BaseResource {
-	/** Keep a request for later; no invitation or charge until the server sends it (staging). */
+	/** Keep a request for later; no invitation or charge until the server sends it. */
 	async schedule(
 		documentId: string,
 		payload: ICreateAssignmentPayload & { send_at: string | number },

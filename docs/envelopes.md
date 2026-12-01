@@ -23,8 +23,8 @@ Commands:
   resend <envelopeId> <signerId>                       Resend one signer’s envelope invitation; paid channels cost credits
   add-document [options] <envelopeId>                  Add a processed document and notify its envelope signers
   remove-document [options] <envelopeId> <documentId>  Cancel and remove an open document, notifying its recipients
-  schedule [options]                                   Schedule an envelope without sending or charging now (staging)
-  estimate-resend-cost <envelopeId> <signerId>         Estimate one envelope reminder without sending or charging (staging)
+  schedule [options]                                   Schedule an envelope without sending or charging now
+  estimate-resend-cost <envelopeId> <signerId>         Estimate one envelope reminder without sending or charging
   help [command]                                       display help for command
 ```
 
@@ -216,7 +216,7 @@ Options:
 ```text
 Usage: assinafy envelopes schedule [options]
 
-Schedule an envelope without sending or charging now (staging)
+Schedule an envelope without sending or charging now
 
 Options:
   --data <json>  Envelope JSON with send_at (ISO 8601 or Unix seconds)
@@ -228,7 +228,7 @@ Options:
 ```text
 Usage: assinafy envelopes estimate-resend-cost [options] <envelopeId> <signerId>
 
-Estimate one envelope reminder without sending or charging (staging)
+Estimate one envelope reminder without sending or charging
 
 Arguments:
   envelopeId  Envelope ID

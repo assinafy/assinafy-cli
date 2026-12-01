@@ -1,6 +1,5 @@
 import { ValidationError } from '../errors.js';
 import type {
-	IApiKeyResponse,
 	IEmptyResult,
 	ILoginResponse,
 	IMaskedApiKeyResponse,
@@ -134,14 +133,6 @@ export class AuthenticationResource extends BaseResource {
 		if (!payload.token) throw new ValidationError('token is required');
 		return this.call('Failed to link social login', () =>
 			this.http.post('/auth/link-social-login', payload),
-		);
-	}
-
-	/** `POST /users/api-keys` — generate (and rotate) the current user's API key. */
-	async createApiKey(password: string): Promise<IApiKeyResponse> {
-		if (!password) throw new ValidationError('password is required');
-		return this.call('Failed to create API key', () =>
-			this.http.post('/users/api-keys', { password }),
 		);
 	}
 

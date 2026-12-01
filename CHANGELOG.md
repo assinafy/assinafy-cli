@@ -6,6 +6,19 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-01
+
+### Added
+
+- Document cancellation in the SDK and CLI, retaining files and history for open documents.
+
+### Changed
+
+- Production scheduled sends, document watchers, signer capacities, notification history and envelope reminder estimates are documented and exposed without environment-specific labels.
+- The generated production reference covers all 158 published operations with current request, response and error contracts.
+- Personal API-key creation is no longer exposed by the SDK or CLI; masked lookup and revocation remain available.
+- Update Axios, Node.js declarations, Biome and Vitest within the existing compatibility ranges.
+
 ## [2.9.1] - 2026-11-24
 
 ### Changed
