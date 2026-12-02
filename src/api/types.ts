@@ -760,7 +760,8 @@ export interface IWorkspaceResponse {
 		DigitalCertificate: boolean;
 		VerificationIdDocumentFaceMatchBasic: boolean;
 		WhatsappNotification: boolean;
-		VerificationBypass: boolean;
+		/** @deprecated Retained for older responses; current responses omit this feature. */
+		VerificationBypass?: boolean;
 		Embed: boolean;
 	};
 	created_at: string;
@@ -890,14 +891,14 @@ export interface IDocumentStatsRow {
 	signature_requests_notification_email: number;
 	/** Requests notified by WhatsApp; multi-channel requests count in each notification channel. */
 	signature_requests_notification_whatsapp: number;
-	/** Requests created without a notification. */
-	signature_requests_notification_bypass: number;
+	/** @deprecated Retained for older responses; current statistics omit this counter. */
+	signature_requests_notification_bypass?: number;
 	/** Requests verified with an email token. */
 	signature_requests_verification_email: number;
 	/** Requests verified with a WhatsApp token. */
 	signature_requests_verification_whatsapp: number;
-	/** Requests signed without token verification. */
-	signature_requests_verification_bypass: number;
+	/** @deprecated Retained for older responses; current statistics omit this counter. */
+	signature_requests_verification_bypass?: number;
 	/** Requests signed with the signer's ICP-Brasil digital certificate. */
 	signature_requests_verification_digital_certificate: number;
 	signature_requests_viewed: number;

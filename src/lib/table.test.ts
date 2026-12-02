@@ -71,10 +71,8 @@ describe('renderDocumentStats', () => {
 					signature_requests: 3,
 					signature_requests_notification_email: 4,
 					signature_requests_notification_whatsapp: 5,
-					signature_requests_notification_bypass: 6,
 					signature_requests_verification_email: 7,
 					signature_requests_verification_whatsapp: 8,
-					signature_requests_verification_bypass: 9,
 					signature_requests_verification_digital_certificate: 10,
 					signature_requests_viewed: 11,
 					signature_requests_completed: 12,
@@ -86,22 +84,18 @@ describe('renderDocumentStats', () => {
 		for (const heading of [
 			'NOTIFY EMAIL',
 			'NOTIFY WA',
-			'NOTIFY BYPASS',
 			'VERIFY EMAIL',
 			'VERIFY WA',
-			'VERIFY BYPASS',
 			'VERIFY CERT',
 			'VIEWED',
 		]) {
 			expect(out).toContain(heading);
 		}
-		expect(out.split('\n')[1]?.trim().split(/\s+/).slice(-10)).toEqual([
+		expect(out.split('\n')[1]?.trim().split(/\s+/).slice(-8)).toEqual([
 			'4',
 			'5',
-			'6',
 			'7',
 			'8',
-			'9',
 			'10',
 			'11',
 			'12',

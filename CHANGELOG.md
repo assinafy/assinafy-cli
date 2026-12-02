@@ -6,6 +6,17 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-02
+
+### Fixed
+
+- Workspace signing features and document statistics match the current response fields while retaining optional legacy SDK properties for compatibility.
+
+### Changed
+
+- The generated production reference covers all 147 published operations with current request, response and error contracts.
+- Update Axios to 1.22 within the existing compatibility range.
+
 ## [2.10.0] - 2026-12-01
 
 ### Added

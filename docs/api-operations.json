@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "8300f6ac4d3b348777a60729fb5778d68c3eae260e8454bd7a2f842d322d8f66",
+  "hash": "0ab3e88bbb3b76e7133afc153f12759743969c473bf5329f0eb2974bac201562",
   "operations": [
     {
       "method": "GET",
@@ -200,14 +200,6 @@
       "tag": "Authentication",
       "summary": "Change password",
       "operationId": "aae47ded024b93634bebe51d72629c5a",
-      "hasRequestBody": true
-    },
-    {
-      "method": "POST",
-      "path": "/v1/authentication/mfa/verify",
-      "tag": "Authentication",
-      "summary": "Complete a two-factor login",
-      "operationId": "9ea9814ff561803efd9f68fe549ef5a5",
       "hasRequestBody": true
     },
     {
@@ -604,46 +596,6 @@
     },
     {
       "method": "GET",
-      "path": "/v1/users/self/mfa",
-      "tag": "Authentication",
-      "summary": "List two-factor methods",
-      "operationId": "9147d8d9d2e6bd305d6d574107a6edba",
-      "hasRequestBody": false
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/self/mfa/totp",
-      "tag": "Authentication",
-      "summary": "Start authenticator enrollment",
-      "operationId": "555fe2357f9fc70f9c05fe884a6cd99b",
-      "hasRequestBody": true
-    },
-    {
-      "method": "PUT",
-      "path": "/v1/users/self/mfa/totp/confirm",
-      "tag": "Authentication",
-      "summary": "Confirm authenticator enrollment",
-      "operationId": "777393d6a37829f88147df5345af6175",
-      "hasRequestBody": true
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/self/mfa/recovery-codes",
-      "tag": "Authentication",
-      "summary": "Regenerate recovery codes",
-      "operationId": "cdb12748ba14cede2779c111f1c6e01e",
-      "hasRequestBody": true
-    },
-    {
-      "method": "DELETE",
-      "path": "/v1/users/self/mfa/{customId}",
-      "tag": "Authentication",
-      "summary": "Remove a two-factor method",
-      "operationId": "fec05054a3e21e9ef5b248edcb736873",
-      "hasRequestBody": true
-    },
-    {
-      "method": "GET",
       "path": "/v1/documents/{documentId}/notification-history",
       "tag": "Assignments",
       "summary": "Get notification history with delivery times",
@@ -1011,22 +963,6 @@
       "hasRequestBody": false
     },
     {
-      "method": "POST",
-      "path": "/v1/authentication/social-login",
-      "tag": "Authentication",
-      "summary": "Social login",
-      "operationId": "63a7589594fbd879ed3c6ff94e730d70",
-      "hasRequestBody": true
-    },
-    {
-      "method": "POST",
-      "path": "/v1/auth/link-social-login",
-      "tag": "Authentication",
-      "summary": "Link social login",
-      "operationId": "5bbe27d54e92cff16e0792930a74403d",
-      "hasRequestBody": true
-    },
-    {
       "method": "GET",
       "path": "/v1/accounts/{accountId}/stats",
       "tag": "Accounts",
@@ -1104,30 +1040,6 @@
       "tag": "Users",
       "summary": "Get the authenticated user",
       "operationId": "072ee2a4df4601447e3e35ab26f528fa",
-      "hasRequestBody": false
-    },
-    {
-      "method": "GET",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Get API key",
-      "operationId": "cd9aacf93332736955494b6d76520244",
-      "hasRequestBody": false
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Create API key",
-      "operationId": "693178f8c4dffa8ee8b2db24eef8b9d5",
-      "hasRequestBody": true
-    },
-    {
-      "method": "DELETE",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Delete API key",
-      "operationId": "12fa71cc0dbac4b53a00629fa206d577",
       "hasRequestBody": false
     },
     {

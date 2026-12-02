@@ -6,8 +6,8 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
-- Operations: 158
-- Contract SHA-256: `8300f6ac4d3b348777a60729fb5778d68c3eae260e8454bd7a2f842d322d8f66`
+- Operations: 147
+- Contract SHA-256: `0ab3e88bbb3b76e7133afc153f12759743969c473bf5329f0eb2974bac201562`
 
 ## Accounts
 
@@ -50,7 +50,6 @@ Retrieve a workspace account the user belongs to.
             "DigitalCertificate": true,
             "VerificationIdDocumentFaceMatchBasic": false,
             "WhatsappNotification": true,
-            "VerificationBypass": false,
             "Embed": false
         },
         "created_at": "2026-06-03T03:54:16Z"
@@ -168,7 +167,6 @@ Example:
             "DigitalCertificate": true,
             "VerificationIdDocumentFaceMatchBasic": false,
             "WhatsappNotification": true,
-            "VerificationBypass": false,
             "Embed": false
         },
         "created_at": "2026-06-03T03:54:16Z"
@@ -814,7 +812,6 @@ Called with an OAuth application token, this returns exactly one workspace: the 
                 "DigitalCertificate": true,
                 "VerificationIdDocumentFaceMatchBasic": false,
                 "WhatsappNotification": true,
-                "VerificationBypass": false,
                 "Embed": false
             },
             "created_at": "2026-06-03T03:54:16Z"
@@ -909,7 +906,6 @@ Example:
             "DigitalCertificate": true,
             "VerificationIdDocumentFaceMatchBasic": false,
             "WhatsappNotification": true,
-            "VerificationBypass": false,
             "Embed": false
         },
         "created_at": "2026-06-03T03:54:16Z"
@@ -1238,10 +1234,8 @@ Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) re
             "signature_requests": 61,
             "signature_requests_notification_email": 55,
             "signature_requests_notification_whatsapp": 18,
-            "signature_requests_notification_bypass": 3,
             "signature_requests_verification_email": 48,
             "signature_requests_verification_whatsapp": 6,
-            "signature_requests_verification_bypass": 3,
             "signature_requests_verification_digital_certificate": 4,
             "signature_requests_viewed": 44,
             "signature_requests_completed": 52,
@@ -3763,7 +3757,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -3904,7 +3898,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -4605,7 +4599,7 @@ Example — Create with input fields (method: collect):
 }
 ```
 
-##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -4799,7 +4793,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -5809,7 +5803,7 @@ Each signer of the document's assignment, in the order **Get document** lists th
 
 `POST /v1/documents/{documentId}/scheduled-sends`
 
-Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers (`403 FreePlanSignerLimit`).
+Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit).
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -5877,7 +5871,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds three signers (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -6239,7 +6233,7 @@ Makes a `pending` scheduled send's request now rather than at `send_at`: as **Cr
 }
 ```
 
-##### 403 — The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds three signers (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
+##### 403 — The workspace's plan lacks a feature the request uses (`PlanRestricted`), the free workspace exceeds its signer limit (`FreePlanSignerLimit`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending. The send stays `pending`.
 
 ```json
 {
@@ -6781,962 +6775,6 @@ Example:
 }
 ```
 
-### Complete a two-factor login
-
-`POST /v1/authentication/mfa/verify`
-
-Exchanges the `mfa_token` returned by login for an access token. `code` is either the 6-digit code from the authenticator app or one of the recovery codes issued at enrollment. The challenge is single-use and expires 5 minutes after login.
-
-**Authentication:** none (public endpoint).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `mfa_token` (string, required) — The token returned by the login response.
-- `code` (string, required) — A 6-digit authenticator code, or a recovery code such as ABCD-EFGH-JKMN.
-
-Example:
-
-```json
-{
-    "mfa_token": "example_secret",
-    "code": "123456"
-}
-```
-
-#### Responses
-
-##### 200 — Access token, user and accounts
-
-```json
-{
-    "data": {
-        "access_token": "example_credential",
-        "user": {
-            "id": "example_id_29",
-            "name": "John Smith",
-            "email": "user9@example.com",
-            "telephone": "+5500000000000",
-            "government_id": "00000000000",
-            "is_email_verified": false,
-            "has_accepted_terms": true,
-            "created_at": "2023-03-03T11:51:34Z",
-            "to_be_deleted_at": null
-        },
-        "accounts": [
-            {
-                "id": "example_id_1",
-                "name": "JS",
-                "roles": [
-                    "owner"
-                ],
-                "is_delete_allowed": true,
-                "created_at": "2023-03-03T11:51:34Z"
-            }
-        ]
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — The challenge expired, was already used, or too many codes were tried
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### List two-factor methods
-
-`GET /v1/users/self/mfa`
-
-The authenticated user's enrolled two-factor methods and how many recovery codes remain unused.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Responses
-
-##### 200 — Enrolled methods
-
-```json
-{
-    "data": {
-        "methods": [
-            {
-                "id": "example_id_30",
-                "type": "Totp",
-                "label": "My phone",
-                "confirmed_at": "2026-09-09T14:21:03Z",
-                "last_used_at": "2026-09-09T18:02:44Z"
-            }
-        ],
-        "recovery_codes_remaining": 8
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Start authenticator enrollment
-
-`POST /v1/users/self/mfa/totp`
-
-Creates an unconfirmed authenticator method and returns the shared secret. The secret is returned only by this call and cannot be retrieved again. Two-factor authentication is not active until the enrollment is confirmed.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Request Body
-
-Fields (`application/json`):
-
-- `label` (string)
-
-Example:
-
-```json
-{
-    "label": "My phone"
-}
-```
-
-#### Responses
-
-##### 200 — Enrollment started
-
-```json
-{
-    "data": {
-        "id": "example_id_30",
-        "secret": "example_secret",
-        "provisioning_uri": "https://example.com/example-url-11"
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Confirm authenticator enrollment
-
-`PUT /v1/users/self/mfa/totp/confirm`
-
-Activates the method by proving one live code from the NEW device (`code`). Returns the recovery codes, which are shown only once and cannot be retrieved again. From this point every login requires a second factor. If the user already has a confirmed method of the same type, confirming REPLACES it — the old one is soft-deleted and recovery codes are reissued — so this call additionally requires re-authentication via `password` or `reauth_code` (a live code from the CURRENT device, or one of the existing recovery codes), exactly like disabling a method. First-time enrollment needs neither.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `id` (string, required)
-- `code` (string, required) — Live code from the NEW device being confirmed.
-- `password` (string) — Re-authentication proof, required only when replacing an existing confirmed method.
-- `reauth_code` (string) — Re-authentication proof alternative to password: a live code from the CURRENT device, or a recovery code. Required only when replacing an existing confirmed method.
-
-Example:
-
-```json
-{
-    "id": "example_id_30",
-    "code": "123456",
-    "password": "example_secret",
-    "reauth_code": "string"
-}
-```
-
-#### Responses
-
-##### 200 — Two-factor enabled
-
-```json
-{
-    "data": {
-        "recovery_codes": [
-            "ABCD-EFGH-JKMN"
-        ]
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 404 — The requested resource does not exist.
-
-```json
-{
-    "status": 404,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Regenerate recovery codes
-
-`POST /v1/users/self/mfa/recovery-codes`
-
-Issues a fresh set of ten recovery codes and invalidates the previous set. Requires the current password, a live authenticator code, or one of the existing recovery codes (which is then consumed).
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `password` (string)
-- `code` (string) — A live 6-digit authenticator code, or one of the existing recovery codes.
-
-Example:
-
-```json
-{
-    "password": "example_secret",
-    "code": "123456"
-}
-```
-
-#### Responses
-
-##### 200 — New recovery codes
-
-```json
-{
-    "data": {
-        "recovery_codes": [
-            "ABCD-EFGH-JKMN"
-        ]
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Remove a two-factor method
-
-`DELETE /v1/users/self/mfa/{customId}`
-
-Removes an enrolled method. Requires the current password, a live authenticator code, or one of the existing recovery codes (which is then consumed), so that a stolen session cannot silently disable two-factor authentication. Removing the last method also discards the recovery codes.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Parameters
-
-| Name | In | Type | Required | Description |
-|---|---|---|---|---|
-| `customId` | path | string | yes |  |
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `password` (string)
-- `code` (string) — A live 6-digit authenticator code, or one of the existing recovery codes.
-
-Example:
-
-```json
-{
-    "password": "example_secret",
-    "code": "123456"
-}
-```
-
-#### Responses
-
-##### 200 — Method removed
-
-```json
-{
-    "data": {
-        "is_mfa_enabled": false
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 404 — The requested resource does not exist.
-
-```json
-{
-    "status": 404,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Social login
-
-`POST /v1/authentication/social-login`
-
-Exchange a token from a social login provider (currently only `google`) for an Assinafy access token.
-
-**Authentication:** none (public endpoint).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `provider` (string, required)
-- `token` (string, required) — Access/ID token from the provider.
-- `has_accepted_terms` (boolean, required)
-
-Example:
-
-```json
-{
-    "provider": "google",
-    "token": "example_secret",
-    "has_accepted_terms": true
-}
-```
-
-#### Responses
-
-##### 200 — Access token, user and accounts
-
-```json
-{
-    "data": {
-        "access_token": "example_credential",
-        "user": {
-            "id": "example_id_29",
-            "name": "John Smith",
-            "email": "user9@example.com",
-            "telephone": "+5500000000000",
-            "government_id": "00000000000",
-            "is_email_verified": false,
-            "has_accepted_terms": true,
-            "created_at": "2023-03-03T11:51:34Z",
-            "to_be_deleted_at": null
-        },
-        "accounts": [
-            {
-                "id": "example_id_1",
-                "name": "JS",
-                "roles": [
-                    "owner"
-                ],
-                "is_delete_allowed": true,
-                "created_at": "2023-03-03T11:51:34Z"
-            }
-        ]
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Link social login
-
-`POST /v1/auth/link-social-login`
-
-Link a social-login provider account to the authenticated user.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `provider` (string, required)
-- `token` (string, required) — Token from the provider.
-
-Example:
-
-```json
-{
-    "provider": "google",
-    "token": "example_secret"
-}
-```
-
-#### Responses
-
-##### 200 — Provider linked
-
-```json
-{
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 400 — One or more fields failed validation.
-
-```json
-{
-    "status": 400,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Get API key
-
-`GET /v1/users/api-keys`
-
-Retrieve a masked version of the existing API key. The full key cannot be retrieved. Returns `null` when no key has been generated yet.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Responses
-
-##### 200 — The masked API key
-
-```json
-{
-    "data": {
-        "api_key": "example_credential"
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Create API key
-
-`POST /v1/users/api-keys`
-
-Generate an API key for the user, used via the `X-Api-Key` header. Generating a new key deletes the previous one. Never use an API key from a front-end application. Requires a verified e-mail address and a confirmed two-factor authentication method. Otherwise returns `403` with code `EmailNotVerified` or `MfaRequired`.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Request Body (required)
-
-Fields (`application/json`):
-
-- `password` (string, required) — The user's password.
-
-Example:
-
-```json
-{
-    "password": "example_secret"
-}
-```
-
-#### Responses
-
-##### 200 — The generated API key (shown in full only once)
-
-```json
-{
-    "data": {
-        "api_key": "example_credential"
-    },
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 403 — Authenticated but not allowed to perform this action.
-
-```json
-{
-    "status": 403,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-### Delete API key
-
-`DELETE /v1/users/api-keys`
-
-Delete the existing API key.
-
-**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
-
-#### Responses
-
-##### 200 — API key deleted
-
-```json
-{
-    "data": [],
-    "status": 200,
-    "message": ""
-}
-```
-
-##### 401 — Missing or invalid credentials.
-
-```json
-{
-    "status": 401,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
-}
-```
-
 ## Contracts
 
 ### List contracts
@@ -7777,7 +6815,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_31",
+            "document_id": "example_id_30",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -7789,14 +6827,14 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_32",
+            "owner_id": "example_id_31",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_33"
+                    "id": "example_id_32"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
@@ -7814,7 +6852,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_31",
+            "document_id": "example_id_30",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -7826,29 +6864,29 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_32",
+            "owner_id": "example_id_31",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_33"
+                    "id": "example_id_32"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
             "updated_at": "2026-10-23T12:00:00Z",
             "document": {
-                "id": "example_id_31",
+                "id": "example_id_30",
                 "account_id": "example_id_4",
                 "template_id": null,
                 "name": "Contrato de prestação de serviços.pdf",
                 "status": "certificated",
                 "artifacts": {
-                    "original": "https://example.com/example-url-12"
+                    "original": "https://example.com/example-url-11"
                 },
                 "is_closed": true,
-                "signing_url": "https://example.com/example-url-13",
+                "signing_url": "https://example.com/example-url-12",
                 "verification_code": "example_secret",
                 "verification_url": "https://example.com/example-url-4",
                 "decline_reason": null,
@@ -7946,7 +6984,7 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_31",
+        "document_id": "example_id_30",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7958,23 +6996,23 @@ The contract terms tracked on a document, with `amendments`: the documents that 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_32",
+        "owner_id": "example_id_31",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_33"
+                "id": "example_id_32"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_34",
+                "document_id": "example_id_33",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_31",
+                "parent_document_id": "example_id_30",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -8016,9 +7054,9 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_34",
+        "document_id": "example_id_33",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_31",
+        "parent_document_id": "example_id_30",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -8146,14 +7184,14 @@ Example — Set every term:
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "owner_id": "example_id_32",
+    "owner_id": "example_id_31",
     "metadata": {
         "crm_stage": "won"
     },
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_33"
+            "id": "example_id_32"
         }
     ]
 }
@@ -8175,11 +7213,11 @@ Example — Replace the external references:
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_33"
+            "id": "example_id_32"
         },
         {
             "system": "erp",
-            "id": "example_id_35"
+            "id": "example_id_34"
         }
     ]
 }
@@ -8189,7 +7227,7 @@ Example — Link an aditivo that changes the value and the end date:
 
 ```json
 {
-    "parent_document_id": "example_id_31",
+    "parent_document_id": "example_id_30",
     "relation_type": "amendment",
     "value": 130000,
     "end_date": "2028-06-30"
@@ -8208,7 +7246,7 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_31",
+        "document_id": "example_id_30",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -8220,14 +7258,14 @@ Example — Link an aditivo that changes the value and the end date:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_32",
+        "owner_id": "example_id_31",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_33"
+                "id": "example_id_32"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -8244,9 +7282,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_34",
+        "document_id": "example_id_33",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_31",
+        "parent_document_id": "example_id_30",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -8286,9 +7324,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_34",
+        "document_id": "example_id_33",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_31",
+        "parent_document_id": "example_id_30",
         "relation_type": "amendment",
         "number": 1,
         "status": "applied",
@@ -8434,7 +7472,7 @@ The family the document belongs to, seen from its root: the contract terms with 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_31",
+        "document_id": "example_id_30",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -8446,23 +7484,23 @@ The family the document belongs to, seen from its root: the contract terms with 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_32",
+        "owner_id": "example_id_31",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_33"
+                "id": "example_id_32"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_34",
+                "document_id": "example_id_33",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_31",
+                "parent_document_id": "example_id_30",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -8596,7 +7634,7 @@ Example — Renew to a date with a new value:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_31",
+        "document_id": "example_id_30",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -8608,14 +7646,14 @@ Example — Renew to a date with a new value:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_32",
+        "owner_id": "example_id_31",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_33"
+                "id": "example_id_32"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -8753,7 +7791,7 @@ Example — Terminate with a reason:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_31",
+        "document_id": "example_id_30",
         "status": "terminated",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -8765,14 +7803,14 @@ Example — Terminate with a reason:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_32",
+        "owner_id": "example_id_31",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_33"
+                "id": "example_id_32"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -8892,8 +7930,8 @@ List the origins allowed to embed the workspace's signing pages, oldest first. R
 {
     "data": [
         {
-            "id": "example_id_36",
-            "origin": "https://example.com/example-url-14",
+            "id": "example_id_35",
+            "origin": "https://example.com/example-url-13",
             "created_at": "2026-11-04T12:05:00Z"
         }
     ],
@@ -8980,7 +8018,7 @@ Example:
 
 ```json
 {
-    "origin": "https://example.com/example-url-14"
+    "origin": "https://example.com/example-url-13"
 }
 ```
 
@@ -8991,8 +8029,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_36",
-        "origin": "https://example.com/example-url-14",
+        "id": "example_id_35",
+        "origin": "https://example.com/example-url-13",
         "created_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -9097,7 +8135,7 @@ Example:
 
 ```json
 {
-    "origin": "https://example.com/example-url-14"
+    "origin": "https://example.com/example-url-13"
 }
 ```
 
@@ -9108,8 +8146,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_36",
-        "origin": "https://example.com/example-url-14",
+        "id": "example_id_35",
+        "origin": "https://example.com/example-url-13",
         "created_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -9329,7 +8367,7 @@ Mint a single-use embed URL for a signer created with `embedded: true`. Load the
 ```json
 {
     "data": {
-        "url": "https://example.com/example-url-15",
+        "url": "https://example.com/example-url-14",
         "expires_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -9439,7 +8477,7 @@ Example:
 
 ```json
 {
-    "parent_origin": "https://example.com/example-url-14"
+    "parent_origin": "https://example.com/example-url-13"
 }
 ```
 
@@ -9451,11 +8489,11 @@ Example:
 {
     "data": {
         "signer_access_code": "example_secret",
-        "signer_id": "example_id_36",
-        "document_id": "example_id_37",
+        "signer_id": "example_id_35",
+        "document_id": "example_id_36",
         "verification_method": "Email",
         "embed_origins": [
-            "https://example.com/example-url-14"
+            "https://example.com/example-url-13"
         ]
     },
     "status": 200,
@@ -9514,7 +8552,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
     "data": [
         {
             "resource": "envelope",
-            "id": "example_id_38",
+            "id": "example_id_37",
             "name": "Contrato de prestação de serviços",
             "message": "Segue o contrato e seus anexos.",
             "documents": [
@@ -9524,8 +8562,8 @@ The workspace's envelopes, the most recent first: each with its documents in ord
                     "name": "contrato.pdf",
                     "status": "pending_signature",
                     "artifacts": {
-                        "original": "https://example.com/example-url-16",
-                        "thumbnail": "https://example.com/example-url-17"
+                        "original": "https://example.com/example-url-15",
+                        "thumbnail": "https://example.com/example-url-16"
                     },
                     "signers": [
                         {
@@ -9650,7 +8688,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
 
 `POST /v1/accounts/{accountId}/envelopes`
 
-Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope (`403 FreePlanSignerLimit`). A refused request creates and charges nothing; `errors` names every field at fault.
+Send several documents to the same signers at once. Each document gets its own assignment and keeps its own status, certificate and downloads; one invitation goes to each signer, through the methods sent for them, for all the documents they are on, from the first of them. A send that fails is recorded on that signer's request (`notification_history`) and doesn't undo the envelope: `200` means the envelope was created, not that every invitation was delivered. The envelope is charged as one document, whatever its documents, each signer's notifications and identity check once for the whole envelope, and each digital-certificate signature on every document it is made on. Every document must be uploaded and processed (`metadata_ready`) with no assignment, and every listed signer must be on at least one document. Each document is signed on its virtual page or, with `collect`, on the fields placed on its pages, as on an assignment; a digital-certificate signer signs only virtual documents, alone on each. Needs the Envelopes feature on the workspace's plan (`403` with code `PlanRestricted` otherwise). Free workspaces can use up to three distinct signers across the envelope by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit). A refused request creates and charges nothing; `errors` names every field at fault.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -9717,7 +8755,7 @@ Example:
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_39"
+                "example_id_38"
             ]
         }
     ]
@@ -9732,7 +8770,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_38",
+        "id": "example_id_37",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -9742,8 +8780,8 @@ Example:
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-16",
-                    "thumbnail": "https://example.com/example-url-17"
+                    "original": "https://example.com/example-url-15",
+                    "thumbnail": "https://example.com/example-url-16"
                 },
                 "signers": [
                     {
@@ -9775,7 +8813,7 @@ Example:
 }
 ```
 
-##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Bypass, Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document, a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 ```json
 {
@@ -9791,7 +8829,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -9953,7 +8991,7 @@ Example:
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_39"
+                "example_id_38"
             ]
         }
     ]
@@ -10008,7 +9046,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -10103,7 +9141,7 @@ One envelope of the workspace: its documents in order, each with its status and 
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_38",
+        "id": "example_id_37",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -10113,8 +9151,8 @@ One envelope of the workspace: its documents in order, each with its status and 
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-16",
-                    "thumbnail": "https://example.com/example-url-17"
+                    "original": "https://example.com/example-url-15",
+                    "thumbnail": "https://example.com/example-url-16"
                 },
                 "signers": [
                     {
@@ -10366,7 +9404,7 @@ Example:
     "message": "Segue o contrato e seus anexos.",
     "document_ids": [
         "example_id_3",
-        "example_id_40"
+        "example_id_39"
     ]
 }
 ```
@@ -10379,7 +9417,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_38",
+        "id": "example_id_37",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -10389,8 +9427,8 @@ Example:
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-16",
-                    "thumbnail": "https://example.com/example-url-17"
+                    "original": "https://example.com/example-url-15",
+                    "thumbnail": "https://example.com/example-url-16"
                 },
                 "signers": [
                     {
@@ -10536,7 +9574,7 @@ The envelope's trail: the activities of every document it has had, one taken out
 {
     "data": [
         {
-            "document_id": "example_id_41",
+            "document_id": "example_id_40",
             "document_name": "Contrato.pdf",
             "id": 4,
             "event": "assignment_created",
@@ -11103,7 +10141,7 @@ Example:
     ],
     "expires_at": "2026-12-31T23:59:59Z",
     "copy_receiver_ids": [
-        "example_id_39"
+        "example_id_38"
     ]
 }
 ```
@@ -11116,7 +10154,7 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_38",
+        "id": "example_id_37",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -11126,8 +10164,8 @@ Example:
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-16",
-                    "thumbnail": "https://example.com/example-url-17"
+                    "original": "https://example.com/example-url-15",
+                    "thumbnail": "https://example.com/example-url-16"
                 },
                 "signers": [
                     {
@@ -11175,7 +10213,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -11291,7 +10329,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_38",
+        "id": "example_id_37",
         "name": "Contrato de prestação de serviços",
         "message": "Segue o contrato e seus anexos.",
         "documents": [
@@ -11301,8 +10339,8 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-16",
-                    "thumbnail": "https://example.com/example-url-17"
+                    "original": "https://example.com/example-url-15",
+                    "thumbnail": "https://example.com/example-url-16"
                 },
                 "signers": [
                     {
@@ -11428,7 +10466,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
 
 `POST /v1/accounts/{accountId}/scheduled-sends`
 
-Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above three signers on free plans, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -11496,7 +10534,7 @@ Example:
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_39"
+                "example_id_38"
             ]
         }
     ]
@@ -11539,7 +10577,7 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds three signers (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
@@ -12266,7 +11304,7 @@ Example:
 ```json
 [
     {
-        "field_id": "example_id_42",
+        "field_id": "example_id_41",
         "value": "1111111111111"
     }
 ]
@@ -12280,7 +11318,7 @@ Example:
 {
     "data": [
         {
-            "field_id": "example_id_42",
+            "field_id": "example_id_41",
             "type": "cpf",
             "success": false,
             "error_message": "Invalid CPF."
@@ -12863,10 +11901,8 @@ The authenticated user's document-funnel KPIs summed across all accounts they cu
             "signature_requests": 61,
             "signature_requests_notification_email": 55,
             "signature_requests_notification_whatsapp": 18,
-            "signature_requests_notification_bypass": 3,
             "signature_requests_verification_email": 48,
             "signature_requests_verification_whatsapp": 6,
-            "signature_requests_verification_bypass": 3,
             "signature_requests_verification_digital_certificate": 4,
             "signature_requests_viewed": 44,
             "signature_requests_completed": 52,
@@ -13047,7 +12083,7 @@ Example:
 {
     "grant_type": "authorization_code",
     "code": "string",
-    "redirect_uri": "https://example.com/example-url-18",
+    "redirect_uri": "https://example.com/example-url-17",
     "code_verifier": "string",
     "refresh_token": "example_secret",
     "client_id": "example_id_5",
@@ -13186,7 +12222,7 @@ Claims about the user who authorized this token. Requires the openid scope; name
 
 ```json
 {
-    "sub": "example_id_32",
+    "sub": "example_id_31",
     "name": "Maria Silva",
     "email": null,
     "email_verified": null
@@ -13440,7 +12476,7 @@ Example:
     "data": {
         "document": {
             "resource": "document",
-            "id": "example_id_43",
+            "id": "example_id_42",
             "name": "Contract.pdf",
             "page_count": 3,
             "created_by": "Jane Doe"
@@ -13849,7 +12885,7 @@ Current state of the signer's identity document verification. Backfills a pendin
     "data": {
         "can_start": false,
         "status": "Pending",
-        "url": "https://example.com/example-url-19",
+        "url": "https://example.com/example-url-18",
         "expires_at": "2026-10-07T21:18:47Z",
         "completed_at": "2026-08-10T20:32:00Z"
     },
@@ -13962,7 +12998,7 @@ Example:
 {
     "data": {
         "id": "example_id_20",
-        "url": "https://example.com/example-url-19",
+        "url": "https://example.com/example-url-18",
         "expires_at": "2026-10-07T21:18:47Z"
     },
     "status": 200,
@@ -14659,8 +13695,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_44",
-        "example_id_45"
+        "example_id_43",
+        "example_id_44"
     ]
 }
 ```
@@ -14787,8 +13823,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_44",
-        "example_id_45"
+        "example_id_43",
+        "example_id_44"
     ],
     "decline_reason": "Unfavorable terms."
 }
@@ -16166,7 +15202,7 @@ Used by the page an expired download link leads to. Works with the link's token 
 
 ##### 404 — Unknown link.
 
-##### 409 — Nothing can be sent from here (copy receiver, Bypass signer, no recorded contact, or the document is not certified): ask the sender.
+##### 409 — Nothing can be sent from here (copy receiver, no recorded contact, or the document is not certified): ask the sender.
 
 ##### 429 — E-mail: asked again within 2 minutes or more than 10 times in 24 hours. WhatsApp: already re-sent once.
 
@@ -17131,7 +16167,7 @@ The `status` field of a template is one of:
     "data": [
         {
             "resource": "template",
-            "id": "example_id_46",
+            "id": "example_id_45",
             "name": "template.pdf",
             "document_name": null,
             "message": null,
@@ -17142,7 +16178,7 @@ The `status` field of a template is one of:
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
-                    "download_url": "https://example.com/example-url-18",
+                    "download_url": "https://example.com/example-url-17",
                     "fields": [
                         {
                             "id": "example_id_5",
@@ -17252,7 +16288,7 @@ Retrieve the account's oldest webhook endpoint — which events it is subscribed
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-20",
+        "url": "https://example.com/example-url-19",
         "email": "user12@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
@@ -17329,7 +16365,7 @@ Example:
         "document_prepared"
     ],
     "is_active": true,
-    "url": "https://example.com/example-url-20",
+    "url": "https://example.com/example-url-19",
     "email": "user12@example.com"
 }
 ```
@@ -17348,7 +16384,7 @@ Example:
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-20",
+        "url": "https://example.com/example-url-19",
         "email": "user12@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
@@ -17439,7 +16475,7 @@ Deactivate the account's oldest webhook endpoint. While inactive, no events are 
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-20",
+        "url": "https://example.com/example-url-19",
         "email": "user12@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
@@ -17575,14 +16611,14 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
     "data": [
         {
             "resource": "activity_dispatching_history",
-            "id": "example_id_47",
+            "id": "example_id_46",
             "event": "document_ready",
             "activity_id": 456,
-            "endpoint_id": "example_id_48",
-            "endpoint": "https://example.com/example-url-21",
+            "endpoint_id": "example_id_47",
+            "endpoint": "https://example.com/example-url-20",
             "payload": null,
             "delivered": true,
-            "webhook_id": "example_id_49",
+            "webhook_id": "example_id_48",
             "attempt": 2,
             "kind": "scheduled",
             "will_retry": true,
@@ -17658,14 +16694,14 @@ Sends the entry's event to the entry's endpoint once, now, even while the endpoi
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_47",
+        "id": "example_id_46",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_48",
-        "endpoint": "https://example.com/example-url-21",
+        "endpoint_id": "example_id_47",
+        "endpoint": "https://example.com/example-url-20",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_49",
+        "webhook_id": "example_id_48",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,
@@ -17777,9 +16813,9 @@ List the account's webhook endpoints, oldest first. Requires the `account:read` 
     "data": [
         {
             "resource": "activity_event_subscription",
-            "id": "example_id_48",
+            "id": "example_id_47",
             "name": "ERP",
-            "url": "https://example.com/example-url-22",
+            "url": "https://example.com/example-url-21",
             "email": "user13@example.com",
             "events": [
                 "document_ready",
@@ -17863,7 +16899,7 @@ Example:
 
 ```json
 {
-    "url": "https://example.com/example-url-22",
+    "url": "https://example.com/example-url-21",
     "email": "user13@example.com",
     "events": [
         "document_ready",
@@ -17884,9 +16920,9 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_48",
+        "id": "example_id_47",
         "name": "ERP",
-        "url": "https://example.com/example-url-22",
+        "url": "https://example.com/example-url-21",
         "email": "user13@example.com",
         "events": [
             "document_ready",
@@ -18098,9 +17134,9 @@ Retrieve one webhook endpoint. Requires the `account:read` OAuth scope.
 {
     "data": {
         "resource": "activity_event_subscription",
-        "id": "example_id_48",
+        "id": "example_id_47",
         "name": "ERP",
-        "url": "https://example.com/example-url-22",
+        "url": "https://example.com/example-url-21",
         "email": "user13@example.com",
         "events": [
             "document_ready",
@@ -18202,7 +17238,7 @@ Example:
 
 ```json
 {
-    "url": "https://example.com/example-url-22",
+    "url": "https://example.com/example-url-21",
     "email": "user13@example.com",
     "events": [
         "document_ready"
@@ -18222,9 +17258,9 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_48",
+        "id": "example_id_47",
         "name": "ERP",
-        "url": "https://example.com/example-url-22",
+        "url": "https://example.com/example-url-21",
         "email": "user13@example.com",
         "events": [
             "document_ready",
@@ -18635,14 +17671,14 @@ Sends the endpoint one `webhook_test` event now, signed and sent like any delive
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_47",
+        "id": "example_id_46",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_48",
-        "endpoint": "https://example.com/example-url-21",
+        "endpoint_id": "example_id_47",
+        "endpoint": "https://example.com/example-url-20",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_49",
+        "webhook_id": "example_id_48",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,

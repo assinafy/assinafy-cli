@@ -827,10 +827,8 @@ interface IDocumentStatsRow {
   signature_requests: number;
   signature_requests_notification_email: number;
   signature_requests_notification_whatsapp: number;
-  signature_requests_notification_bypass: number;
   signature_requests_verification_email: number;
   signature_requests_verification_whatsapp: number;
-  signature_requests_verification_bypass: number;
   signature_requests_verification_digital_certificate: number;
   signature_requests_viewed: number;
   signature_requests_completed: number;
@@ -838,7 +836,7 @@ interface IDocumentStatsRow {
 }
 ```
 
-Notification counters can overlap when a request uses multiple delivery channels. The four verification counters are mutually exclusive and add up to `signature_requests`.
+Notification counters can overlap when a request uses multiple delivery channels. The three verification counters are mutually exclusive and add up to `signature_requests`.
 
 ## Users (`client.users`)
 
@@ -862,19 +860,19 @@ Push reads/writes return all eight booleans. Update accepts a non-empty partial 
 | SDK method | HTTP operation | Request / result |
 | --- | --- | --- |
 | `login(email, password)` | [`POST /login`](./api-reference.md#login) | `{ email, password }` → `ILoginResponse \| IMfaChallengeResponse` |
-| `socialLogin({ provider, token, has_accepted_terms })` | [`POST /authentication/social-login`](./api-reference.md#social-login) | Google token → `ILoginResponse` |
-| `linkSocialLogin({ provider, token })` | [`POST /auth/link-social-login`](./api-reference.md#link-social-login) | Google token → `IStatusResponse` |
+| `socialLogin({ provider, token, has_accepted_terms })` | `POST /authentication/social-login` | Google token → `ILoginResponse` |
+| `linkSocialLogin({ provider, token })` | `POST /auth/link-social-login` | Google token → `IStatusResponse` |
 | `changePassword({ email, password, new_password })` | [`PUT /authentication/change-password`](./api-reference.md#change-password) | `{ email }` |
 | `requestPasswordReset(email)` | [`PUT /authentication/request-password-reset`](./api-reference.md#request-password-reset) | `{ email }` |
 | `resetPassword({ email, token?, new_password })` | [`PUT /authentication/reset-password`](./api-reference.md#reset-password) | `{ email }` |
-| `getApiKey()` | [`GET /users/api-keys`](./api-reference.md#get-api-key) | `IMaskedApiKeyResponse`; 404 means no key |
-| `deleteApiKey()` | [`DELETE /users/api-keys`](./api-reference.md#delete-api-key) | `IEmptyResult` (`unknown[]`) |
-| `verifyMfa({ mfa_token, code })` | [`POST /authentication/mfa/verify`](./api-reference.md#complete-a-two-factor-login) | `IMfaVerifyPayload` → `ILoginResponse` |
-| `listMfaMethods()` | [`GET /users/self/mfa`](./api-reference.md#list-two-factor-methods) | `IMfaStatus` (`{ methods, recovery_codes_remaining }`) |
-| `startTotpEnrollment(label?)` | [`POST /users/self/mfa/totp`](./api-reference.md#start-authenticator-enrollment) | `{ label? }` → `ITotpEnrollment` (`{ id, secret, provisioning_uri }`) |
-| `confirmTotpEnrollment({ id, code, password?, reauth_code? })` | [`PUT /users/self/mfa/totp/confirm`](./api-reference.md#confirm-authenticator-enrollment) | `ITotpConfirmPayload` → `IMfaRecoveryCodes` |
-| `regenerateRecoveryCodes({ password?, code? })` | [`POST /users/self/mfa/recovery-codes`](./api-reference.md#regenerate-recovery-codes) | `IMfaReauthPayload` → `IMfaRecoveryCodes` |
-| `removeMfaMethod(methodId, { password?, code? })` | [`DELETE /users/self/mfa/{methodId}`](./api-reference.md#remove-a-two-factor-method) | JSON body `IMfaReauthPayload` → `{ is_mfa_enabled }` |
+| `getApiKey()` | `GET /users/api-keys` | `IMaskedApiKeyResponse`; 404 means no key |
+| `deleteApiKey()` | `DELETE /users/api-keys` | `IEmptyResult` (`unknown[]`) |
+| `verifyMfa({ mfa_token, code })` | `POST /authentication/mfa/verify` | `IMfaVerifyPayload` → `ILoginResponse` |
+| `listMfaMethods()` | `GET /users/self/mfa` | `IMfaStatus` (`{ methods, recovery_codes_remaining }`) |
+| `startTotpEnrollment(label?)` | `POST /users/self/mfa/totp` | `{ label? }` → `ITotpEnrollment` (`{ id, secret, provisioning_uri }`) |
+| `confirmTotpEnrollment({ id, code, password?, reauth_code? })` | `PUT /users/self/mfa/totp/confirm` | `ITotpConfirmPayload` → `IMfaRecoveryCodes` |
+| `regenerateRecoveryCodes({ password?, code? })` | `POST /users/self/mfa/recovery-codes` | `IMfaReauthPayload` → `IMfaRecoveryCodes` |
+| `removeMfaMethod(methodId, { password?, code? })` | `DELETE /users/self/mfa/{methodId}` | JSON body `IMfaReauthPayload` → `{ is_mfa_enabled }` |
 
 ### Two-factor authentication
 
@@ -1075,7 +1073,7 @@ Verify the raw bytes before parsing; re-serialized JSON does not match. The enve
 
 ## Contract boundaries
 
-- Production OpenAPI publishes 158 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available.
-- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 158 OpenAPI operations; the API manifest contains only published paths.
+- Production OpenAPI publishes 147 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
+- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 147 OpenAPI operations; the API manifest contains only published paths.
 - The SDK retains the two template compatibility routes above. Both `sendToken` call forms send the email-only production body.
 - Original signer artifacts require a signer code. Completed copies use private expiring download tokens. Older download call forms remain callable for compatibility; server authorization and lifecycle rules apply.

@@ -46,10 +46,8 @@ export function renderDocumentStats(rows: IDocumentStatsRow[]): string {
 		{ header: 'REQUESTS', value: (row) => row.signature_requests },
 		{ header: 'NOTIFY EMAIL', value: (row) => row.signature_requests_notification_email },
 		{ header: 'NOTIFY WA', value: (row) => row.signature_requests_notification_whatsapp },
-		{ header: 'NOTIFY BYPASS', value: (row) => row.signature_requests_notification_bypass },
 		{ header: 'VERIFY EMAIL', value: (row) => row.signature_requests_verification_email },
 		{ header: 'VERIFY WA', value: (row) => row.signature_requests_verification_whatsapp },
-		{ header: 'VERIFY BYPASS', value: (row) => row.signature_requests_verification_bypass },
 		{
 			header: 'VERIFY CERT',
 			value: (row) => row.signature_requests_verification_digital_certificate,
