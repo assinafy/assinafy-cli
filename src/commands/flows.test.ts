@@ -176,6 +176,17 @@ it.each(['verify-code', 'verify-email'])(
 	},
 );
 
+it('stops signer automatic reminders without owner credentials', async () => {
+	vi.stubEnv('ASSINAFY_API_KEY', undefined);
+	vi.stubEnv('ASSINAFY_SIGNER_ACCESS_CODE', 'example-code');
+	const stop = vi.spyOn(SignerDocumentsResource.prototype, 'stopReminders').mockResolvedValue([]);
+	const program = new Command().option('--json').addCommand(signerCommand);
+	await program.parseAsync(['--json', 'signer', 'stop-reminders'], { from: 'user' });
+	expect(stop).toHaveBeenCalledWith('example-code');
+	expect(JSON.parse(stdout)).toEqual([]);
+	expect(stderr).toBe('');
+});
+
 it('passes certificate operation tokens through the CLI without owner credentials', async () => {
 	vi.stubEnv('ASSINAFY_API_KEY', undefined);
 	vi.stubEnv('ASSINAFY_SIGNER_ACCESS_CODE', 'example-code');

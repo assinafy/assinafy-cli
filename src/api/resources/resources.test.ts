@@ -142,6 +142,36 @@ describe('buildAssignmentPayload', () => {
 		});
 	});
 
+	it('uses the current copy-receiver key and preserves the compatibility alias', () => {
+		expect(
+			buildAssignmentPayload({
+				signers: ['a'],
+				copy_receiver_ids: ['copy'],
+				reminder: 'weekly',
+			}),
+		).toEqual({
+			method: 'virtual',
+			signers: [{ id: 'a' }],
+			copy_receiver_ids: ['copy'],
+			reminder: 'weekly',
+		});
+		expect(buildAssignmentPayload({ signers: ['a'], copy_receivers: ['copy'] })).toEqual({
+			method: 'virtual',
+			signers: [{ id: 'a' }],
+			copy_receiver_ids: ['copy'],
+		});
+		expect(() =>
+			buildAssignmentPayload({
+				signers: ['a'],
+				copy_receiver_ids: ['copy'],
+				copy_receivers: ['legacy'],
+			}),
+		).toThrow(/only one/);
+		expect(() => buildAssignmentPayload({ signers: ['a'], reminder: 'monthly' as never })).toThrow(
+			/reminder/,
+		);
+	});
+
 	it('allows cost-estimation signer descriptors without IDs', () => {
 		expect(
 			buildAssignmentPayload(

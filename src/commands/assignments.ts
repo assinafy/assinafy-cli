@@ -65,6 +65,12 @@ const createCommand = addSignerRefOptions(
 	.option('--max-total-credits <amount>', 'Reject the send if its credit cost exceeds this amount')
 	.option('--expires-at <iso8601>', 'Expiration timestamp')
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
+	.addOption(
+		new Option('--reminder <cadence>', 'Automatic email reminders').choices([
+			'daily',
+			'weekly',
+		] as const),
+	)
 	.option(
 		'--entries <json>',
 		'JSON array of field placement entries, required for --method collect (e.g. \'[{"page_id":"p1","fields":[{"signer_id":"s1","field_id":"f1"}]}]\')',
@@ -79,7 +85,8 @@ const createCommand = addSignerRefOptions(
 			if (opts.message) payload.message = opts.message;
 			if (opts.expiresAt) payload.expires_at = opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
-			if (cc) payload.copy_receivers = cc;
+			if (cc) payload.copy_receiver_ids = cc;
+			if (opts.reminder) payload.reminder = opts.reminder;
 			if (opts.entries) {
 				payload.entries = parseJsonArray(opts.entries, '--entries') as ICollectAssignmentEntry[];
 			}

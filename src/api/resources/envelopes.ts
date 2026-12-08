@@ -24,6 +24,7 @@ import {
 	requireDocumentArtifactName,
 	requireScheduledTime,
 	requireSort,
+	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateSignerOptions,
@@ -265,6 +266,7 @@ function validateCreate(payload: ICreateEnvelopePayload): void {
 	validateName(payload.name);
 	validateMessage(payload.message);
 	validateCreditCeiling(payload.max_total_credits);
+	validateAutomaticReminder(payload.reminder);
 	if (
 		!Array.isArray(payload.signers) ||
 		!payload.signers.length ||

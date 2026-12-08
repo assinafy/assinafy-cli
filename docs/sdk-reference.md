@@ -85,6 +85,7 @@ const publicClient = new AssinafyClient({ allowUnauthenticated: true });
   waitForReady?: boolean;
   expiresAt?: string;
   copyReceivers?: string[];
+  reminder?: 'daily' | 'weekly' | null;
   maxTotalCredits?: number;
   accountId?: string;
 }
@@ -128,7 +129,7 @@ try {
 | `downloadPage(documentId, pageId, options?)` | [`GET /documents/{documentId}/pages/{pageId}/download`](./api-reference.md#download-document-page) | JPEG `Buffer` |
 | `activities(documentId, params?)` | [`GET /documents/{documentId}/activities`](./api-reference.md#list-document-activities) | `IDocumentActivity[]` |
 | `cancel(documentId)` | [`PUT /documents/{documentId}/cancel`](./api-reference.md#cancel-document) | `IDocumentDetailsResponse` |
-| `delete(documentId)` | [`DELETE /documents/{documentId}`](./api-reference.md#delete-document) | `IEmptyResult` (`unknown[]`) |
+| `delete(documentId, options?)` | [`DELETE /documents/{documentId}`](./api-reference.md#delete-document); `{ unassignedOnly?: boolean }` maps to the atomic `unassigned_only` guard | `IEmptyResult` (`unknown[]`) |
 | `listTags(documentId, accountId?)` | [`GET /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#list-document-tags) | `ITag[]` |
 | `replaceTags(documentId, tags, accountId?)` | [`PUT /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#replace-document-tags) | `ITag[]` |
 | `addTags(documentId, tags, accountId?)` | [`POST /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#attach-document-tags) | `ITag[]` |
@@ -200,6 +201,7 @@ interface ICreateEnvelopePayload {
   name: string; // 1–255 characters, no <
   message?: string | null;
   max_total_credits?: number;
+  reminder?: 'daily' | 'weekly' | null;
   signers: Array<{
     id: string;
     verification_method?: 'Email' | 'Whatsapp' | 'DigitalCertificate' | 'IdDocumentFaceMatchBasic';
@@ -217,7 +219,7 @@ interface ICreateEnvelopePayload {
 }
 ```
 
-Signers act in parallel; `step` is not accepted. Every signer must appear on at least one document, and every document signer must be in the envelope's signer list. A certificate signer must be alone on each virtual document they sign. Collect entries use the assignment field format and exactly that document's signers. The server enforces workspace ownership, document readiness, at most 2,000 fields and 100 copy receivers across the envelope. Expiration accepts ISO dates/timestamps or Unix seconds; null, zero or empty text means no expiration. Reorder updates must name every current document exactly once; null clears only the message.
+Signers act in parallel; `step` is not accepted. Every signer must appear on at least one document, and every document signer must be in the envelope's signer list. A certificate signer must be alone on each virtual document they sign. Collect entries use the assignment field format and exactly that document's signers. The server enforces workspace ownership, document readiness, at most 2,000 fields and 100 copy receivers across the envelope. Expiration accepts ISO dates/timestamps or Unix seconds; null, zero or empty text means no expiration. `reminder` schedules `daily` or `weekly` automatic email reminders for the envelope and is checked by estimates without adding reminder cost. Reorder updates must name every current document exactly once; null clears only the message.
 
 A complete SDK flow:
 
@@ -285,7 +287,7 @@ A successful creation means the envelope exists, not that every invitation arriv
 
 Creation options are `{ accountId?, idempotencyKey? }`. The case-sensitive key belongs to the workspace and does not expire; reusing it returns the original envelope regardless of the replacement body. Persist and deliberately reuse it after an ambiguous failure; never generate a new key for the same intended operation. `IdempotencyKeyInUse` is 409 while the first request runs. A credit ceiling refusal creates and charges nothing. There are no SDK write retries. Deleting an envelope also removes its idempotency replay result.
 
-Adding a document uses existing envelope signers, sends updated invitations, and can charge certificate credits. Removing an open document cancels it and notifies recipients; links from it continue to open the rest. Cancel affects only cancellable documents; completed certificates stay valid. Deleting requires every document closed and leaves the documents intact. Document deletion is refused while its envelope remains open, including documents removed from it. CLI cancel/delete/remove-document confirm unless `--yes`.
+Adding a document uses existing envelope signers, sends updated invitations, and can charge certificate credits. Removing an open document cancels it and notifies recipients; links from it continue to open the rest. Cancel affects only cancellable documents; completed certificates stay valid. Deleting requires every document closed and leaves the documents intact. Document deletion is refused while its envelope remains open, including documents removed from it. `documents.delete(id, { unassignedOnly: true })` performs the assignment check and deletion atomically, returning `DocumentAssigned` without cancelling an assigned document. CLI cancel/delete/remove-document confirm unless `--yes`; document delete exposes the guard as `--unassigned-only`.
 
 Envelope reminder estimates send and charge nothing. They price one reminder for the whole envelope, independent of document count, and do not check current reminder eligibility. Scheduled envelopes accept the same creation payload plus `send_at`, but do not accept an idempotency key. See [scheduled sends](#scheduled-sends-clientscheduledsends).
 
@@ -498,17 +500,19 @@ Assignment payload:
   signerIds?: string[];  // compatibility alias
   message?: string;
   expires_at?: string | number | null;
-  copy_receivers?: string[];
+  copy_receiver_ids?: string[];
+  copy_receivers?: string[]; // deprecated input alias; sent as copy_receiver_ids
+  reminder?: 'daily' | 'weekly' | null;
   max_total_credits?: number;
   entries?: ICollectAssignmentEntry[];
 }
 ```
 
-`max_total_credits` is a finite non-negative ceiling; `0` allows only a free request. A higher live price returns `409`/`CreditCeilingExceeded` before creation or charging. The high-level helper calls this option `maxTotalCredits`; CLI `send`, `assignments create`, and `documents create-from-template` expose `--max-total-credits`. A null balance means unlimited, not zero. `embedded: true` requires Email or Whatsapp verification and the workspace Embed feature; signing links return `url: null`.
+`copy_receiver_ids` is the current request field. The deprecated `copy_receivers` SDK alias remains accepted and is normalized to that wire key; supplying both is rejected locally. `reminder` accepts `daily`, `weekly`, or null and is set only when creating or scheduling the request. Automatic reminders go only by email, can cost credits, and stop after signing, closure, deadline, delivery failure, the server limit, or the signer's `stopReminders` call. `max_total_credits` is a finite non-negative ceiling; `0` allows only a free request. A higher live price returns `409`/`CreditCeilingExceeded` before creation or charging. The high-level helper calls these options `copyReceivers`, `reminder`, and `maxTotalCredits`; CLI `send` and `assignments create` expose `--copy-receivers`, `--reminder`, and `--max-total-credits`. A null balance means unlimited, not zero. `embedded: true` requires Email or Whatsapp verification and the workspace Embed feature; signing links return `url: null`.
 
 Production defaults `notification_methods: []` to `['Email']` and sends an invitation. An empty array is not a way to disable delivery. Choose the intended supported channel explicitly before creating an assignment.
 
-`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id`, and the second bypasses signing-order and certificate-step checks for estimates. An empty signer list always throws `ValidationError('At least one signer is required')`, in `virtual` and `collect` modes and in cost estimates alike. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step`, so `estimateCost` passes `skipDigitalCertificateStepValidation` to skip that create-only rule. Assignment list params are pagination plus the compatible `sort?: 'created_at' | '-created_at'`; the runtime endpoint requires the SDK's `accountId` query even though the published parameter table omits it. Assignment `search` is unsupported and rejected locally.
+`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id`, and the second bypasses signing-order and certificate-step checks for estimates. An empty signer list always throws `ValidationError('At least one signer is required')`, in `virtual` and `collect` modes and in cost estimates alike. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step` and accepts only `method`, `signers`, and `entries`; `estimateCost` skips the create-only step rule and does not send message, expiration, copy receivers, reminders, or a credit ceiling. Assignment list params are pagination plus the compatible `sort?: 'created_at' | '-created_at'`; the runtime endpoint requires the SDK's `accountId` query even though the published parameter table omits it. Assignment `search` is unsupported and rejected locally.
 
 `estimateResendCost(documentId, assignmentId, signerId)` sends a POST without a body. Its production result is:
 
@@ -602,6 +606,7 @@ These methods use the private `signer-access-code` and strip the workspace API k
 | `declineMultiple(documentIds, reason, accessCode)` | [`PUT /signers/documents/decline-multiple`](./api-reference.md#decline-multiple-documents) | `unknown[]` |
 | `self(accessCode)` | [`GET /signers/self`](./api-reference.md#get-current-signer) | `ISignerSelf` |
 | `acceptTerms(accessCode)` | [`PUT /signers/accept-terms`](./api-reference.md#accept-terms-signer) | `ISignerTermsAcceptance \| IStatusResponse` |
+| `stopReminders(accessCode)` | [`PUT /signers/stop-reminders`](./api-reference.md#stop-automatic-reminders-signer); no body, idempotent | `IEmptyResult` (`unknown[]`) |
 | `verifyCode(payload: IVerifySignerCodePayload)` | [`POST /verify`](./api-reference.md#verify-signer-code-otp); email or WhatsApp OTP | `IEmptyResult \| IStatusResponse` |
 | `verifyEmail(payload: IVerifySignerCodePayload)` | Compatibility alias for `verifyCode` | `IEmptyResult \| IStatusResponse` |
 | `getIdentityVerification(accessCode)` | [`GET /signers/identity-verification`](./api-reference.md#identity-document-verification-status) | `IIdentityVerificationState` |
@@ -615,7 +620,7 @@ These methods use the private `signer-access-code` and strip the workspace API k
 | `sign(documentId, assignmentId, accessCode, entries)` | [`POST /documents/{documentId}/assignments/{assignmentId}`](./api-reference.md#sign-assignment-items) | `Record<string, unknown>` |
 | `decline(documentId, assignmentId, accessCode, reason)` | [`PUT …/reject`](./api-reference.md#reject-decline-assignment) | `unknown[]` |
 
-`confirmData` accepts `{ full_name?, email?, government_id?, whatsapp_phone_number?, has_accepted_terms? }`. `uploadSignature` accepts a non-empty image `Buffer` plus `{ imageType?: 'signature' | 'initial'; contentType?: string; reuse?: boolean }`. Each signing entry is `{ itemId, fieldId, pageId, value }`.
+`confirmData` accepts `{ full_name?, email?, government_id?, whatsapp_phone_number?, has_accepted_terms? }`. `uploadSignature` accepts a non-empty image `Buffer` plus `{ imageType?: 'signature' | 'initial'; contentType?: string; reuse?: boolean }`. A completed signature keeps the signature/initial images stored when it was completed; replacing an image affects later signatures, not already completed ones. Each signing entry is `{ itemId, fieldId, pageId, value }`.
 
 `confirmData` preflights `GET /documents/{documentId}` with the signer code: `/sign` is blocked until certificate data and terms are confirmed. `sign` and `decline` preflight `getAssignment(accessCode, undefined, { document_id: documentId })`, enabling selection of another document of the same envelope and checking the returned document/assignment IDs before writing. These methods make one additional GET request. For virtual assignments, confirm the signer's data and then call `sign(documentId, assignmentId, accessCode, [])`. Collect assignments require a non-empty array with the actual assignment item, field, and page IDs. Signing resolves to the server's assignment result; poll document details until `certificated` before downloading final artifacts.
 
@@ -1073,7 +1078,7 @@ Verify the raw bytes before parsing; re-serialized JSON does not match. The enve
 
 ## Contract boundaries
 
-- Production OpenAPI publishes 147 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
-- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 147 OpenAPI operations; the API manifest contains only published paths.
+- Production OpenAPI publishes 148 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
+- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 148 OpenAPI operations; the API manifest contains only published paths.
 - The SDK retains the two template compatibility routes above. Both `sendToken` call forms send the email-only production body.
 - Original signer artifacts require a signer code. Completed copies use private expiring download tokens. Older download call forms remain callable for compatibility; server authorization and lifecycle rules apply.

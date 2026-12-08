@@ -124,11 +124,12 @@ try {
 	}
 	writeFileSync(
 		path.join(consumer, 'index.ts'),
-		`import { type AssinafyClient, type IContract, type IContractAmendment, type PaginatedResult, type ISendTokenResponse, type IOAuthTokenResponse, type IOAuthAuthorizationRequest, type ICertificateStartResponse, type ICertificateCompleteResponse, type IVerifySignerCodePayload, type IDocumentEnvelope, type IEmbedSession, type ISigningDocument, type INotificationPolicy } from '@assinafy/cli/api';
+		`import { type AssinafyClient, type AutomaticReminder, type IContract, type IContractAmendment, type PaginatedResult, type ISendTokenResponse, type IOAuthTokenResponse, type IOAuthAuthorizationRequest, type ICertificateStartResponse, type ICertificateCompleteResponse, type IVerifySignerCodePayload, type IDocumentEnvelope, type IEmbedSession, type ISigningDocument, type INotificationPolicy } from '@assinafy/cli/api';
 declare const client: AssinafyClient;
-const envelope: Promise<IDocumentEnvelope> = client.envelopes.create({ name: 'Example', signers: [{ id: 'signer', embedded: true }], documents: [{ id: 'document', signer_ids: ['signer'] }], max_total_credits: 0 }, { idempotencyKey: 'example-operation' });
-const scheduled = client.assignments.schedule('document', { signers: [{ id: 'signer', sign_as: 'Witness' }], send_at: '2027-01-01T12:00:00Z', expires_at: null });
-void [scheduled, client.scheduledSends.list({ document_id: 'document' }), client.documents.setWatchers('document', []), client.assignments.notificationHistory('document'), client.envelopes.estimateResendCost('envelope', 'signer')];
+const reminder: AutomaticReminder = 'weekly';
+const envelope: Promise<IDocumentEnvelope> = client.envelopes.create({ name: 'Example', signers: [{ id: 'signer', embedded: true }], documents: [{ id: 'document', signer_ids: ['signer'] }], reminder, max_total_credits: 0 }, { idempotencyKey: 'example-operation' });
+const scheduled = client.assignments.schedule('document', { signers: [{ id: 'signer', sign_as: 'Witness' }], send_at: '2027-01-01T12:00:00Z', expires_at: null, copy_receiver_ids: ['copy'], reminder });
+void [scheduled, client.scheduledSends.list({ document_id: 'document' }), client.documents.setWatchers('document', []), client.documents.delete('document', { unassignedOnly: true }), client.assignments.notificationHistory('document'), client.envelopes.estimateResendCost('envelope', 'signer')];
 const embed: Promise<IEmbedSession> = client.embed.createSession('document', 'assignment', 'signer');
 const signing: Promise<ISigningDocument> = client.signerDocuments.getAssignment('example-code', undefined, { document_id: 'document', expand: 'envelope' });
 const policy: Promise<INotificationPolicy> = client.workspaces.updateNotificationPolicy('account', { owners_receive_all: false });
@@ -153,7 +154,7 @@ const tokens: Promise<IOAuthTokenResponse> = client.oauth.token({ grant_type: 'r
 const certificate: Promise<ICertificateStartResponse> = client.signerDocuments.startCertificate('example-code');
 const completed: Promise<ICertificateCompleteResponse> = client.signerDocuments.completeCertificate('example-code', 'example-token');
 const verification: IVerifySignerCodePayload = { signerAccessCode: 'example-code', verificationCode: '012345' };
-void [response, request, tokens, certificate, completed, client.signerDocuments.verifyCode(verification)];
+void [response, request, tokens, certificate, completed, client.signerDocuments.verifyCode(verification), client.signerDocuments.stopReminders('example-code')];
 `,
 	);
 	writeFileSync(

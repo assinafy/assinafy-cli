@@ -62,6 +62,48 @@ describe('current assignment and signer contracts', () => {
 		expect(requests[0]?.body).toEqual(payload);
 	});
 
+	it('normalizes assignment aliases and forwards reminder controls', async () => {
+		const { client, requests } = capture();
+		await client.assignments.create('document', {
+			signers: ['signer'],
+			copy_receivers: ['copy'],
+			reminder: 'daily',
+		});
+		await client.envelopes.create({ ...envelope, reminder: 'weekly' });
+		expect(requests[0]?.body).toEqual({
+			method: 'virtual',
+			signers: [{ id: 'signer' }],
+			copy_receiver_ids: ['copy'],
+			reminder: 'daily',
+		});
+		expect(requests[1]?.body).toEqual({ ...envelope, reminder: 'weekly' });
+	});
+
+	it('keeps assignment estimates to their published request fields', async () => {
+		const { client, requests } = capture();
+		await client.assignments.estimateCost('document', {
+			signers: ['signer'],
+			message: 'Create only',
+			expires_at: '2027-01-01T12:00:00Z',
+			copy_receiver_ids: ['copy'],
+			reminder: 'daily',
+			max_total_credits: 0,
+		});
+		expect(requests[0]?.body).toEqual({
+			method: 'virtual',
+			signers: [{ id: 'signer' }],
+		});
+	});
+
+	it('sends atomic unassigned-only document deletion as a boolean query', async () => {
+		const { client, requests } = capture();
+		await client.documents.delete('document', { unassignedOnly: true });
+		expect(requests[0]).toMatchObject({
+			method: 'delete',
+			params: { unassigned_only: true },
+		});
+	});
+
 	it('preserves explicit null and empty contact clears on signer updates', async () => {
 		const { client, requests } = capture();
 		await client.signers.update('signer', {
@@ -156,6 +198,20 @@ describe('envelope boundaries', () => {
 			expect(requests).toHaveLength(0);
 		},
 	);
+
+	it.each(['monthly', '', false])('rejects invalid automatic reminder %s', async (reminder) => {
+		const { client, requests } = capture();
+		await expect(
+			client.assignments.create('document', {
+				signers: ['signer'],
+				reminder: reminder as never,
+			}),
+		).rejects.toBeInstanceOf(ValidationError);
+		await expect(
+			client.envelopes.create({ ...envelope, reminder: reminder as never }),
+		).rejects.toBeInstanceOf(ValidationError);
+		expect(requests).toHaveLength(0);
+	});
 
 	it.each(['', ' ', 'key\r\nX-Injected: value'])(
 		'rejects an invalid idempotency header',

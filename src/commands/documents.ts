@@ -296,12 +296,15 @@ const deleteCommand = new Command('delete')
 	.alias('rm')
 	.description('Delete a document')
 	.argument('<id>', 'Document ID')
+	.option('--unassigned-only', 'Delete only if the document has no assignment')
 	.option('-y, --yes', 'Skip the confirmation prompt')
 	.action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const ok = await confirmDestructive(`Delete document ${id}?`, Boolean(opts.yes));
 			if (!ok) return;
-			await withSpinner('Deleting document', config, () => client.documents.delete(id));
+			await withSpinner('Deleting document', config, () =>
+				client.documents.delete(id, { unassignedOnly: opts.unassignedOnly }),
+			);
 			printSuccess(`Deleted document ${id}`, config);
 			printData({ deleted: id }, config);
 		});

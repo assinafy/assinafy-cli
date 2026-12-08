@@ -1,6 +1,6 @@
 {
 	"name": "@assinafy/cli",
-	"version": "2.10.1",
+	"version": "2.11.0",
 	"description": "The official command-line interface for the Assinafy digital-signature API",
 	"license": "MIT",
 	"type": "module",
@@ -78,7 +78,7 @@
 		"axios": "^1.22.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.5.10",
+		"@biomejs/biome": "^2.6.10",
 		"@clack/prompts": "^1.7.0",
 		"@commander-js/extra-typings": "^15.0.0",
 		"commander": "^15.0.0",

@@ -139,6 +139,8 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 			signers: [{ name: 'Ana Lima', email: 'ana@example.com' }],
 			expiresAt: '2026-02-31T00:00:00Z',
 		},
+		{ signers: [{ name: 'Ana Lima', email: 'ana@example.com' }], reminder: 'monthly' as never },
+		{ signers: [{ name: 'Ana Lima', email: 'ana@example.com' }], copyReceivers: [''] },
 	])('rejects invalid local input before uploading: $signers', async (input) => {
 		const client = new AssinafyClient({ apiKey: 'test-key', accountId: 'acc' });
 		const upload = vi.spyOn(client.documents, 'upload');
@@ -179,6 +181,8 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 						sign_as: 'Witness',
 					},
 				],
+				copyReceivers: ['copy1'],
+				reminder: 'weekly',
 			});
 			expect(createSigner).toHaveBeenCalledWith(
 				{ full_name: 'Ana Lima', email: 'ana@example.com', government_id: '00000000000' },
@@ -196,6 +200,8 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 						sign_as: 'Witness',
 					},
 				],
+				copy_receiver_ids: ['copy1'],
+				reminder: 'weekly',
 			});
 		},
 	);

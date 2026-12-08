@@ -6,6 +6,23 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-08
+
+### Added
+
+- Automatic email reminder controls for assignments and envelopes, with signer opt-out in the SDK and CLI.
+- Atomic document deletion that refuses assigned documents without cancelling them.
+
+### Fixed
+
+- Assignment copy receivers use the current `copy_receiver_ids` request field while the SDK retains `copy_receivers` as a compatibility input.
+- Assignment cost estimates send only the published estimate fields.
+
+### Changed
+
+- The generated production reference covers all 148 published operations with current request, response and error contracts.
+- Update Biome to 2.6.10.
+
 ## [2.10.1] - 2026-12-02
 
 ### Fixed

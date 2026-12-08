@@ -287,6 +287,9 @@ export const SIGNER_CAPACITIES = [
 ] as const;
 export type SignerCapacity = (typeof SIGNER_CAPACITIES)[number];
 
+/** Automatic email reminder cadence accepted when creating a signing request. */
+export type AutomaticReminder = 'daily' | 'weekly';
+
 /** Signer reference accepted by the assignment endpoints. */
 export type SignerReference =
 	| string
@@ -322,7 +325,10 @@ export interface ICreateAssignmentPayload {
 	signerIds?: string[];
 	message?: string;
 	expires_at?: string | number | null;
+	copy_receiver_ids?: string[];
+	/** @deprecated Use `copy_receiver_ids`; this alias is normalized before transport. */
 	copy_receivers?: string[];
+	reminder?: AutomaticReminder | null;
 	/** Field placement entries. Required when `method` is `collect`. */
 	entries?: ICollectAssignmentEntry[];
 }

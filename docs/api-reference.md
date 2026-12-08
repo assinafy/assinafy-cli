@@ -6,8 +6,8 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
-- Operations: 147
-- Contract SHA-256: `0ab3e88bbb3b76e7133afc153f12759743969c473bf5329f0eb2974bac201562`
+- Operations: 148
+- Contract SHA-256: `1b9e74ee9afff0f4bce9dd8097968628bf4d4e59e79b3bfb21a5bdcd43701499`
 
 ## Accounts
 
@@ -2120,7 +2120,7 @@ Get a document by its ID. `decline_reason` is only present when the access token
 
 `DELETE /v1/documents/{documentId}`
 
-Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its signers and owner are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first.
+Delete a document by its ID. Only documents in a deletable status can be removed (see GET /v1/documents/statuses). A document out for signature (`pending_signature`) or held for an identity review (`pending_identity_review`) is cancelled first, as `PUT /v1/documents/{documentId}/cancel` cancels it: its signers and owner are told, and the cancellation is recorded. To cancel it and keep it, use that route instead. A document of an envelope, or one taken out of it, can't be deleted while any of the envelope's documents is open: cancel the envelope (`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/cancel`) first. With `unassigned_only=true`, a document with an assignment, whatever its status, is left as it is and answers `409` `DocumentAssigned`; the check and the deletion are one step, so an assignment created at the same moment is either found and the document kept, or refused because the document is gone.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -2129,6 +2129,7 @@ Delete a document by its ID. Only documents in a deletable status can be removed
 | Name | In | Type | Required | Description |
 |---|---|---|---|---|
 | `documentId` | path | string | yes | Document ID. |
+| `unassigned_only` | query | boolean | no | `true` deletes the document only if it has no assignment, and never cancels one. A scheduled send that hasn't run yet is not an assignment: the document is deleted, and the send fails when it runs, as without the parameter. Absent or `false`: deleted as described above. `1`, `yes` and `on` read as `true`, `0`, `no` and `off` as `false`; any other value, an empty one included, answers `400`. |
 
 #### Responses
 
@@ -2160,7 +2161,7 @@ Delete a document by its ID. Only documents in a deletable status can be removed
 }
 ```
 
-##### 409 — The document belongs to an envelope that is still open (`EnvelopeOpen`).
+##### 409 — The document belongs to an envelope that is still open (`EnvelopeOpen`), or, with `unassigned_only=true`, has an assignment (`DocumentAssigned`).
 
 ```json
 {
@@ -2178,7 +2179,7 @@ Delete a document by its ID. Only documents in a deletable status can be removed
 }
 ```
 
-##### 400 — The document is certificated, or still being uploaded or processed.
+##### 400 — The document is certificated, or still being uploaded or processed, or `unassigned_only` is neither `true` nor `false`.
 
 ```json
 {
@@ -3592,7 +3593,7 @@ Download the rendered image of a specific document page.
 
 `POST /v1/accounts/{accountId}/templates/{templateId}/documents`
 
-Generate a new document from a template. The request is checked (roles, fields, balance) before it returns, but the assignment is created in the background, so the response has `status: uploaded` and `assignment: null`. Follow the outcome on `GET /v1/documents/{documentId}` or through webhooks: when the send succeeds the status moves to `pending_signature` and `assignment_created` is sent; when it fails the status becomes `failed`, `document_processing_failed` is sent with the reason, and nothing is charged. When the template has fields, every signing role used must have at least one field; otherwise `400`. A template with placed signer fields sends a `collect` assignment, so it cannot take a `DigitalCertificate` signer (`400`); certificate signing needs a template without placed signer fields. Provide one signer entry per template role. An entry with `id` uses that existing signer; an entry with `email` reuses the account's signer with that email or creates one.
+Generate a new document from a template. The request is checked (roles, fields, balance) before it returns, but the assignment is created in the background, so the response has `status: uploaded` and `assignment: null`. Follow the outcome on `GET /v1/documents/{documentId}` or through webhooks: when the send succeeds the status moves to `pending_signature` and `assignment_created` is sent; when it fails the status becomes `failed`, `document_processing_failed` is sent with the reason, and nothing is charged. When the template has fields, every signing role used must have at least one field; otherwise `400`. A template with placed signer fields sends a `collect` assignment, so it cannot take a `DigitalCertificate` signer (`400`); certificate signing needs a template without placed signer fields. Provide one signer entry per template role. An entry with `id` uses that existing signer; an entry with `email` reuses the account's signer with that email or creates one. A signer whose address was recorded as typed by them while confirming their data is not reused: the first such entry creates a separate signer for the address, which later entries reuse.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -4181,7 +4182,8 @@ Fields (`application/json`):
 - `entries` (array) — Required for `collect`: field placements per page. In `collect`, every signer listed in `signers` must appear once and own at least one field here; otherwise `400`.
 - `message` (string) — Text included in the invitation email.
 - `expires_at` (string) — ISO 8601; default is no expiration. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.
-- `copy_receivers` (array) — Signer IDs that only receive a copy.
+- `copy_receiver_ids` (array) — IDs of the workspace's signers who receive a copy of the signed document. An empty or unknown ID answers `400`.
+- `reminder` (string | null) — Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification method is `Email`, and are charged as a manual e-mail reminder. Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and after an e-mail to the signer bounced for good or was reported as spam. Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.
 
 Example — Create without input (method: virtual, with verification & notification methods):
@@ -4599,7 +4601,7 @@ Example — Create with input fields (method: collect):
 }
 ```
 
-##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -5871,7 +5873,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
 
 ```json
 {
@@ -8706,6 +8708,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string | null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `reminder` (string | null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
 
@@ -8716,6 +8719,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "reminder": "weekly",
     "signers": [
         {
             "id": "example_id_12",
@@ -8942,6 +8946,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string | null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `reminder` (string | null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
 
@@ -8952,6 +8957,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "reminder": "weekly",
     "signers": [
         {
             "id": "example_id_12",
@@ -10484,6 +10490,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string | null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `reminder` (string | null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
 
@@ -10495,6 +10502,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "reminder": "weekly",
     "signers": [
         {
             "id": "example_id_12",
@@ -14286,11 +14294,103 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 }
 ```
 
+### Stop automatic reminders (signer)
+
+`PUT /v1/signers/stop-reminders`
+
+The signer stops the automatic reminders of their request (Create assignment's `reminder`): for a document of an envelope, those of the whole envelope. Manual reminders and the notice before the deadline still go out. Uses the signer access code, the one in the reminder's link, and needs no verification code first. Calling it again changes nothing.
+
+**Authentication:** signer access code (`signer-access-code` query or body parameter).
+
+#### Responses
+
+##### 410 — With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+```json
+{
+    "status": 410,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 200 — Automatic reminders stopped. `data` is an empty list.
+
+```json
+{
+    "data": [],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — The signer's step has not started yet (sequential signing), or the access code is missing.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — No request has this access code.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ### Upload signature image
 
 `POST /v1/signature`
 
-Upload the signer's signature (or initials) image as the raw request body, a PNG or JPEG file. Uses the signer access code. The image is stored on the signer, one per `type`, and serves all of their documents: an upload replaces the previous image of its type, and a document is stamped with the image stored when it is certificated, so documents signed earlier and not yet certificated get the new one too. An image larger than 1000 px on a side is scaled down to fit; transparency is kept.
+Upload the signer's signature (or initials) image as the raw request body, a PNG or JPEG file. Uses the signer access code. The image is stored on the signer, one per `type`, and serves all of their documents: an upload replaces the previous image of its type for what is signed next. A signature keeps the images stored when it is completed, and its document is stamped with those, so a later upload does not change documents already signed (signatures completed before this behaviour use the image stored when their document is certificated). An image larger than 1000 px on a side is scaled down to fit; transparency is kept.
 
 **Authentication:** signer access code (`signer-access-code` query or body parameter).
 

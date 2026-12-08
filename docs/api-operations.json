@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "0ab3e88bbb3b76e7133afc153f12759743969c473bf5329f0eb2974bac201562",
+  "hash": "1b9e74ee9afff0f4bce9dd8097968628bf4d4e59e79b3bfb21a5bdcd43701499",
   "operations": [
     {
       "method": "GET",
@@ -896,6 +896,14 @@
       "tag": "Signing",
       "summary": "Accept terms (signer)",
       "operationId": "0b0f84720ca17aa42ee8686c6755af8d",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/signers/stop-reminders",
+      "tag": "Signing",
+      "summary": "Stop automatic reminders (signer)",
+      "operationId": "ec03bd6e41a9c530ff8a0bbff522738e",
       "hasRequestBody": false
     },
     {

@@ -228,11 +228,12 @@ Usage: assinafy documents delete|rm [options] <id>
 Delete a document
 
 Arguments:
-  id          Document ID
+  id                 Document ID
 
 Options:
-  -y, --yes   Skip the confirmation prompt
-  -h, --help  display help for command
+  --unassigned-only  Delete only if the document has no assignment
+  -y, --yes          Skip the confirmation prompt
+  -h, --help         display help for command
 ```
 
 ### `assinafy documents tags`

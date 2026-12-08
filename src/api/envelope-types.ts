@@ -2,6 +2,7 @@ import type {
 	AssignmentMethod,
 	AssignmentNotificationMethod,
 	AssignmentVerificationMethod,
+	AutomaticReminder,
 	ICollectAssignmentEntry,
 	IDocumentActivity,
 	IPaginationParams,
@@ -30,6 +31,7 @@ export interface ICreateEnvelopePayload {
 	name: string;
 	message?: string | null;
 	max_total_credits?: number;
+	reminder?: AutomaticReminder | null;
 	signers: IEnvelopeSigner[];
 	documents: IEnvelopeDocumentPayload[];
 }

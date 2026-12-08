@@ -2,7 +2,7 @@
 
 _Português · [Read in English](README.en.md)_
 
-CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 158 operações de produção publicadas.
+CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 148 operações de produção publicadas.
 
 ## Instalação
 
@@ -73,7 +73,8 @@ O PDF deve ser não vazio e ter no máximo 25 MiB. Persista o ID antes de aguard
 ```bash
 assinafy assignments estimate-cost "$DOCUMENT_ID" --signer-ids "$SIGNER_ID" --json
 assinafy assignments create "$DOCUMENT_ID" \
-  --signer-ids "$SIGNER_ID" --message 'Revise e assine' --max-total-credits 0 --json
+  --signer-ids "$SIGNER_ID" --message 'Revise e assine' \
+  --reminder weekly --max-total-credits 0 --json
 ```
 
 Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créditos e enviar convites. `notification_methods: []` assume Email em produção; informe o canal para escolhê-lo explicitamente.
@@ -107,6 +108,8 @@ assinafy signer confirm-data "$DOCUMENT_ID" --full-name 'Ana Lima' --email ana@e
 assinafy signer assignment --json
 assinafy signer sign "$DOCUMENT_ID" example_assignment --entries '[]' --json
 ```
+
+`signer stop-reminders` interrompe somente os lembretes automáticos desse pedido; avisos manuais e de prazo continuam. O comando é idempotente e usa o mesmo código privado.
 
 Email e WhatsApp usam `verify-code`; mantenha o OTP em `ASSINAFY_VERIFICATION_CODE`. A confirmação, assinatura e recusa simples verificam se documento e assignment pertencem ao código antes da escrita. Campos coletados devem usar as entradas reais do assignment. Veja [fluxos e payloads do signatário](docs/sdk-reference.md#signer-side-flows-clientsignerdocuments).
 
@@ -154,6 +157,7 @@ const result = await client.uploadAndRequestSignatures({
 		},
 	],
 	waitForReady: true,
+	reminder: 'weekly',
 });
 console.log(result.document.id, result.assignment.id, result.signer_ids);
 ```
@@ -162,7 +166,7 @@ Respostas envelopadas resolvem para `data`; listas paginadas retornam `{ data, m
 
 ## Envelopes, assinatura incorporada e notificações
 
-`envelopes estimate-cost|create` envia até 20 documentos para até 20 signatários. Faça upload e aguarde cada PDF primeiro; use `max_total_credits` e uma chave de idempotência na criação. Cada documento mantém sua própria assinatura e certificado. Veja o [fluxo completo de envelopes](docs/sdk-reference.md#envelopes-clientenvelopes).
+`envelopes estimate-cost|create` envia até 20 documentos para até 20 signatários. Faça upload e aguarde cada PDF primeiro; use `max_total_credits`, `reminder` quando quiser lembretes automáticos por email, e uma chave de idempotência na criação. Cada documento mantém sua própria assinatura e certificado. Veja o [fluxo completo de envelopes](docs/sdk-reference.md#envelopes-clientenvelopes).
 
 `embed origins` cadastra a origem HTTPS da aplicação; `embed session` gera a URL privada de uso único para um signatário `embedded: true`. Email e WhatsApp continuam exigindo OTP. Integre o iframe no frontend e mantenha a chave de API no backend. Veja [assinatura incorporada](docs/sdk-reference.md#embedded-signing-clientembed).
 
@@ -176,7 +180,7 @@ Respostas envelopadas resolvem para `data`; listas paginadas retornam `{ data, m
 
 ## Referências e desenvolvimento
 
-- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 158 operações publicadas.
+- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 148 operações publicadas.
 - [Referência do SDK](docs/sdk-reference.md): métodos, helpers, compatibilidade e fluxos adicionais.
 - [Comandos](docs/README.md): documentos, signatários, assignments, signer, OAuth, auth, workspaces, usuários, templates, contratos, tags, fields, webhooks e configuração.
 - [Segurança](SECURITY.md), [contribuição](CONTRIBUTING.md) e [releases](docs/releasing.md).

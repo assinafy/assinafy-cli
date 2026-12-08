@@ -23,6 +23,7 @@ import {
 	requireExpiration,
 	requireScheduledTime,
 	requireSort,
+	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateSignerOptions,
@@ -53,6 +54,18 @@ export function buildAssignmentPayload(
 	}
 	const signers = extractSignerRefs(payload);
 	validateCreditCeiling(payload.max_total_credits);
+	validateAutomaticReminder(payload.reminder);
+	if (payload.copy_receiver_ids !== undefined && payload.copy_receivers !== undefined) {
+		throw new ValidationError('Provide only one of copy_receiver_ids or copy_receivers');
+	}
+	const copyReceiverIds = payload.copy_receiver_ids ?? payload.copy_receivers;
+	if (
+		copyReceiverIds !== undefined &&
+		(!Array.isArray(copyReceiverIds) ||
+			copyReceiverIds.some((id) => typeof id !== 'string' || !id.trim()))
+	) {
+		throw new ValidationError('copy_receiver_ids must contain nonblank IDs');
+	}
 	if (payload.expires_at != null) requireScheduledTime(payload.expires_at, 'expires_at');
 	// The docs mark `signers` "Required for virtual" only, but the API prices per signer in both
 	// modes and answers a signer-less body with
@@ -78,7 +91,8 @@ export function buildAssignmentPayload(
 			signers: normalisedSigners,
 			message: payload.message,
 			expires_at: payload.expires_at,
-			copy_receivers: payload.copy_receivers,
+			copy_receiver_ids: copyReceiverIds,
+			reminder: payload.reminder,
 			entries: payload.entries,
 			max_total_credits: payload.max_total_credits,
 		}).filter(([, value]) => value !== undefined),
@@ -292,14 +306,17 @@ export class AssignmentResource extends BaseResource {
 		payload: ICreateAssignmentPayload,
 	): Promise<IEstimateCostResponse> {
 		const docId = this.requireId(documentId, 'Document ID');
-		return this.call('Failed to estimate assignment cost', () =>
-			this.http.post(
-				`/documents/${docId}/assignments/estimate-cost`,
-				buildAssignmentPayload(payload, {
-					allowSignersWithoutId: true,
-					skipDigitalCertificateStepValidation: true,
-				}),
+		const body = buildAssignmentPayload(payload, {
+			allowSignersWithoutId: true,
+			skipDigitalCertificateStepValidation: true,
+		});
+		const estimateBody = Object.fromEntries(
+			Object.entries({ method: body.method, signers: body.signers, entries: body.entries }).filter(
+				([, value]) => value !== undefined,
 			),
+		);
+		return this.call('Failed to estimate assignment cost', () =>
+			this.http.post(`/documents/${docId}/assignments/estimate-cost`, estimateBody),
 		);
 	}
 

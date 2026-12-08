@@ -171,6 +171,15 @@ const acceptTermsCommand = new Command('accept-terms')
 		});
 	});
 
+const stopRemindersCommand = new Command('stop-reminders')
+	.description('Stop automatic email reminders for this signing request')
+	.addOption(accessCodeOption())
+	.action(async (opts, command) => {
+		await runWithPublicClient(command, async ({ client, config }) => {
+			printData(await client.signerDocuments.stopReminders(opts.accessCode), config);
+		});
+	});
+
 const verifyCodeCommand = new Command('verify-code')
 	.alias('verify-email')
 	.description('Verify an email or WhatsApp OTP for a signer')
@@ -474,6 +483,7 @@ export const signerCommand = new Command('signer')
 	.addCommand(identityStatusCommand)
 	.addCommand(identityStartCommand)
 	.addCommand(acceptTermsCommand)
+	.addCommand(stopRemindersCommand)
 	.addCommand(verifyCodeCommand)
 	.addCommand(certificateStartCommand)
 	.addCommand(certificateCompleteCommand)

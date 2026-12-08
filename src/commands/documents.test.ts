@@ -56,3 +56,10 @@ it('confirms document cancellation and supports the explicit --yes bypass', asyn
 	expect(confirm).toHaveBeenLastCalledWith('Cancel document document?', true);
 	expect(cancel).toHaveBeenCalledWith('document');
 });
+
+it('forwards atomic unassigned-only deletion after confirmation', async () => {
+	const remove = vi.spyOn(DocumentResource.prototype, 'delete').mockResolvedValue([]);
+	vi.spyOn(prompts, 'confirmDestructive').mockResolvedValue(true);
+	await run(['delete', 'document', '--unassigned-only', '--yes']);
+	expect(remove).toHaveBeenCalledWith('document', { unassignedOnly: true });
+});

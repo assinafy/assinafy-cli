@@ -270,6 +270,13 @@ export function validateCreditCeiling(value: number | undefined): void {
 	}
 }
 
+/** Validate the automatic email reminder cadence shared by assignments and envelopes. */
+export function validateAutomaticReminder(value: unknown): void {
+	if (value !== undefined && value !== null && value !== 'daily' && value !== 'weekly') {
+		throw new ValidationError('reminder must be daily, weekly, or null');
+	}
+}
+
 export function idempotencyHeaders(key: string | undefined): Record<string, string> | undefined {
 	if (key === undefined) return undefined;
 	if (typeof key !== 'string' || !key.trim()) {

@@ -54,6 +54,12 @@ describe('signer command coverage', () => {
 		expect(hasOption(signerCommand, 'upload-signature', '--reuse')).toBe(true);
 		expect(hasOption(signerCommand, 'upload-signature', '--no-reuse')).toBe(true);
 	});
+
+	it('exposes automatic reminder opt-out', () => {
+		expect(signerCommand.commands.some((command) => command.name() === 'stop-reminders')).toBe(
+			true,
+		);
+	});
 });
 
 describe('current API command coverage', () => {
@@ -87,6 +93,12 @@ describe('current API command coverage', () => {
 
 	it('exposes document cancellation', () => {
 		expect(documentsCommand.commands.some((command) => command.name() === 'cancel')).toBe(true);
+	});
+
+	it('exposes current reminder and atomic deletion controls', () => {
+		expect(hasOption(documentsCommand, 'delete', '--unassigned-only')).toBe(true);
+		expect(hasOption(assignmentsCommand, 'create', '--reminder')).toBe(true);
+		expect(hasOption({ commands: [sendCommand] }, 'send', '--reminder')).toBe(true);
 	});
 
 	it('does not expose API-key creation', () => {

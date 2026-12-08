@@ -198,6 +198,13 @@ const cases: Case[] = [
 		'signer',
 	],
 	[
+		'PUT /v1/signers/stop-reminders',
+		(c) => c.signerDocuments.stopReminders(code),
+		undefined,
+		'array',
+		'signer',
+	],
+	[
 		'GET /v1/signers/downloads/{token}',
 		(c) => c.signerDocuments.downloadCertifiedCopy(id),
 		undefined,

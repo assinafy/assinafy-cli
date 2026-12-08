@@ -20,6 +20,8 @@ Options:
   --expires-at <iso8601>        Expiration timestamp
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document
+  --reminder <cadence>          Automatic email reminders (choices: "daily",
+                                "weekly")
   --metadata <json>             JSON object of metadata to attach to the
                                 document
   --no-wait                     Do not wait for the document to finish

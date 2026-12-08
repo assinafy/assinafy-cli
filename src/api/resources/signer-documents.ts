@@ -220,6 +220,14 @@ export class SignerDocumentsResource extends BaseResource {
 		);
 	}
 
+	/** `PUT /signers/stop-reminders` — idempotently stop this request's automatic emails. */
+	async stopReminders(signerAccessCode: string): Promise<IEmptyResult> {
+		const code = this.requireId(signerAccessCode, 'signer-access-code');
+		return this.call('Failed to stop automatic reminders', () =>
+			this.http.put('/signers/stop-reminders', undefined, signerAccessConfig(code)),
+		);
+	}
+
 	/** `POST /verify` — verify an email or WhatsApp OTP for a signer. */
 	async verifyCode(payload: IVerifySignerCodePayload): Promise<IEmptyResult | IStatusResponse> {
 		const code = this.requireId(payload.signerAccessCode, 'signer-access-code');

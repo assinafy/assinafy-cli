@@ -19,6 +19,7 @@ import { WorkspaceResource } from './resources/workspaces.js';
 import { WebhookVerifier } from './support/webhook-verifier.js';
 import type {
 	AssinafyClientOptions,
+	AutomaticReminder,
 	ICreateAssignmentPayload,
 	ICreateSignerPayload,
 	IUploadAndRequestSignaturesResult,
@@ -30,6 +31,7 @@ import {
 	createNoopLogger,
 	normalizeBaseUrl,
 	requireExpiration,
+	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateSignerOptions,
 	validateSigningSteps,
@@ -247,6 +249,7 @@ export class AssinafyClient {
 		expiresAt?: string;
 		maxTotalCredits?: number;
 		copyReceivers?: string[];
+		reminder?: AutomaticReminder | null;
 		accountId?: string;
 	}): Promise<IUploadAndRequestSignaturesResult> {
 		if (!Array.isArray(options.signers) || options.signers.length === 0) {
@@ -254,6 +257,14 @@ export class AssinafyClient {
 		}
 		if (options.expiresAt !== undefined) requireExpiration(options.expiresAt, 'expiresAt');
 		validateCreditCeiling(options.maxTotalCredits);
+		validateAutomaticReminder(options.reminder);
+		if (
+			options.copyReceivers !== undefined &&
+			(!Array.isArray(options.copyReceivers) ||
+				options.copyReceivers.some((id) => typeof id !== 'string' || !id.trim()))
+		) {
+			throw new ValidationError('copyReceivers must contain nonblank signer IDs');
+		}
 		const preparedSigners = options.signers.map((signer) => {
 			if (!signer || typeof signer !== 'object') {
 				throw new ValidationError('Each signer must be an object');
@@ -317,7 +328,8 @@ export class AssinafyClient {
 			if (options.message !== undefined) assignmentPayload.message = options.message;
 			if (options.expiresAt !== undefined) assignmentPayload.expires_at = options.expiresAt;
 			if (options.copyReceivers !== undefined)
-				assignmentPayload.copy_receivers = options.copyReceivers;
+				assignmentPayload.copy_receiver_ids = options.copyReceivers;
+			if (options.reminder !== undefined) assignmentPayload.reminder = options.reminder;
 
 			const assignment = await this.assignments.create(document.id, assignmentPayload);
 

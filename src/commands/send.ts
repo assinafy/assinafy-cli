@@ -75,6 +75,12 @@ export const sendCommand = new Command('send')
 	.option('--message <message>', 'Message shown to signers')
 	.option('--expires-at <iso8601>', 'Expiration timestamp')
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
+	.addOption(
+		new Option('--reminder <cadence>', 'Automatic email reminders').choices([
+			'daily',
+			'weekly',
+		] as const),
+	)
 	.option('--metadata <json>', 'JSON object of metadata to attach to the document')
 	.option('--no-wait', 'Do not wait for the document to finish processing')
 	.action(async (file, opts, command) => {
@@ -93,6 +99,7 @@ export const sendCommand = new Command('send')
 			if (opts.expiresAt) params.expiresAt = opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
 			if (cc) params.copyReceivers = cc;
+			if (opts.reminder) params.reminder = opts.reminder;
 			const metadata = parseJsonObject(opts.metadata, '--metadata');
 			if (metadata) params.metadata = metadata;
 

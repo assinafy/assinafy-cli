@@ -24,6 +24,7 @@ Commands:
   identity-status [options]                              Fetch biometric verification status and the private capture URL
   identity-start [options]                               Open a biometric verification session with the signer’s explicit consent
   accept-terms [options]                                 Accept the platform terms as the signer
+  stop-reminders [options]                               Stop automatic email reminders for this signing request
   verify-code|verify-email [options]                     Verify an email or WhatsApp OTP for a signer
   certificate-start [options]                            Start an ICP-Brasil A1/A3 signature and return the Web PKI token
   certificate-complete [options]                         Complete an ICP-Brasil A1/A3 signature after Web PKI has signed the token
@@ -226,6 +227,18 @@ Options:
 Usage: assinafy signer accept-terms [options]
 
 Accept the platform terms as the signer
+
+Options:
+  --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  -h, --help            display help for command
+```
+
+### `assinafy signer stop-reminders`
+
+```text
+Usage: assinafy signer stop-reminders [options]
+
+Stop automatic email reminders for this signing request
 
 Options:
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)

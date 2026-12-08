@@ -354,10 +354,20 @@ export class DocumentResource extends BaseResource {
 		return result ?? [];
 	}
 
-	/** Delete a document. */
-	async delete(documentId: string): Promise<IEmptyResult> {
+	/** Delete a document, optionally only while it has no assignment. */
+	async delete(
+		documentId: string,
+		options: { unassignedOnly?: boolean } = {},
+	): Promise<IEmptyResult> {
 		const id = this.requireId(documentId, 'Document ID');
-		return this.call('Failed to delete document', () => this.http.delete(`/documents/${id}`));
+		if (options.unassignedOnly !== undefined && typeof options.unassignedOnly !== 'boolean') {
+			throw new ValidationError('unassignedOnly must be a boolean');
+		}
+		return this.call('Failed to delete document', () =>
+			this.http.delete(`/documents/${id}`, {
+				params: cleanParams({ unassigned_only: options.unassignedOnly }),
+			}),
+		);
 	}
 
 	/** Cancel an open document while retaining its files and history. */

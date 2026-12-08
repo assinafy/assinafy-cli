@@ -63,6 +63,8 @@ Options:
   --expires-at <iso8601>        Expiration timestamp
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document
+  --reminder <cadence>          Automatic email reminders (choices: "daily",
+                                "weekly")
   --entries <json>              JSON array of field placement entries, required
                                 for --method collect (e.g.
                                 '[{"page_id":"p1","fields":[{"signer_id":"s1","field_id":"f1"}]}]')
