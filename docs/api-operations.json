@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "1b9e74ee9afff0f4bce9dd8097968628bf4d4e59e79b3bfb21a5bdcd43701499",
+  "hash": "3fa2ee508a6119556860b31ec5330de343c0691f5ea13b82f8fe084cafbf9274",
   "operations": [
     {
       "method": "GET",
@@ -204,6 +204,22 @@
     },
     {
       "method": "GET",
+      "path": "/v1/accounts/{accountId}/customer",
+      "tag": "Accounts",
+      "summary": "Get account identity",
+      "operationId": "0d2c19a9017aec8066448852d8eccca3",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/customer",
+      "tag": "Accounts",
+      "summary": "Update account identity",
+      "operationId": "5808665972b9a85d97ab53bd559e0c5f",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
       "path": "/v1/accounts/{accountId}/contracts",
       "tag": "Contracts",
       "summary": "List contracts",
@@ -329,6 +345,14 @@
       "summary": "Verify a signed document",
       "operationId": "1785911435e8ea338aed4c7ecf0b008c",
       "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/team",
+      "tag": "Teams",
+      "summary": "Move a document to a team",
+      "operationId": "a9d65c63ae948e9ad4c5c1d710fadca2",
+      "hasRequestBody": true
     },
     {
       "method": "GET",
@@ -529,6 +553,14 @@
       "summary": "Take document out of envelope",
       "operationId": "cfd0ae9edf924aa994847c2a5e10afd4",
       "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/envelopes/{envelopeId}/team",
+      "tag": "Teams",
+      "summary": "Move an envelope to a team",
+      "operationId": "a3a45fc1b74a3d1d9933f0a5951b99cd",
+      "hasRequestBody": true
     },
     {
       "method": "GET",
@@ -900,6 +932,14 @@
     },
     {
       "method": "PUT",
+      "path": "/v1/signers/language",
+      "tag": "Signing",
+      "summary": "Choose the signer's language",
+      "operationId": "45c447728d5ab9525da59627b79fc2b7",
+      "hasRequestBody": true
+    },
+    {
+      "method": "PUT",
       "path": "/v1/signers/stop-reminders",
       "tag": "Signing",
       "summary": "Stop automatic reminders (signer)",
@@ -1017,6 +1057,78 @@
       "summary": "Delete tag",
       "operationId": "12cf354dabea81eb5f5ef55d9530ed93",
       "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/teams",
+      "tag": "Teams",
+      "summary": "List teams",
+      "operationId": "21989a0c1feca3010bd1ec1cee14df6f",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/teams",
+      "tag": "Teams",
+      "summary": "Create team",
+      "operationId": "c8088402576c93dd3c376ff4398c8c51",
+      "hasRequestBody": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}",
+      "tag": "Teams",
+      "summary": "Update team",
+      "operationId": "731d472a2f89953fc1c7a53792df5edd",
+      "hasRequestBody": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}",
+      "tag": "Teams",
+      "summary": "Delete team",
+      "operationId": "17624ee6a343a53b0f3092f9764fb8d5",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/move",
+      "tag": "Teams",
+      "summary": "Move everything a team holds",
+      "operationId": "f7036e4554cf6da820e303f7566b5811",
+      "hasRequestBody": true
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/members",
+      "tag": "Teams",
+      "summary": "Add team members",
+      "operationId": "caf4caed09a175b99262719199a9c620",
+      "hasRequestBody": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/members/{userId}",
+      "tag": "Teams",
+      "summary": "Remove a team member",
+      "operationId": "9141f0cedf01fb8ca488e5a7a9b791ea",
+      "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/members/{userId}/credentials",
+      "tag": "Teams",
+      "summary": "Get a member's credential reach",
+      "operationId": "07c098d88863c016bf2af22338045921",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/members/{userId}/credentials",
+      "tag": "Teams",
+      "summary": "Set a member's credential reach",
+      "operationId": "ef6e124a41e3e8bdbe9bd6f7812b8ea2",
+      "hasRequestBody": true
     },
     {
       "method": "GET",

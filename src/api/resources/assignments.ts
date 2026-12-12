@@ -15,7 +15,6 @@ import type {
 	ISignerNotificationHistory,
 	IWhatsAppNotification,
 	PaginatedResult,
-	SignerCapacity,
 	SignerReference,
 } from '../types.js';
 import {
@@ -52,8 +51,8 @@ export function buildAssignmentPayload(
 	) {
 		throw new ValidationError('method must be virtual or collect');
 	}
-	const signers = extractSignerRefs(payload);
-	validateCreditCeiling(payload.max_total_credits);
+	let signers = extractSignerRefs(payload);
+	if (payload.max_total_credits !== null) validateCreditCeiling(payload.max_total_credits);
 	validateAutomaticReminder(payload.reminder);
 	if (payload.copy_receiver_ids !== undefined && payload.copy_receivers !== undefined) {
 		throw new ValidationError('Provide only one of copy_receiver_ids or copy_receivers');
@@ -66,20 +65,31 @@ export function buildAssignmentPayload(
 	) {
 		throw new ValidationError('copy_receiver_ids must contain nonblank IDs');
 	}
-	if (payload.expires_at != null) requireScheduledTime(payload.expires_at, 'expires_at');
-	// The docs mark `signers` "Required for virtual" only, but the API prices per signer in both
-	// modes and answers a signer-less body with
-	// 400 "Pelo menos um signatários precisa ser informado." A collect estimate needs them too.
-	if (signers.length === 0) {
+	if (payload.expires_at != null && payload.expires_at !== '')
+		requireScheduledTime(payload.expires_at, 'expires_at');
+	const method = payload.method ?? 'virtual';
+	const fields =
+		method === 'collect' && Array.isArray(payload.entries)
+			? payload.entries.flatMap((entry) => (Array.isArray(entry?.fields) ? entry.fields : []))
+			: [];
+	// Estimates price each signer once, even when they own multiple fields.
+	const owners = new Set(fields.map((field) => field?.signer_id));
+	if (!signers.length) signers = [...owners];
+	if (!signers.length) {
 		throw new ValidationError('At least one signer is required', {
 			signers: payload.signers ?? payload.signer_ids ?? payload.signerIds,
 		});
 	}
-	const method = payload.method ?? 'virtual';
 	const normalisedSigners = signers.map((ref) => normaliseSignerRef(ref, options));
 	validateDigitalCertificateMethod(method, normalisedSigners);
-	if (method === 'collect' && !Array.isArray(payload.entries)) {
+	if (method === 'collect' && !fields.length) {
 		throw new ValidationError('entries are required for collect assignments');
+	}
+	if (method === 'collect' && !options.allowSignersWithoutId) {
+		for (const { id } of normalisedSigners) {
+			if (!id || !owners.delete(id))
+				throw new ValidationError('Each listed signer must appear once and own a field');
+		}
 	}
 	if (!options.skipDigitalCertificateStepValidation) {
 		validateSigningSteps(normalisedSigners);
@@ -100,75 +110,43 @@ export function buildAssignmentPayload(
 }
 
 function extractSignerRefs(payload: ICreateAssignmentPayload): SignerReference[] {
-	const populatedAliases = [payload.signers, payload.signer_ids, payload.signerIds].filter(
-		(value) => Array.isArray(value) && value.length > 0,
-	);
+	const aliases = [payload.signers, payload.signer_ids, payload.signerIds];
+	if (aliases.some((value) => value !== undefined && !Array.isArray(value)))
+		throw new ValidationError('Signer lists must be arrays');
+	const populatedAliases = aliases.filter((value) => value?.length);
 	if (populatedAliases.length > 1) {
 		throw new ValidationError('Provide only one of signers, signer_ids, or signerIds');
 	}
-	if (Array.isArray(payload.signers) && payload.signers.length > 0) {
-		return payload.signers;
-	}
-
-	const legacy = payload.signer_ids ?? payload.signerIds;
-	return Array.isArray(legacy) ? legacy : [];
+	return populatedAliases[0] ?? [];
 }
 
 function normaliseSignerRef(
 	ref: SignerReference,
 	options: { allowSignersWithoutId?: boolean },
-): {
-	id?: string;
-	sign_as?: SignerCapacity | null;
-	verification_method?: string;
-	notification_methods?: string[];
-	step?: number;
-	embedded?: boolean;
-} {
+): Exclude<SignerReference, string> {
 	if (typeof ref === 'string') {
 		if (!ref.trim()) throw new ValidationError('Signer ID cannot be empty');
 		return { id: ref };
 	}
-	if (ref && typeof ref === 'object') {
-		const input = ref as {
-			id?: string;
-			signer_id?: string;
-			sign_as?: SignerCapacity | null;
-			verification_method?: string;
-			notification_methods?: string[];
-			step?: number;
-			embedded?: boolean;
-		};
-		const id = input.id ?? input.signer_id;
-		validateSignerOptions(input);
-		const normalised = Object.fromEntries(
-			Object.entries({
-				id,
-				sign_as: input.sign_as,
-				verification_method: input.verification_method,
-				notification_methods: input.notification_methods,
-				step: input.step,
-				embedded: input.embedded,
-			}).filter(([, value]) => value !== undefined),
-		);
-
-		if (typeof id === 'string' && id.trim().length > 0) {
-			return normalised as {
-				id: string;
-				verification_method?: string;
-				notification_methods?: string[];
-			};
-		}
-
-		if (options.allowSignersWithoutId && Object.keys(normalised).length > 0) {
-			return normalised as { verification_method?: string; notification_methods?: string[] };
-		}
-
-		if (options.allowSignersWithoutId && Object.keys(normalised).length === 0) {
-			return {};
-		}
-	}
-	throw new ValidationError('Invalid signer reference', { ref: ref as unknown });
+	if (!ref || typeof ref !== 'object' || Array.isArray(ref))
+		throw new ValidationError('Invalid signer reference', { ref });
+	const id = ref.id ?? ref.signer_id;
+	if (
+		!(options.allowSignersWithoutId && id === undefined) &&
+		(typeof id !== 'string' || !id.trim())
+	)
+		throw new ValidationError('Invalid signer reference', { ref });
+	validateSignerOptions(ref);
+	return Object.fromEntries(
+		Object.entries({
+			id,
+			sign_as: ref.sign_as,
+			verification_method: ref.verification_method,
+			notification_methods: ref.notification_methods,
+			step: ref.step,
+			embedded: ref.embedded,
+		}).filter(([, value]) => value !== undefined),
+	);
 }
 
 export class AssignmentResource extends BaseResource {
@@ -263,20 +241,25 @@ export class AssignmentResource extends BaseResource {
 		);
 	}
 
-	/**
-	 * List assignments across the account (`GET /assignments`).
-	 *
-	 * The endpoint is account-scoped via a required `accountId` query parameter
-	 * (note the camelCase — it differs from the path style used elsewhere).
-	 * Supports `page` / `per-page`; `created_at` sorting is live-verified.
-	 */
+	/** OAuth determines the workspace when the caller omits accountId. */
 	async list(
 		params: IAssignmentListParams = {},
 		accountId?: string,
 	): Promise<PaginatedResult<IAssignment>> {
-		const id = this.accountId(accountId);
+		const useTokenWorkspace =
+			accountId === undefined &&
+			this.defaultAccountId === undefined &&
+			this.http.defaults?.headers.Authorization;
+		const id = useTokenWorkspace ? undefined : this.accountId(accountId);
 		if ('search' in params) throw new ValidationError('assignment search is not supported');
-		requireSort(params.sort, ['created_at', '-created_at']);
+		requireSort(params.sort, [
+			'created_at',
+			'-created_at',
+			'expires_at',
+			'-expires_at',
+			'id',
+			'-id',
+		]);
 		return this.callList<IAssignment>('Failed to list assignments', () =>
 			this.http.get('/assignments', { params: cleanParams({ ...params, accountId: id }) }),
 		);
@@ -288,8 +271,6 @@ export class AssignmentResource extends BaseResource {
 		payload: ICreateAssignmentPayload,
 	): Promise<ICreateAssignmentResponse> {
 		const docId = this.requireId(documentId, 'Document ID');
-		// buildAssignmentPayload normalises (and validates non-empty) the signer
-		// list; reuse its output for the count instead of extracting twice.
 		const body = buildAssignmentPayload(payload);
 		this.logger.info('Creating assignment', {
 			documentId: docId,

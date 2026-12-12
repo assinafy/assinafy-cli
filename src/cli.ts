@@ -17,6 +17,7 @@ import { sendCommand } from './commands/send';
 import { signerCommand } from './commands/signer';
 import { signersCommand } from './commands/signers';
 import { tagsCommand } from './commands/tags';
+import { teamsCommand } from './commands/teams';
 import { templatesCommand } from './commands/templates';
 import { usersCommand } from './commands/users';
 import { webhooksCommand } from './commands/webhooks';
@@ -71,6 +72,7 @@ ${pc.gray('Sandbox:')} target it with ${pc.blue('--base-url https://sandbox.assi
 	.addCommand(scheduledSendsCommand)
 	.addCommand(templatesCommand)
 	.addCommand(tagsCommand)
+	.addCommand(teamsCommand)
 	.addCommand(fieldsCommand)
 	.addCommand(webhooksCommand)
 	.addCommand(workspacesCommand)

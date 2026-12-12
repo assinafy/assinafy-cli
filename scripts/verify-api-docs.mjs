@@ -160,7 +160,7 @@ function verifyPlaceholderValues(value, key = '') {
 	}
 	const normalizedKey = normalizeKey(key);
 	if (value === null || value === undefined) return;
-	if (isCredentialKey(normalizedKey)) {
+	if (isCredentialKey(normalizedKey, value)) {
 		const expected =
 			normalizedKey.includes('api_key') ||
 			normalizedKey.includes('access_token') ||

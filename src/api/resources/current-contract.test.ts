@@ -36,6 +36,59 @@ function capture() {
 	return { client, requests };
 }
 
+it('uses placed fields as collect signers and preserves explicit no-expiry and no-ceiling values', async () => {
+	const { client, requests } = capture();
+	const entries = [
+		{
+			page_id: 'page',
+			fields: [
+				{
+					signer_id: 'signer',
+					field_id: 'field',
+					display_settings: { top: 1, left: 1, width: 100, height: 40, fontSize: 12 },
+				},
+			],
+		},
+	];
+	const payload = { method: 'collect' as const, entries };
+	await client.assignments.create('doc', { ...payload, max_total_credits: null, expires_at: '' });
+	await client.assignments.estimateCost('doc', payload);
+	expect(requests.map((r) => r.body)).toEqual([
+		{ ...payload, signers: [{ id: 'signer' }], max_total_credits: null, expires_at: '' },
+		{ ...payload, signers: [{ id: 'signer' }] },
+	]);
+});
+it('rejects duplicate or unplaced collect signers before creation', async () => {
+	const { client, requests } = capture();
+	const entries = [{ page_id: 'page', fields: [{ signer_id: 'one', field_id: 'field' }] }];
+	for (const signers of [['two'], ['one', 'one']])
+		await expect(
+			client.assignments.create('doc', { method: 'collect', entries, signers }),
+		).rejects.toBeInstanceOf(ValidationError);
+	expect(requests).toHaveLength(0);
+});
+
+it('rejects invalid team settings before transport', async () => {
+	const { client, requests } = capture();
+	for (const call of [
+		client.teams.create({ name: '  ' }),
+		client.teams.update('team', {}),
+		client.teams.update('team', { visibility: 'public' as never }),
+		client.teams.delete('team', { teamId: '' }),
+		client.teams.move('team', ''),
+		client.teams.addMembers('team', []),
+		client.teams.removeMember('team', '/'),
+		client.teams.updateMemberCredentials('user', { api_key: 'true' as never }),
+		client.teams.updateMemberCredentials('user', { oauth_grants: { grant: 1 as never } }),
+		client.teams.updateMemberCredentials('user', {}),
+		client.documents.setTeam('doc', ''),
+		client.envelopes.setTeam('env', ' '),
+		client.signerDocuments.setLanguage('code', 'fr'),
+		client.workspaces.updateCustomer('account', { address: [] as never }),
+	])
+		await expect(call).rejects.toBeInstanceOf(ValidationError);
+	expect(requests).toHaveLength(0);
+});
 describe('current assignment and signer contracts', () => {
 	it.each(['Witness', null])(
 		'preserves signer capacity %s on creation and estimates',
@@ -171,17 +224,25 @@ describe('envelope boundaries', () => {
 		await client.documents.createFromTemplate(
 			'template',
 			[{ id: 'signer', role_id: 'role', embedded: false }],
-			{ idempotencyKey: 'template-key', max_total_credits: 0 },
+			{ idempotencyKey: 'template-key', max_total_credits: 0, team_id: 'team' },
 		);
 		expect(requests[3]?.headers.get('Idempotency-Key')).toBe('template-key');
 		expect(requests[3]?.body).toMatchObject({
 			max_total_credits: 0,
 			signers: [{ embedded: false }],
 		});
+		expect(requests[3]?.body).toHaveProperty('team_id', 'team');
 		expect(requests[3]?.body).not.toHaveProperty('idempotencyKey');
 	});
 
-	it.each([-1, NaN, Infinity, null, '0'])(
+	it('rejects null as an envelope ceiling', async () => {
+		const { client, requests } = capture();
+		await expect(
+			client.envelopes.create({ ...envelope, max_total_credits: null as never }),
+		).rejects.toBeInstanceOf(ValidationError);
+		expect(requests).toHaveLength(0);
+	});
+	it.each([-1, NaN, Infinity, '0'])(
 		'rejects invalid credit ceiling %s before any send',
 		async (value) => {
 			const { client, requests } = capture();

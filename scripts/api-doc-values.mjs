@@ -1,6 +1,7 @@
 export const publicIdentifier = /^(?:document|assignment|signature|signer|user|template)_[a-z_]+$/;
 
-export function isCredentialKey(key) {
+export function isCredentialKey(key, value) {
+	if (key === 'api_key' && typeof value === 'boolean') return false;
 	return (
 		key === 'authorization' ||
 		key === 'credential' ||
@@ -24,6 +25,7 @@ export function isGovernmentKey(key) {
 	return (
 		key === 'government_id' ||
 		key === 'tax_id' ||
+		key === 'taxpayer_id' ||
 		key === 'counterparty_taxpayer_id' ||
 		key === 'cpf' ||
 		key === 'cnpj'

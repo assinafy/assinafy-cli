@@ -22,6 +22,7 @@ Options:
                                 the document
   --reminder <cadence>          Automatic email reminders (choices: "daily",
                                 "weekly")
+  --team-id <id>                File the upload under this team
   --metadata <json>             JSON object of metadata to attach to the
                                 document
   --no-wait                     Do not wait for the document to finish

@@ -11,6 +11,7 @@ Options:
   -h, --help                                           display help for command
 
 Commands:
+  set-team [options] <id>                              Move to a team or make visible to the entire workspace
   list [options]                                       List workspace envelopes
   create [options]                                     Create an envelope and send invitations
   estimate-cost [options]                              Estimate without sending or charging
@@ -26,6 +27,20 @@ Commands:
   schedule [options]                                   Schedule an envelope without sending or charging now
   estimate-resend-cost <envelopeId> <signerId>         Estimate one envelope reminder without sending or charging
   help [command]                                       display help for command
+```
+
+### `assinafy envelopes set-team`
+
+```text
+Usage: assinafy envelopes set-team [options] <id>
+
+Move to a team or make visible to the entire workspace
+
+Options:
+  --team-id <id>  Destination team
+  --unfile        Make documents visible to the entire workspace
+  -y, --yes       Skip confirmation
+  -h, --help      display help for command
 ```
 
 ### `assinafy envelopes list`
@@ -142,7 +157,7 @@ Arguments:
 Options:
   --page <n>      Page number to fetch
   --per-page <n>  Items per page
-  --sort <field>  id or -id
+  --sort <field>  Sort by id, -id (default), event or -event
   -h, --help      display help for command
 ```
 

@@ -1,5 +1,6 @@
 import { ValidationError } from '../errors.js';
 import type {
+	IAccountIdentity,
 	IAccountTheme,
 	IAccountUsage,
 	ICreateWorkspacePayload,
@@ -8,6 +9,7 @@ import type {
 	IEmptyResult,
 	INotificationPolicy,
 	IStatusResponse,
+	IUpdateAccountIdentityPayload,
 	IUpdateNotificationPolicyPayload,
 	IUpdateWorkspacePayload,
 	IUploadAccountLogoOptions,
@@ -16,7 +18,7 @@ import type {
 	IWorkspaceResponse,
 } from '../types.js';
 import { NOTIFICATION_PREFERENCE_CODES, PUSH_PREFERENCE_CODES } from '../types.js';
-import { appendFilePart, documentStatsParams, validateBooleanMap } from '../utils.js';
+import { appendFilePart, documentStatsParams, requireEmail, validateBooleanMap } from '../utils.js';
 import { BaseResource } from './base.js';
 
 export class WorkspaceResource extends BaseResource {
@@ -52,6 +54,45 @@ export class WorkspaceResource extends BaseResource {
 		const id = this.requireId(accountId, 'Account ID');
 		return this.call('Failed to fetch workspace usage', () =>
 			this.http.get(`/accounts/${id}/usage`),
+		);
+	}
+
+	/** Owner-only workspace identity, including nulls before the first save. */
+	async getCustomer(accountId: string): Promise<IAccountIdentity> {
+		const id = this.requireId(accountId, 'Account ID');
+		return this.call('Failed to fetch workspace identity', () =>
+			this.http.get(`/accounts/${id}/customer`),
+		);
+	}
+
+	async updateCustomer(
+		accountId: string,
+		payload: IUpdateAccountIdentityPayload,
+	): Promise<IAccountIdentity> {
+		const id = this.requireId(accountId, 'Account ID');
+		if (
+			!payload ||
+			typeof payload !== 'object' ||
+			Array.isArray(payload) ||
+			!Object.keys(payload).length
+		)
+			throw new ValidationError('Provide workspace identity fields');
+		for (const [field, value] of Object.entries(payload)) {
+			if (field === 'address') {
+				if (
+					!value ||
+					typeof value !== 'object' ||
+					Array.isArray(value) ||
+					!Object.keys(value).length ||
+					Object.values(value).some((v) => typeof v !== 'string')
+				)
+					throw new ValidationError('Provide address fields as strings');
+			} else if (typeof value !== 'string')
+				throw new ValidationError('Identity fields must be strings');
+		}
+		if (payload.email !== undefined) requireEmail(payload.email);
+		return this.call('Failed to update workspace identity', () =>
+			this.http.put(`/accounts/${id}/customer`, payload),
 		);
 	}
 

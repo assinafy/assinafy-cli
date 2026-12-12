@@ -52,7 +52,7 @@ it.each([false, true])(
 			'## Responses',
 			'### 200 — Updated terms',
 			'```json',
-			'{"data":{"counterparty_taxpayer_id":"synthetic-taxpayer-id","document_id":"synthetic-document-id"},"status":200}',
+			'{"data":{"api_key":false,"taxpayer_id":"synthetic-taxpayer-id","counterparty_taxpayer_id":"synthetic-taxpayer-id","document_id":"synthetic-document-id"},"status":200}',
 			'```',
 		].join('\n\n');
 		try {
@@ -95,6 +95,8 @@ it.each([false, true])(
 				expect.soft(markdown).toContain(`- \`${name}\` (${type} | null)`);
 			}
 			expect.soft(markdown).toContain('"counterparty_taxpayer_id": "00000000000"');
+			expect(markdown).toContain('"api_key": false');
+			expect(markdown).toContain('"taxpayer_id": "00000000000"');
 			expect(markdown).not.toContain('synthetic-taxpayer-id');
 			expect(markdown).toContain('"document_id": "example_id_1"');
 		} finally {

@@ -1,6 +1,5 @@
 import { Command, Option } from '@commander-js/extra-typings';
 import type { ICollectAssignmentEntry, ICreateAssignmentPayload, SignerReference } from '../api';
-import { requireAccountId } from '../lib/client';
 import { CliError } from '../lib/errors';
 import { saveDownload } from '../lib/files';
 import { parseCreditCeiling, parseJsonArray, parseJsonObject, splitList } from '../lib/json';
@@ -31,12 +30,11 @@ export function resolveAssignmentSignerRefs(
 
 const listCommand = addSortableListOptions(
 	new Command('list').description('List assignments across the account'),
-	'Sort by created_at (prefix with - for descending)',
+	'Sort by created_at, expires_at or id (prefix with - for descending)',
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
-		const accountId = requireAccountId(config);
 		const result = await withSpinner('Fetching assignments', config, () =>
-			client.assignments.list(listParams(opts), accountId),
+			client.assignments.list(listParams(opts)),
 		);
 		printPaginatedData(result, config, (rows) => {
 			const table = renderTable(rows, [
@@ -63,7 +61,7 @@ const createCommand = addSignerRefOptions(
 	)
 	.option('--message <message>', 'Message shown to signers')
 	.option('--max-total-credits <amount>', 'Reject the send if its credit cost exceeds this amount')
-	.option('--expires-at <iso8601>', 'Expiration timestamp')
+	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds')
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
 	.addOption(
 		new Option('--reminder <cadence>', 'Automatic email reminders').choices([
@@ -73,17 +71,22 @@ const createCommand = addSignerRefOptions(
 	)
 	.option(
 		'--entries <json>',
-		'JSON array of field placement entries, required for --method collect (e.g. \'[{"page_id":"p1","fields":[{"signer_id":"s1","field_id":"f1"}]}]\')',
+		'JSON page entries for collect, with signer_id, field_id and display_settings per field',
 	)
 	.action(async (documentId, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const payload: ICreateAssignmentPayload = {
 				method: opts.method,
-				signers: resolveAssignmentSignerRefs(opts.signers, opts.signerIds),
+				signers: resolveAssignmentSignerRefs(
+					opts.signers,
+					opts.signerIds,
+					opts.method === 'virtual',
+				),
 				max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
 			};
 			if (opts.message) payload.message = opts.message;
-			if (opts.expiresAt) payload.expires_at = opts.expiresAt;
+			if (opts.expiresAt !== undefined)
+				payload.expires_at = /^\d+$/.test(opts.expiresAt) ? Number(opts.expiresAt) : opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
 			if (cc) payload.copy_receiver_ids = cc;
 			if (opts.reminder) payload.reminder = opts.reminder;
@@ -124,7 +127,7 @@ const estimateCostCommand = addSignerRefOptions(
 			const method = opts.method;
 			const payload: ICreateAssignmentPayload = {
 				method,
-				signers: resolveAssignmentSignerRefs(opts.signers, opts.signerIds, true),
+				signers: resolveAssignmentSignerRefs(opts.signers, opts.signerIds, method === 'virtual'),
 			};
 			if (opts.entries) {
 				payload.entries = parseJsonArray(opts.entries, '--entries') as ICollectAssignmentEntry[];

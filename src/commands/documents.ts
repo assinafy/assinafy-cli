@@ -27,11 +27,13 @@ import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
 import { renderKeyValue, renderTable } from '../lib/table';
+import { setTeamCommand } from './teams';
 
 const uploadCommand = new Command('upload')
 	.description('Upload a PDF to the workspace')
 	.argument('<file>', 'Path to the PDF file')
 	.option('--name <name>', 'Override the document name (defaults to the file name)')
+	.option('--team-id <id>', 'File the upload under this team')
 	.option('--metadata <json>', 'JSON object of metadata to attach')
 	.option('--wait', 'Wait until the document finishes processing')
 	.action(async (file, opts, command) => {
@@ -39,6 +41,7 @@ const uploadCommand = new Command('upload')
 			const accountId = requireAccountId(config);
 			const metadata = parseJsonObject(opts.metadata, '--metadata');
 			const uploadOptions: Parameters<typeof client.documents.upload>[1] = { accountId };
+			if (opts.teamId !== undefined) uploadOptions.teamId = opts.teamId;
 			if (metadata) uploadOptions.metadata = metadata;
 			if (opts.name) uploadOptions.name = opts.name;
 
@@ -276,7 +279,7 @@ const activitiesCommand = addSortableListOptions(
 	new Command('activities')
 		.description('Show one page of the activity log for a document')
 		.argument('<id>', 'Document ID'),
-	'Sort by id or -id (default: -id, newest first)',
+	'Sort by id, -id (default), event or -event',
 ).action(async (id, opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const activities = await withSpinner('Fetching activities', config, () =>
@@ -391,6 +394,7 @@ const tagsRemoveCommand = new Command('tags-remove')
 	});
 
 const createFromTemplateCommand = new Command('create-from-template')
+	.option('--team-id <id>', 'File the new document under this team')
 	.option('--idempotency-key <key>', 'Creation key for recovering a lost response')
 	.option('--max-total-credits <amount>', 'Reject creation if its credit cost exceeds this amount')
 	.description('Create a document from a template')
@@ -413,6 +417,7 @@ const createFromTemplateCommand = new Command('create-from-template')
 				| undefined;
 			const options = stripEmpty({
 				idempotencyKey: opts.idempotencyKey,
+				team_id: opts.teamId,
 				max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
 				name: opts.name,
 				message: opts.message,
@@ -550,6 +555,7 @@ const waitCommand = new Command('wait')
 export const documentsCommand = new Command('documents')
 	.description('Upload, list, download, and manage documents')
 	.addCommand(uploadCommand)
+	.addCommand(setTeamCommand('documents'))
 	.addCommand(listCommand)
 	.addCommand(searchCommand)
 	.addCommand(getCommand)

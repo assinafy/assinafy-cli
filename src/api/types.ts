@@ -116,6 +116,7 @@ export interface IUpdateSignerPayload {
 
 /** Signer object as returned by the API. */
 export interface ISigner {
+	language?: 'pt-BR' | 'en' | null;
 	resource?: string;
 	id: string;
 	full_name: string;
@@ -182,7 +183,7 @@ export type IdentityVerificationImageName =
 export interface ISignerIdentityReview {
 	id: string;
 	status: IdentityVerificationStatus;
-	provider: 'AssinafyVerify';
+	provider?: 'AssinafyVerify';
 	verification_method: 'IdDocumentFaceMatchBasic';
 	reason_codes: Array<{ code: string; description: string }>;
 	evidence_available: boolean;
@@ -309,7 +310,7 @@ export type SignerReference =
 export interface ICreateAssignmentPayload {
 	method?: AssignmentMethod;
 	/** Reject the send if its total credit cost exceeds this ceiling. */
-	max_total_credits?: number;
+	max_total_credits?: number | null;
 	/**
 	 * List of signers. Each entry may be a signer id string, or an object with
 	 * `id` / `signer_id`. For cost estimation, entries may omit the ID and
@@ -561,6 +562,7 @@ export interface IDocumentArtifacts {
  * by document status.
  */
 export interface IDocumentListItem {
+	team_id?: string | null;
 	resource?: string;
 	id: string;
 	name: string;
@@ -607,12 +609,12 @@ export interface IDocumentSearchParams extends IPaginationParams {
 	envelope_id?: string;
 	status?: DocumentStatus | string;
 	search?: string;
-	/** Live-verified extension; absent from the published OpenAPI. */
 	sort?: 'name' | '-name' | 'updated_at' | '-updated_at';
 }
 
 /** Document upload response. */
 export interface IDocumentUploadResponse {
+	team_id?: string | null;
 	resource?: string;
 	id: string;
 	account_id: string;
@@ -638,6 +640,7 @@ export interface IDocumentUploadResponse {
 
 /** Detailed document response. */
 export interface IDocumentDetailsResponse {
+	team_id?: string | null;
 	resource?: string;
 	envelope_id?: string | null;
 	envelope?: { id: string; name: string } | null;
@@ -695,7 +698,7 @@ export interface IPaginationParams {
 
 /** Document activity log pagination; newest first by default. */
 export interface IDocumentActivityListParams extends IPaginationParams {
-	sort?: 'id' | '-id';
+	sort?: 'id' | '-id' | 'event' | '-event';
 }
 
 /**
@@ -708,9 +711,9 @@ export interface IListParams extends IPaginationParams {
 	[key: string]: string | number | boolean | undefined;
 }
 
-/** Live-verified assignment list extension; absent from the published OpenAPI. */
+/** Assignment list sorting defaults to creation time, oldest first. */
 export interface IAssignmentListParams extends IPaginationParams {
-	sort?: 'created_at' | '-created_at';
+	sort?: 'created_at' | '-created_at' | 'expires_at' | '-expires_at' | 'id' | '-id';
 }
 
 /** Published template filters plus a live-verified name sort extension. */
@@ -791,6 +794,8 @@ export interface IAccountTheme {
 }
 
 export interface IAccountUsage {
+	type?: 'plan' | 'custom_contract';
+	features?: Array<{ id: string; code: string; name: string }>;
 	plan: string | null;
 	documents_renewal_date: string | null;
 	balances: {
@@ -804,6 +809,48 @@ export interface IAccountBalance {
 	limit: number | null;
 	spent: number;
 }
+
+export interface ICreateTeamPayload {
+	name: string;
+	visibility?: 'team' | 'sender';
+}
+export interface ITeam extends Required<ICreateTeamPayload> {
+	id: string;
+	member_ids: string[];
+	created_at: string;
+	updated_at: string;
+}
+export interface ITeamCredentialReach {
+	user_id?: string;
+	api_key: boolean;
+	oauth_grants: Array<{ id: string; client: string | null; workspace_wide: boolean }>;
+}
+export interface IUpdateTeamCredentialsPayload {
+	api_key?: boolean;
+	oauth_grants?: Record<string, boolean>;
+}
+
+export interface IAccountIdentity {
+	id: string | null;
+	name: string | null;
+	taxpayer_id: string | null;
+	phone_number: string | null;
+	email: string | null;
+	municipal_inscription: string | null;
+	state_inscription: string | null;
+	company: string | null;
+	address: Record<
+		'line1' | 'line2' | 'house_number' | 'neighborhood' | 'city' | 'state' | 'postal_code',
+		string | null
+	>;
+	created_at: string | null;
+	updated_at: string | null;
+}
+export type IUpdateAccountIdentityPayload = Partial<
+	Record<Exclude<keyof IAccountIdentity, 'id' | 'address' | 'created_at' | 'updated_at'>, string>
+> & {
+	address?: Partial<Record<keyof IAccountIdentity['address'], string>>;
+};
 
 export interface IEmbedOrigin {
 	id: string;
@@ -1152,6 +1199,7 @@ export interface ITemplateEditorField {
 
 /** Options for creating a document from a template. */
 export interface ICreateDocumentFromTemplateOptions {
+	team_id?: string | null;
 	/** Sent as an Idempotency-Key header, never in the request body. */
 	idempotencyKey?: string;
 	max_total_credits?: number;
@@ -1194,6 +1242,8 @@ export interface IDocumentVerifyResponse {
 	signer_count: string | null;
 	completed_count: number | null;
 	completed_at: string | null;
+	/** First document_ready timestamp, if recorded. */
+	certificated_at?: string | null;
 	verified_at: string;
 	is_valid: boolean;
 	/** Reason when not valid; empty string on success. */
@@ -1245,6 +1295,7 @@ export interface ISendTokenResponse {
 
 /** Authentication: login response (also returned by social login). */
 export interface IAuthUser {
+	language?: 'pt-BR' | 'en' | null;
 	id: string;
 	name: string;
 	email: string;
@@ -1595,6 +1646,8 @@ export interface IScheduledSend {
 	document_ids: string[];
 	status: 'pending' | 'processing' | 'sent' | 'cancelled' | 'failed';
 	send_at: string;
+	/** Next attempt for a pending send postponed by the daily email limit. */
+	next_attempt_at?: string | null;
 	assignment_id: string | null;
 	envelope_id: string | null;
 	failure_reason: string | null;

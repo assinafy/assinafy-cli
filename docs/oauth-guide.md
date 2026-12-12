@@ -6,6 +6,8 @@ Use a separate connection for each customer workspace. An OAuth access token car
 
 Use `oauth.userinfo()` for the consenting user's profile. Production rejects OAuth application tokens for `users.self`, user statistics and notification preferences, and API-key lookup. These operations require the owner or first-party credential supported by their endpoint. Per the live OAuth guide, `documents:read` covers webhook event types, webhook delivery history and the WhatsApp notifications sent for an assignment, and `account:read` covers workspace KPIs and reading the workspace's webhook subscription and endpoints. `webhooks:write` permits endpoint management, enabling signing, secret rotation and delivery retries; reading an existing secret remains unavailable. Additional scopes do not grant access to restricted user or administrative operations.
 
+For team-aware integrations, register `teams:read` for listing and `teams:write` for team and membership changes. Request them explicitly with `--scope` and obtain fresh consent. The official CLI defaults remain unchanged. Owners manage team membership. OAuth applications receive an empty credentials list when adding members and cannot read or change member credential visibility or workspace identity. See [Teams](./sdk-reference.md#teams-clientteams).
+
 ## Register the application
 
 In Assinafy settings, create an OAuth application with its display name, permitted scopes, and exact HTTPS redirect URIs. Redirects cannot contain fragments. Plain HTTP localhost callbacks are not supported; use an HTTPS development endpoint or tunnel. Public clients omit a secret. Confidential clients keep their secret on the server and use `client_secret_post`, never browser code, a distributed binary, or a repository.

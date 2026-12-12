@@ -68,6 +68,7 @@ export type DocumentUploadSource =
 	| { buffer: Buffer; fileName: string };
 
 export interface IDocumentUploadOptions {
+	teamId?: string | null;
 	/** Document display name. Defaults to the source PDF file name. */
 	name?: string;
 	/** Optional metadata sent alongside the file (JSON-encoded). */
@@ -77,6 +78,15 @@ export interface IDocumentUploadOptions {
 }
 
 export class DocumentResource extends BaseResource {
+	/** A null team makes this document visible workspace-wide. */
+	async setTeam(documentId: string, teamId: string | null): Promise<IDocumentListItem> {
+		const id = this.requireId(documentId, 'Document ID');
+		const team_id = teamId === null ? null : this.requireId(teamId, 'Team ID');
+		return this.call('Failed to move document', () =>
+			this.http.put(`/documents/${id}/team`, { team_id }),
+		);
+	}
+
 	/** Read contacts who receive a completion email without document access. */
 	async listWatchers(documentId: string): Promise<ISigner[]> {
 		const id = this.requireId(documentId, 'Document ID');
@@ -118,6 +128,7 @@ export class DocumentResource extends BaseResource {
 
 		const accountId = this.accountId(options.accountId);
 		const form = buildUploadForm(buffer, fileName, options.name ?? fileName, options.metadata);
+		if (options.teamId != null) form.append('team_id', this.requireId(options.teamId, 'Team ID'));
 
 		this.logger.info('Uploading document', { fileName, size: buffer.byteLength });
 
@@ -150,14 +161,7 @@ export class DocumentResource extends BaseResource {
 		);
 	}
 
-	/**
-	 * Lightweight document search (`GET /accounts/{id}/documents/search`).
-	 *
-	 * A slimmer counterpart to {@link list} exposed by the API for
-	 * type-ahead/autocomplete. The published spec documents only `search`,
-	 * `status`, `page`, `per-page`, but `sort` is also accepted and functional
-	 * (live-verified against the sandbox).
-	 */
+	/** Lightweight document search with the same sort keys as list. */
 	async search(
 		params: IDocumentSearchParams = {},
 		accountId?: string,
@@ -346,7 +350,7 @@ export class DocumentResource extends BaseResource {
 		params: IDocumentActivityListParams = {},
 	): Promise<IDocumentActivity[]> {
 		const id = this.requireId(documentId, 'Document ID');
-		requireSort(params.sort, ['id', '-id']);
+		requireSort(params.sort, ['id', '-id', 'event', '-event']);
 		const result = await this.call<IDocumentActivity[] | null>(
 			'Failed to fetch document activities',
 			() => this.http.get(`/documents/${id}/activities`, { params: cleanParams({ ...params }) }),
@@ -444,6 +448,7 @@ export class DocumentResource extends BaseResource {
 		const accId = this.accountId(accountId);
 		validateTemplateSigners(signers, { requireIdentity: true });
 		validateCreditCeiling(options.max_total_credits);
+		if (options.team_id != null) this.requireId(options.team_id, 'Team ID');
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
 		if (options.expires_at !== undefined) requireExpiration(options.expires_at);

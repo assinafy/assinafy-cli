@@ -37,7 +37,8 @@ List assignments across the account
 Options:
   --page <n>      Page number to fetch
   --per-page <n>  Items per page
-  --sort <field>  Sort by created_at (prefix with - for descending)
+  --sort <field>  Sort by created_at, expires_at or id (prefix with - for
+                  descending)
   -h, --help      display help for command
 ```
 
@@ -52,22 +53,22 @@ Arguments:
   documentId                    Document ID
 
 Options:
-  --signer-ids <csv>            Comma-separated signer IDs (required)
+  --signer-ids <csv>            Comma-separated signer IDs (required for virtual
+                                unless using --signers)
   --signers <json>              JSON array of signer refs, with
-                                verification_method, step, … (required)
+                                verification_method, step, …
   --method <method>             virtual or collect (choices: "virtual",
                                 "collect", default: "virtual")
   --message <message>           Message shown to signers
   --max-total-credits <amount>  Reject the send if its credit cost exceeds this
                                 amount
-  --expires-at <iso8601>        Expiration timestamp
+  --expires-at <time>           ISO date or timestamp, or Unix seconds
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document
   --reminder <cadence>          Automatic email reminders (choices: "daily",
                                 "weekly")
-  --entries <json>              JSON array of field placement entries, required
-                                for --method collect (e.g.
-                                '[{"page_id":"p1","fields":[{"signer_id":"s1","field_id":"f1"}]}]')
+  --entries <json>              JSON page entries for collect, with signer_id,
+                                field_id and display_settings per field
   -h, --help                    display help for command
 ```
 
@@ -82,9 +83,10 @@ Arguments:
   documentId          Document ID
 
 Options:
-  --signer-ids <csv>  Comma-separated signer IDs (required)
+  --signer-ids <csv>  Comma-separated signer IDs (required for virtual unless
+                      using --signers)
   --signers <json>    JSON array of signer refs, with verification_method, step,
-                      … (required)
+                      …
   --method <method>   virtual or collect (choices: "virtual", "collect",
                       default: "virtual")
   --entries <json>    JSON array of field placement entries, required for

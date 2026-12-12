@@ -81,6 +81,7 @@ export const sendCommand = new Command('send')
 			'weekly',
 		] as const),
 	)
+	.option('--team-id <id>', 'File the upload under this team')
 	.option('--metadata <json>', 'JSON object of metadata to attach to the document')
 	.option('--no-wait', 'Do not wait for the document to finish processing')
 	.action(async (file, opts, command) => {
@@ -93,6 +94,7 @@ export const sendCommand = new Command('send')
 				signers,
 				accountId,
 				waitForReady: opts.wait,
+				teamId: opts.teamId,
 			};
 			if (opts.message) params.message = opts.message;
 			params.maxTotalCredits = parseCreditCeiling(opts.maxTotalCredits);

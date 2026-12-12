@@ -3,7 +3,11 @@ import { PartialWorkflowError, ValidationError } from './errors.js';
 import { AssignmentResource } from './resources/assignments.js';
 import { AuthenticationResource } from './resources/authentication.js';
 import { ContractResource } from './resources/contracts.js';
-import { DocumentResource, type DocumentUploadSource } from './resources/documents.js';
+import {
+	DocumentResource,
+	type DocumentUploadSource,
+	type IDocumentUploadOptions,
+} from './resources/documents.js';
 import { EmbedResource } from './resources/embed.js';
 import { EnvelopeResource } from './resources/envelopes.js';
 import { FieldsResource } from './resources/fields.js';
@@ -12,6 +16,7 @@ import { ScheduledSendResource } from './resources/scheduled-sends.js';
 import { SignerDocumentsResource } from './resources/signer-documents.js';
 import { SignerResource, validateCreateSignerPayload } from './resources/signers.js';
 import { TagResource } from './resources/tags.js';
+import { TeamResource } from './resources/teams.js';
 import { TemplateResource } from './resources/templates.js';
 import { UsersResource } from './resources/users.js';
 import { WebhookResource } from './resources/webhooks.js';
@@ -97,6 +102,7 @@ export class AssinafyClient {
 	public readonly assignments: AssignmentResource;
 	public readonly webhooks: WebhookResource;
 	public readonly templates: TemplateResource;
+	public readonly teams: TeamResource;
 	public readonly tags: TagResource;
 	public readonly auth: AuthenticationResource;
 	public readonly oauth: OAuthResource;
@@ -186,6 +192,7 @@ export class AssinafyClient {
 		);
 		this.webhooks = new WebhookResource(this.axiosInstance, this.defaultAccountId, this.logger);
 		this.templates = new TemplateResource(this.axiosInstance, this.defaultAccountId, this.logger);
+		this.teams = new TeamResource(this.axiosInstance, this.defaultAccountId, this.logger);
 		this.tags = new TagResource(this.axiosInstance, this.defaultAccountId, this.logger);
 		this.auth = new AuthenticationResource(this.axiosInstance, undefined, this.logger);
 		this.oauth = new OAuthResource(this.axiosInstance, undefined, this.logger);
@@ -242,6 +249,7 @@ export class AssinafyClient {
 	 */
 	async uploadAndRequestSignatures(options: {
 		source: DocumentUploadSource;
+		teamId?: string | null;
 		signers: IUploadAndRequestSignaturesSigner[];
 		message?: string;
 		metadata?: Record<string, unknown>;
@@ -295,7 +303,8 @@ export class AssinafyClient {
 			signerCount: options.signers.length,
 		});
 
-		const uploadOpts: { metadata?: Record<string, unknown>; accountId?: string } = {};
+		const uploadOpts: IDocumentUploadOptions = {};
+		if (options.teamId !== undefined) uploadOpts.teamId = options.teamId;
 		if (options.metadata !== undefined) uploadOpts.metadata = options.metadata;
 		if (options.accountId !== undefined) uploadOpts.accountId = options.accountId;
 

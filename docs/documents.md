@@ -12,6 +12,7 @@ Options:
 
 Commands:
   upload [options] <file>                        Upload a PDF to the workspace
+  set-team [options] <id>                        Move to a team or make visible to the entire workspace
   list [options]                                 List workspace documents
   search [options] [query]                       Lightweight document search (type-ahead)
   get [options] <id>                             Show details for a document
@@ -51,9 +52,24 @@ Arguments:
 
 Options:
   --name <name>      Override the document name (defaults to the file name)
+  --team-id <id>     File the upload under this team
   --metadata <json>  JSON object of metadata to attach
   --wait             Wait until the document finishes processing
   -h, --help         display help for command
+```
+
+### `assinafy documents set-team`
+
+```text
+Usage: assinafy documents set-team [options] <id>
+
+Move to a team or make visible to the entire workspace
+
+Options:
+  --team-id <id>  Destination team
+  --unfile        Make documents visible to the entire workspace
+  -y, --yes       Skip confirmation
+  -h, --help      display help for command
 ```
 
 ### `assinafy documents list`
@@ -201,7 +217,7 @@ Arguments:
 Options:
   --page <n>      Page number to fetch
   --per-page <n>  Items per page
-  --sort <field>  Sort by id or -id (default: -id, newest first)
+  --sort <field>  Sort by id, -id (default), event or -event
   -h, --help      display help for command
 ```
 
@@ -306,6 +322,7 @@ Arguments:
   templateId                    Template ID
 
 Options:
+  --team-id <id>                File the new document under this team
   --idempotency-key <key>       Creation key for recovering a lost response
   --max-total-credits <amount>  Reject creation if its credit cost exceeds this
                                 amount

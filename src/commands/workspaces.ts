@@ -248,11 +248,34 @@ const policyCommand = new Command('notification-policy')
 			}),
 	);
 
+const customerCommand = new Command('customer')
+	.description('Read workspace identity (owner only)')
+	.argument('<id>', 'Workspace ID')
+	.action(async (id, _, command) => {
+		await runWithClient(command, async ({ client, config }) =>
+			printData(await client.workspaces.getCustomer(id), config),
+		);
+	});
+const updateCustomerCommand = new Command('update-customer')
+	.description('Create or update workspace identity (owner only)')
+	.argument('<id>', 'Workspace ID')
+	.requiredOption('--data <json>', 'Identity fields and optional address object')
+	.action(async (id, opts, command) => {
+		await runWithClient(command, async ({ client, config }) =>
+			printData(
+				await client.workspaces.updateCustomer(id, parseJsonObject(opts.data, '--data')!),
+				config,
+			),
+		);
+	});
+
 export const workspacesCommand = new Command('workspaces')
 	.addCommand(usageCommand)
 	.addCommand(policyCommand)
 	.alias('accounts')
 	.description('Manage workspaces (accounts)')
+	.addCommand(customerCommand)
+	.addCommand(updateCustomerCommand)
 	.addCommand(createCommand)
 	.addCommand(listCommand)
 	.addCommand(getCommand)

@@ -2,7 +2,7 @@
 
 Command pages are auto-generated from `assinafy <command> --help`.
 
-- [`api-reference.md`](./api-reference.md) — all 148 published HTTP operations with official request/response payloads
+- [`api-reference.md`](./api-reference.md) — all 162 published HTTP operations with official request/response payloads
 - [`api-reference-staging.md`](./api-reference-staging.md) — staging HTTP operations and complete request/response payloads
 - [`sdk-reference.md`](./sdk-reference.md) — every public Node.js SDK method, helper, type mapping, and runtime caveat
 - [`oauth-guide.md`](./oauth-guide.md) — authorization, PKCE, token rotation, and marketplace connections
@@ -21,6 +21,7 @@ Command pages are auto-generated from `assinafy <command> --help`.
 - [scheduled-sends](./scheduled-sends.md)
 - [templates](./templates.md)
 - [tags](./tags.md)
+- [teams](./teams.md)
 - [fields](./fields.md)
 - [webhooks](./webhooks.md)
 - [workspaces](./workspaces.md)

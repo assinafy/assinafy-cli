@@ -42,6 +42,60 @@ const envelope = {
 	documents: [{ id, signer_ids: [id] }],
 };
 const cases: Case[] = [
+	['GET /v1/accounts/{accountId}/customer', (c) => c.workspaces.getCustomer(id)],
+	[
+		'PUT /v1/accounts/{accountId}/customer',
+		(c) => c.workspaces.updateCustomer(id, { email }),
+		{ email },
+	],
+	['PUT /v1/documents/{documentId}/team', (c) => c.documents.setTeam(id, null), { team_id: null }],
+	[
+		'PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team',
+		(c) => c.envelopes.setTeam(id, id),
+		{ team_id: id },
+	],
+	[
+		'PUT /v1/signers/language',
+		(c) => c.signerDocuments.setLanguage(code, 'en-US'),
+		{ language: 'en-US' },
+		undefined,
+		'signer',
+	],
+	['GET /v1/accounts/{accountId}/teams', (c) => c.teams.list(), undefined, 'array'],
+	[
+		'POST /v1/accounts/{accountId}/teams',
+		(c) => c.teams.create({ name: 'Legal' }),
+		{ name: 'Legal' },
+	],
+	[
+		'PUT /v1/accounts/{accountId}/teams/{teamId}',
+		(c) => c.teams.update(id, { visibility: 'sender' }),
+		{ visibility: 'sender' },
+	],
+	['DELETE /v1/accounts/{accountId}/teams/{teamId}', (c) => c.teams.delete(id, { teamId: null })],
+	[
+		'PUT /v1/accounts/{accountId}/teams/{teamId}/move',
+		(c) => c.teams.move(id, null),
+		{ team_id: null },
+	],
+	[
+		'POST /v1/accounts/{accountId}/teams/{teamId}/members',
+		(c) => c.teams.addMembers(id, [id]),
+		{ user_ids: [id] },
+	],
+	[
+		'DELETE /v1/accounts/{accountId}/teams/{teamId}/members/{userId}',
+		(c) => c.teams.removeMember(id, id),
+	],
+	[
+		'GET /v1/accounts/{accountId}/members/{userId}/credentials',
+		(c) => c.teams.getMemberCredentials(id),
+	],
+	[
+		'PUT /v1/accounts/{accountId}/members/{userId}/credentials',
+		(c) => c.teams.updateMemberCredentials(id, { api_key: false, oauth_grants: { [id]: true } }),
+		{ api_key: false, oauth_grants: { [id]: true } },
+	],
 	[
 		'GET /v1/documents/{documentId}/watchers',
 		(c) => c.documents.listWatchers(id),
@@ -803,6 +857,8 @@ describe('published HTTP contracts', () => {
 					};
 				}
 				expect(url.pathname).toBe(expectedPath);
+				if (operation === 'DELETE /v1/accounts/{accountId}/teams/{teamId}')
+					expect(url.search).toBe('?team_id=');
 				if (operation === 'DELETE /v1/accounts/{accountId}/webhooks/endpoints') {
 					expect(url.searchParams.get('url')).toBe('https://example.com/hook');
 				}

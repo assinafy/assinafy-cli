@@ -193,7 +193,7 @@ function sanitizeJsonValue(value, key = '') {
 	}
 	const normalizedKey = normalizeKey(key);
 	if (value === null || value === undefined) return value;
-	if (isCredentialKey(normalizedKey)) {
+	if (isCredentialKey(normalizedKey, value)) {
 		return normalizedKey.includes('api_key') ||
 			normalizedKey.includes('access_token') ||
 			normalizedKey.includes('credential')

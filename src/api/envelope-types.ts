@@ -49,6 +49,7 @@ export interface IEnvelopeListParams extends IPaginationParams {
 }
 
 export interface IDocumentEnvelope {
+	team_id?: string | null;
 	resource?: string;
 	id: string;
 	name: string;

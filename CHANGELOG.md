@@ -6,6 +6,18 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-12
+
+### Added
+
+- Workspace teams, membership, document and envelope visibility, and member access settings in the SDK and CLI.
+- Workspace identity, plan features, signer language preferences and event sorting for activity history.
+
+### Changed
+
+- Assignment lists support sorting by expiration or ID and can use the OAuth workspace without an explicit account ID.
+- Collect assignments and estimates can derive signers from placed fields. Assignment creation accepts a null credit ceiling and an empty expiration.
+
 ## [2.11.0] - 2026-12-08
 
 ### Added

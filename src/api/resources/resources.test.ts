@@ -209,7 +209,6 @@ describe('buildAssignmentPayload', () => {
 				signers: [{ id: 'a', verification_method: 'DigitalCertificate' }, { id: 'b' }],
 			}),
 		).toThrow(/alone/);
-		// The API refuses a signer-less body in either mode, so neither can opt out.
 		expect(() => buildAssignmentPayload({ method: 'virtual', signers: [] })).toThrow(
 			/At least one signer/,
 		);
@@ -309,10 +308,11 @@ describe('DocumentResource', () => {
 		const docs = new DocumentResource(mockHttp(calls), 'acc');
 		await docs.upload(
 			{ buffer: Buffer.from('%PDF-1.7'), fileName: 'contract.pdf' },
-			{ name: 'Contract' },
+			{ name: 'Contract', teamId: 'legal' },
 		);
 
 		const form = calls[0]?.body as FormData;
+		expect(form.get('team_id')).toBe('legal');
 		expect(form.get('name')).toBe('Contract');
 		expect((form.get('file') as Blob & { name: string }).name).toBe('contract.pdf');
 	});
@@ -1511,7 +1511,7 @@ describe('AssignmentResource', () => {
 		expect(calls).toHaveLength(0);
 	});
 
-	it('refuses a collect estimate with no signers', async () => {
+	it('refuses a collect estimate without signers or fields', async () => {
 		const assignments = new AssignmentResource(mockHttp([]), 'acc');
 		await expect(
 			assignments.estimateCost('doc1', { method: 'collect', entries: [] }),

@@ -220,6 +220,19 @@ export class SignerDocumentsResource extends BaseResource {
 		);
 	}
 
+	/** Persist the signing page and message language, including before verification. */
+	async setLanguage(
+		signerAccessCode: string,
+		language: string,
+	): Promise<{ language: 'pt-BR' | 'en' }> {
+		const code = this.requireId(signerAccessCode, 'signer-access-code');
+		if (typeof language !== 'string' || !/^(?:pt|en)(?:-[a-z]{2})?$/i.test(language))
+			throw new ValidationError('Use pt-BR, en or a regional variant');
+		return this.call('Failed to set signer language', () =>
+			this.http.put('/signers/language', { language }, signerAccessConfig(code)),
+		);
+	}
+
 	/** `PUT /signers/stop-reminders` — idempotently stop this request's automatic emails. */
 	async stopReminders(signerAccessCode: string): Promise<IEmptyResult> {
 		const code = this.requireId(signerAccessCode, 'signer-access-code');

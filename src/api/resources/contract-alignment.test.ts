@@ -28,6 +28,28 @@ function clientWithResponse(data: unknown) {
 	return { client, adapter };
 }
 
+it('allows bearer assignment listing without an account while keeping API key scoping', async () => {
+	const client = new AssinafyClient({ token: 'example-token' });
+	const { client: owner, adapter } = clientWithResponse([]);
+	client.getAxiosInstance().defaults.adapter = adapter;
+	await client.assignments.list({ sort: '-expires_at' });
+	await owner.assignments.list({ sort: 'id' });
+	expect(adapter.mock.calls.map(([r]) => r.params)).toEqual([
+		{ sort: '-expires_at' },
+		{ sort: 'id', accountId: 'account' },
+	]);
+	await expect(new AssinafyClient({ apiKey: 'example' }).assignments.list()).rejects.toThrow(
+		/Account ID/,
+	);
+});
+
+it('sorts document and envelope history by event', async () => {
+	const { client, adapter } = clientWithResponse([]);
+	await client.documents.activities('doc', { sort: '-event' });
+	await client.envelopes.activities('env', { sort: 'event' });
+	expect(adapter.mock.calls.map(([r]) => r.params.sort)).toEqual(['-event', 'event']);
+});
+
 describe('published template signer forms', () => {
 	it('forwards inline email signers and lets an explicit ID take precedence', async () => {
 		const { client, adapter } = clientWithResponse({ id: 'document' });

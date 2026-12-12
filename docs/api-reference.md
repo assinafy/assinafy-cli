@@ -6,8 +6,8 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
-- Operations: 148
-- Contract SHA-256: `1b9e74ee9afff0f4bce9dd8097968628bf4d4e59e79b3bfb21a5bdcd43701499`
+- Operations: 162
+- Contract SHA-256: `3fa2ee508a6119556860b31ec5330de343c0691f5ea13b82f8fe084cafbf9274`
 
 ## Accounts
 
@@ -442,7 +442,7 @@ Retrieve account theme information (branding name, colors, and logo URL).
 
 `GET /v1/accounts/{accountId}/usage`
 
-The workspace's plan and what is left of it, for a plan and credit meter. Nothing about prices or payments: those stay in **Get current subscription**. Not available to third-party OAuth applications (`403`), whatever their scopes: this is billing data. Assinafy's own apps can read it with the `account:read` scope.
+The workspace's plan, what is left of it and the features it includes, for a plan and credit meter. Every member can read it, a read-only member too. Nothing about prices or payments: those stay in **Get current subscription**. Not available to third-party OAuth applications (`403`), whatever their scopes: this is billing data. Assinafy's own apps can read it with the `account:read` scope.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -460,6 +460,7 @@ The workspace's plan and what is left of it, for a plan and credit meter. Nothin
 {
     "data": {
         "plan": "Pro",
+        "type": "plan",
         "documents_renewal_date": "2026-12-01",
         "balances": {
             "documents": {
@@ -472,7 +473,14 @@ The workspace's plan and what is left of it, for a plan and credit meter. Nothin
                 "limit": 100,
                 "spent": 0
             }
-        }
+        },
+        "features": [
+            {
+                "id": "example_id_3",
+                "code": "WhatsappNotification",
+                "name": "WhatsApp Notification"
+            }
+        ]
     },
     "status": 200,
     "message": ""
@@ -987,6 +995,264 @@ Example:
 }
 ```
 
+### Get account identity
+
+`GET /v1/accounts/{accountId}/customer`
+
+Retrieve the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact). Before an identity is saved, every field is null, and so is every field of `address`. Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+
+#### Responses
+
+##### 200 — The account identity
+
+```json
+{
+    "data": {
+        "id": "example_id_4",
+        "taxpayer_id": "00000000000",
+        "name": "Clínica Sorriso",
+        "phone_number": "+5500000000000",
+        "email": "user1@example.com",
+        "municipal_inscription": "123456",
+        "state_inscription": "ISENTO",
+        "company": "Clínica Sorriso LTDA",
+        "address": {
+            "line1": "Av. Paulista",
+            "line2": "Sala 201",
+            "house_number": "150",
+            "neighborhood": "Centro",
+            "city": "São Paulo",
+            "state": "SP",
+            "postal_code": "01310000"
+        },
+        "created_at": "2026-06-03T03:54:16Z",
+        "updated_at": "2026-06-03T03:54:16Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Update account identity
+
+`PUT /v1/accounts/{accountId}/customer`
+
+Save the workspace's identity: the person or company behind it (CPF or CNPJ, legal name, address and contact).
+
+The first call creates the identity and must send `name`, `taxpayer_id`, `phone_number`, `email` and `address` (`line1`, `house_number`, `neighborhood` and `postal_code`). Later calls can send only the fields that change.
+
+Only the workspace's owner can call it; other members get `403`. Not available to OAuth applications (`403`), whatever their scopes: call it with an API key or a signed-in user's access token.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `name` (string) — Full name of the person, or the trading name of the company.
+- `taxpayer_id` (string) — CPF (11 digits) or CNPJ (14 chars, may be alphanumeric: A-Z in positions 1–12, numeric check digits).
+- `phone_number` (string)
+- `email` (string)
+- `municipal_inscription` (string) — Municipal registration.
+- `state_inscription` (string) — State registration.
+- `company` (string) — Legal name of the company.
+- `address` (object)
+
+Example:
+
+```json
+{
+    "name": "Clínica Sorriso",
+    "taxpayer_id": "00000000000",
+    "phone_number": "+5500000000000",
+    "email": "user1@example.com",
+    "municipal_inscription": "123456",
+    "state_inscription": "ISENTO",
+    "company": "Clínica Sorriso LTDA",
+    "address": {
+        "line1": "Rua das Flores",
+        "line2": "Sala 2",
+        "house_number": "123",
+        "neighborhood": "Centro",
+        "city": "Criciúma",
+        "state": "SC",
+        "postal_code": "88800-000"
+    }
+}
+```
+
+#### Responses
+
+##### 200 — The updated account identity
+
+```json
+{
+    "data": {
+        "id": "example_id_4",
+        "taxpayer_id": "00000000000",
+        "name": "Clínica Sorriso",
+        "phone_number": "+5500000000000",
+        "email": "user1@example.com",
+        "municipal_inscription": "123456",
+        "state_inscription": "ISENTO",
+        "company": "Clínica Sorriso LTDA",
+        "address": {
+            "line1": "Av. Paulista",
+            "line2": "Sala 201",
+            "house_number": "150",
+            "neighborhood": "Centro",
+            "city": "São Paulo",
+            "state": "SP",
+            "postal_code": "01310000"
+        },
+        "created_at": "2026-06-03T03:54:16Z",
+        "updated_at": "2026-06-03T03:54:16Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ### Get the workspace notification policy
 
 `GET /v1/accounts/{accountId}/notification-policy`
@@ -1208,7 +1474,7 @@ Example:
 
 `GET /v1/accounts/{accountId}/stats`
 
-Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Requires the `account:read` OAuth scope.
+Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. In a workspace with teams, only a member who sees every team reads them (an owner, or a credential an owner made workspace-wide); anyone else gets `403`. Requires the `account:read` OAuth scope.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -1265,6 +1531,24 @@ Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) re
 }
 ```
 
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -1307,7 +1591,7 @@ Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) re
 
 `GET /v1/documents/{documentId}/activities`
 
-List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`).
+List the activities recorded for a document, newest first (`sort=id` for oldest first). Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`. Each entry carries an event-specific `payload` snapshot (keys vary per event) and the request `origin` (`ip`, `user-agent`). The e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) go to the webhooks subscribed to them only, not into this list.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -1316,7 +1600,7 @@ List the activities recorded for a document, newest first (`sort=id` for oldest 
 | Name | In | Type | Required | Description |
 |---|---|---|---|---|
 | `documentId` | path | string | yes | Document ID. |
-| `sort` | query | string | no | `-id` (default, newest first) or `id`. |
+| `sort` | query | string | no | `-id` (default, newest first) or `id`; `event` or `-event` orders by event name. |
 | `page` | query | integer | no | Page number. |
 | `per-page` | query | integer | no | Records per page: 20 by default, at most 50; a larger value answers 50 a page. |
 
@@ -1444,9 +1728,10 @@ List documents of the workspace, most recently updated first. Every row includes
     "data": [
         {
             "resource": "document",
-            "id": "example_id_3",
-            "account_id": "example_id_4",
+            "id": "example_id_5",
+            "account_id": "example_id_6",
             "template_id": null,
+            "team_id": null,
             "name": "document.pdf",
             "status": "metadata_ready",
             "artifacts": {
@@ -1460,7 +1745,7 @@ List documents of the workspace, most recently updated first. Every row includes
             "declined_by": null,
             "tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string",
                     "color": "ff8800"
                 }
@@ -1468,7 +1753,7 @@ List documents of the workspace, most recently updated first. Every row includes
             "assignment": null,
             "pages": [
                 {
-                    "id": "example_id_6",
+                    "id": "example_id_8",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
@@ -1594,12 +1879,14 @@ Create a document from an uploaded file: PDF, or a Word or OpenDocument text fil
 Fields (`multipart/form-data`):
 
 - `file` (string, required) — The file to upload: PDF, DOC, DOCX or ODT.
+- `team_id` (string) — Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.
 
 Example:
 
 ```json
 {
-    "file": "string"
+    "file": "string",
+    "team_id": "example_id_7"
 }
 ```
 
@@ -1611,9 +1898,10 @@ Example:
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -1627,7 +1915,7 @@ Example:
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -1635,7 +1923,7 @@ Example:
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -1736,9 +2024,10 @@ Search documents of the workspace, returning a compact representation (no expand
     "data": [
         {
             "resource": "document",
-            "id": "example_id_3",
-            "account_id": "example_id_4",
+            "id": "example_id_5",
+            "account_id": "example_id_6",
             "template_id": null,
+            "team_id": null,
             "name": "document.pdf",
             "status": "metadata_ready",
             "artifacts": {
@@ -1752,7 +2041,7 @@ Search documents of the workspace, returning a compact representation (no expand
             "declined_by": null,
             "tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string",
                     "color": "ff8800"
                 }
@@ -1760,7 +2049,7 @@ Search documents of the workspace, returning a compact representation (no expand
             "assignment": null,
             "pages": [
                 {
-                    "id": "example_id_6",
+                    "id": "example_id_8",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
@@ -1966,9 +2255,10 @@ Get a document by its ID. `decline_reason` is only present when the access token
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -1982,7 +2272,7 @@ Get a document by its ID. `decline_reason` is only present when the access token
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -1990,7 +2280,7 @@ Get a document by its ID. `decline_reason` is only present when the access token
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -2287,9 +2577,10 @@ Example:
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -2303,7 +2594,7 @@ Example:
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -2311,7 +2602,7 @@ Example:
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -2423,9 +2714,10 @@ Cancel a document out for signature (`pending_signature`) or held for an identit
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -2439,7 +2731,7 @@ Cancel a document out for signature (`pending_signature`) or held for an identit
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -2447,7 +2739,7 @@ Cancel a document out for signature (`pending_signature`) or held for an identit
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -2721,8 +3013,8 @@ Verify a document by its signature hash (found on a signed document) and return 
 ```json
 {
     "data": {
-        "hash": "example_id_7",
-        "id": "example_id_8",
+        "hash": "example_id_9",
+        "id": "example_id_10",
         "agreement_code": "550E8400-E29B-41D4-A716-446655440000",
         "status": "certificated",
         "page_count": "1",
@@ -2781,7 +3073,7 @@ List the tags attached to a document.
     "data": [
         {
             "resource": "tag",
-            "id": "example_id_9",
+            "id": "example_id_11",
             "name": "Contracts",
             "color": "ff8800",
             "created_at": "2026-05-14T12:00:00Z",
@@ -2790,6 +3082,24 @@ List the tags attached to a document.
     ],
     "status": 200,
     "message": ""
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -2869,7 +3179,7 @@ Example:
     "data": [
         {
             "resource": "tag",
-            "id": "example_id_9",
+            "id": "example_id_11",
             "name": "Contracts",
             "color": "ff8800",
             "created_at": "2026-05-14T12:00:00Z",
@@ -2878,6 +3188,24 @@ Example:
     ],
     "status": 200,
     "message": ""
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -2957,7 +3285,7 @@ Example:
     "data": [
         {
             "resource": "tag",
-            "id": "example_id_9",
+            "id": "example_id_11",
             "name": "Contracts",
             "color": "ff8800",
             "created_at": "2026-05-14T12:00:00Z",
@@ -2966,6 +3294,24 @@ Example:
     ],
     "status": 200,
     "message": ""
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -3035,6 +3381,24 @@ Detach a single tag from a document.
 }
 ```
 
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -3094,12 +3458,13 @@ The contacts set with **Set a document's watchers**, in the order they were set.
     "data": [
         {
             "resource": "signer",
-            "id": "example_id_10",
+            "id": "example_id_12",
             "full_name": "Example User",
-            "email": "user1@example.com",
+            "email": "user2@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
-            "has_accepted_terms": false
+            "has_accepted_terms": false,
+            "language": null
         }
     ],
     "status": 200,
@@ -3195,7 +3560,7 @@ Example:
 ```json
 {
     "watcher_ids": [
-        "example_id_10"
+        "example_id_12"
     ]
 }
 ```
@@ -3209,12 +3574,13 @@ Example:
     "data": [
         {
             "resource": "signer",
-            "id": "example_id_10",
+            "id": "example_id_12",
             "full_name": "Example User",
-            "email": "user1@example.com",
+            "email": "user2@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
-            "has_accepted_terms": false
+            "has_accepted_terms": false,
+            "language": null
         }
     ],
     "status": 200,
@@ -3615,6 +3981,7 @@ Fields (`application/json`):
 - `message` (string) — Optional message sent to signers.
 - `expires_at` (string) — Assignment expiration date (ISO 8601). No expiration by default. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.
 - `tags` (array) — Tag names to attach to the new document. Names that don't exist are auto-created. The template's default-document-tags are always applied; values here are merged on top (duplicates removed).
+- `team_id` (string | null) — Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out or `null`, no team: everyone in the workspace sees it, as before.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. If the cost rises after the request is accepted, as when the plan's documents run out, nothing is charged, the document ends `failed` and `document_processing_failed` carries the reason in `error_message`.
 
 Example:
@@ -3623,9 +3990,9 @@ Example:
 {
     "signers": [
         {
-            "role_id": "example_id_11",
-            "id": "example_id_12",
-            "email": "user2@example.com",
+            "role_id": "example_id_13",
+            "id": "example_id_14",
+            "email": "user3@example.com",
             "name": "Maria Silva",
             "whatsapp_phone_number": "+5500000000000",
             "verification_method": "Email",
@@ -3638,7 +4005,7 @@ Example:
     ],
     "editor_fields": [
         {
-            "field_id": "example_id_13",
+            "field_id": "example_id_15",
             "value": "Field value"
         }
     ],
@@ -3648,6 +4015,7 @@ Example:
     "tags": [
         "string"
     ],
+    "team_id": null,
     "max_total_credits": 1.5
 }
 ```
@@ -3660,9 +4028,10 @@ Example:
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -3676,7 +4045,7 @@ Example:
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -3684,7 +4053,7 @@ Example:
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -3839,7 +4208,7 @@ Example:
 {
     "signers": [
         {
-            "role_id": "example_id_11",
+            "role_id": "example_id_13",
             "verification_method": "Whatsapp",
             "notification_methods": [
                 "Whatsapp"
@@ -3999,10 +4368,10 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
     "data": [
         {
             "resource": "assignment",
-            "id": "example_id_14",
-            "document_id": "example_id_3",
+            "id": "example_id_16",
+            "document_id": "example_id_5",
             "created_at": "2026-06-03T03:54:16Z",
-            "sender_email": "user3@example.com",
+            "sender_email": "user4@example.com",
             "method": "virtual",
             "expires_at": null,
             "message": null,
@@ -4018,12 +4387,13 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
                     "completed": null,
                     "notification_history": null,
                     "resource": "signer",
-                    "id": "example_id_10",
+                    "id": "example_id_12",
                     "full_name": "Example User",
-                    "email": "user1@example.com",
+                    "email": "user2@example.com",
                     "whatsapp_phone_number": "+5500000000000",
                     "government_id": "00000000000",
-                    "has_accepted_terms": false
+                    "has_accepted_terms": false,
+                    "language": null
                 }
             ],
             "copy_receivers": [
@@ -4031,7 +4401,7 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
             ],
             "items": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "page": null,
                     "signer": {},
                     "field": null,
@@ -4049,7 +4419,7 @@ List the workspace's assignments, oldest first. With an OAuth token the workspac
             },
             "signing_urls": [
                 {
-                    "signer_id": "example_id_5",
+                    "signer_id": "example_id_7",
                     "url": "https://example.com/example-url-6",
                     "embedded": false
                 }
@@ -4177,14 +4547,14 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 
 Fields (`application/json`):
 
-- `method` (string, required) — `virtual` signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).
-- `signers` (array, required)
-- `entries` (array) — Required for `collect`: field placements per page. In `collect`, every signer listed in `signers` must appear once and own at least one field here; otherwise `400`.
-- `message` (string) — Text included in the invitation email.
-- `expires_at` (string) — ISO 8601; default is no expiration. Must be at least one hour in the future. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.
+- `method` (string) — `virtual` (the default) signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).
+- `signers` (array) — Required for `virtual`, with at least one signer. For `collect` it may be left out: the signers are the ones on the placed fields, and one listed here, to set its methods, step, capacity or `embedded`, must own a field (`400` otherwise).
+- `entries` (array) — Required for `collect`: field placements per page, at least one field in all (`400` otherwise). In `collect`, every signer listed in `signers` must appear once and own at least one field here; otherwise `400`.
+- `message` (string) — Text included in the invitation, by e-mail or WhatsApp.
+- `expires_at` (object) — An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day.
 - `copy_receiver_ids` (array) — IDs of the workspace's signers who receive a copy of the signed document. An empty or unknown ID answers `400`.
 - `reminder` (string | null) — Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification method is `Email`, and are charged as a manual e-mail reminder. Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and after an e-mail to the signer bounced for good or was reported as spam. Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.
-- `max_total_credits` (number) — Optional ceiling on what this request may spend: refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.
+- `max_total_credits` (number | null) — Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.
 
 Example — Create without input (method: virtual, with verification & notification methods):
 
@@ -4193,7 +4563,7 @@ Example — Create without input (method: virtual, with verification & notificat
     "method": "virtual",
     "signers": [
         {
-            "id": "example_id_15",
+            "id": "example_id_17",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -4201,15 +4571,14 @@ Example — Create without input (method: virtual, with verification & notificat
             "step": 1
         },
         {
-            "id": "example_id_16",
+            "id": "example_id_18",
             "verification_method": "Whatsapp",
             "notification_methods": [
                 "Whatsapp"
             ],
             "step": 2
         }
-    ],
-    "expires_at": "2021-09-30T21:00:00Z"
+    ]
 }
 ```
 
@@ -4220,7 +4589,7 @@ Example — Create with input fields (method: collect, with verification & notif
     "method": "collect",
     "signers": [
         {
-            "id": "example_id_17",
+            "id": "example_id_19",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -4228,7 +4597,7 @@ Example — Create with input fields (method: collect, with verification & notif
             "step": 1
         },
         {
-            "id": "example_id_18",
+            "id": "example_id_20",
             "verification_method": "Whatsapp",
             "notification_methods": [
                 "Whatsapp"
@@ -4238,11 +4607,11 @@ Example — Create with input fields (method: collect, with verification & notif
     ],
     "entries": [
         {
-            "page_id": "example_id_19",
+            "page_id": "example_id_21",
             "fields": [
                 {
-                    "signer_id": "example_id_17",
-                    "field_id": "example_id_20",
+                    "signer_id": "example_id_19",
+                    "field_id": "example_id_22",
                     "display_settings": {
                         "left": 69,
                         "top": 282,
@@ -4254,8 +4623,8 @@ Example — Create with input fields (method: collect, with verification & notif
                     }
                 },
                 {
-                    "signer_id": "example_id_18",
-                    "field_id": "example_id_20",
+                    "signer_id": "example_id_20",
+                    "field_id": "example_id_22",
                     "display_settings": {
                         "left": 639,
                         "top": 285,
@@ -4268,8 +4637,7 @@ Example — Create with input fields (method: collect, with verification & notif
                 }
             ]
         }
-    ],
-    "expires_at": "2021-09-30T21:00:00Z"
+    ]
 }
 ```
 
@@ -4280,15 +4648,14 @@ Example — Create without input (method: virtual):
     "method": "virtual",
     "signers": [
         {
-            "id": "example_id_15",
+            "id": "example_id_17",
             "step": 1
         },
         {
-            "id": "example_id_16",
+            "id": "example_id_18",
             "step": 2
         }
-    ],
-    "expires_at": "2021-09-30T21:00:00Z"
+    ]
 }
 ```
 
@@ -4299,21 +4666,21 @@ Example — Create with input fields (method: collect):
     "method": "collect",
     "signers": [
         {
-            "id": "example_id_17",
+            "id": "example_id_19",
             "step": 1
         },
         {
-            "id": "example_id_18",
+            "id": "example_id_20",
             "step": 2
         }
     ],
     "entries": [
         {
-            "page_id": "example_id_19",
+            "page_id": "example_id_21",
             "fields": [
                 {
-                    "signer_id": "example_id_17",
-                    "field_id": "example_id_20",
+                    "signer_id": "example_id_19",
+                    "field_id": "example_id_22",
                     "display_settings": {
                         "left": 69,
                         "top": 282,
@@ -4325,8 +4692,8 @@ Example — Create with input fields (method: collect):
                     }
                 },
                 {
-                    "signer_id": "example_id_18",
-                    "field_id": "example_id_20",
+                    "signer_id": "example_id_20",
+                    "field_id": "example_id_22",
                     "display_settings": {
                         "left": 639,
                         "top": 285,
@@ -4339,8 +4706,7 @@ Example — Create with input fields (method: collect):
                 }
             ]
         }
-    ],
-    "expires_at": "2021-09-30T21:00:00Z"
+    ]
 }
 ```
 
@@ -4356,51 +4722,109 @@ Example — Create with input fields (method: collect):
     "message": "",
     "data": {
         "resource": "assignment",
-        "id": "example_id_21",
-        "sender_email": "user3@example.com",
+        "id": "example_id_23",
+        "document_id": "example_id_24",
+        "created_at": "2021-09-30T18:46:16Z",
+        "sender_email": "user4@example.com",
         "method": "virtual",
-        "expires_at": "2021-09-30T21:00:00Z",
+        "expires_at": null,
         "message": null,
         "signers": [
             {
-                "id": "example_id_15",
+                "id": "example_id_17",
                 "full_name": "Example User",
-                "email": "user4@example.com",
+                "email": "user5@example.com",
+                "whatsapp_phone_number": null,
+                "government_id": null,
+                "has_accepted_terms": false,
+                "completed": false,
+                "notification_history": [
+                    {
+                        "event": "signature_request",
+                        "status": "sent",
+                        "error_code": null,
+                        "error_message": null,
+                        "sent_at": "2021-09-30T18:46:16Z",
+                        "failed_at": null
+                    }
+                ],
                 "verification_method": "Email",
                 "notification_methods": [
                     "Email"
                 ],
                 "step": 1,
                 "notified": true,
-                "completed": false
+                "identity_verification_status": null
             },
             {
-                "id": "example_id_16",
+                "id": "example_id_18",
                 "full_name": "Example User",
-                "email": "user5@example.com",
+                "email": "user6@example.com",
+                "whatsapp_phone_number": "+5500000000000",
+                "government_id": null,
+                "has_accepted_terms": false,
+                "completed": false,
+                "notification_history": [],
                 "verification_method": "Whatsapp",
                 "notification_methods": [
                     "Whatsapp"
                 ],
                 "step": 2,
                 "notified": false,
-                "completed": false
+                "identity_verification_status": null
             }
         ],
         "copy_receivers": [],
         "items": [
             {
-                "id": "example_id_22",
+                "id": "example_id_25",
                 "page": null,
                 "signer": {
-                    "id": "example_id_15",
+                    "id": "example_id_17",
                     "full_name": "Example User",
-                    "email": "user4@example.com"
+                    "email": "user5@example.com",
+                    "whatsapp_phone_number": null,
+                    "government_id": null,
+                    "has_accepted_terms": false
                 },
                 "field": {
-                    "id": "example_id_23",
+                    "id": "example_id_26",
                     "name": "Virtual",
-                    "type": "virtual"
+                    "type": "virtual",
+                    "regex": null,
+                    "is_pre_defined": true,
+                    "is_active": true,
+                    "is_required": false,
+                    "is_standard": false,
+                    "is_read_only": false,
+                    "is_visible": true
+                },
+                "display_settings": [],
+                "value": null,
+                "completed": false
+            },
+            {
+                "id": "example_id_27",
+                "page": null,
+                "signer": {
+                    "id": "example_id_18",
+                    "full_name": "Example User",
+                    "email": "user6@example.com",
+                    "whatsapp_phone_number": "+5500000000000",
+                    "government_id": null,
+                    "has_accepted_terms": false
+                },
+                "field": {
+                    "id": "example_id_26",
+                    "name": "Virtual",
+                    "type": "virtual",
+                    "regex": null,
+                    "is_pre_defined": true,
+                    "is_active": true,
+                    "is_required": false,
+                    "is_standard": false,
+                    "is_read_only": false,
+                    "is_visible": true
                 },
                 "display_settings": [],
                 "value": null,
@@ -4412,27 +4836,30 @@ Example — Create with input fields (method: collect):
             "completed_count": 0,
             "signers": [
                 {
-                    "id": "example_id_15",
+                    "id": "example_id_17",
                     "full_name": "Example User",
-                    "email": "user4@example.com",
+                    "email": "user5@example.com",
+                    "whatsapp_phone_number": null,
+                    "government_id": null,
+                    "has_accepted_terms": false,
                     "completed": false
                 },
                 {
-                    "id": "example_id_16",
+                    "id": "example_id_18",
                     "full_name": "Example User",
-                    "email": "user5@example.com",
+                    "email": "user6@example.com",
+                    "whatsapp_phone_number": "+5500000000000",
+                    "government_id": null,
+                    "has_accepted_terms": false,
                     "completed": false
                 }
             ]
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_15",
-                "url": "https://example.com/example-url-7"
-            },
-            {
-                "signer_id": "example_id_16",
-                "url": "https://example.com/example-url-8"
+                "signer_id": "example_id_17",
+                "url": "https://example.com/example-url-7",
+                "embedded": false
             }
         ]
     }
@@ -4447,57 +4874,88 @@ Example — Create with input fields (method: collect):
     "message": "",
     "data": {
         "resource": "assignment",
-        "id": "example_id_14",
-        "sender_email": "user3@example.com",
+        "id": "example_id_16",
+        "document_id": "example_id_24",
+        "created_at": "2021-09-30T18:50:23Z",
+        "sender_email": "user4@example.com",
         "method": "collect",
-        "expires_at": "2021-09-30T21:00:00Z",
+        "expires_at": null,
         "message": null,
         "signers": [
             {
-                "id": "example_id_17",
+                "id": "example_id_19",
                 "full_name": "Example User",
-                "email": "user6@example.com",
+                "email": "user7@example.com",
+                "whatsapp_phone_number": null,
+                "government_id": null,
+                "has_accepted_terms": false,
+                "completed": false,
+                "notification_history": [
+                    {
+                        "event": "signature_request",
+                        "status": "sent",
+                        "error_code": null,
+                        "error_message": null,
+                        "sent_at": "2021-09-30T18:50:23Z",
+                        "failed_at": null
+                    }
+                ],
                 "verification_method": "Email",
                 "notification_methods": [
                     "Email"
                 ],
                 "step": 1,
                 "notified": true,
-                "completed": false
+                "identity_verification_status": null
             },
             {
-                "id": "example_id_18",
+                "id": "example_id_20",
                 "full_name": "Example User",
-                "email": "user7@example.com",
+                "email": "user8@example.com",
+                "whatsapp_phone_number": "+5500000000000",
+                "government_id": null,
+                "has_accepted_terms": false,
+                "completed": false,
+                "notification_history": [],
                 "verification_method": "Whatsapp",
                 "notification_methods": [
                     "Whatsapp"
                 ],
                 "step": 2,
                 "notified": false,
-                "completed": false
+                "identity_verification_status": null
             }
         ],
         "copy_receivers": [],
         "items": [
             {
-                "id": "example_id_24",
+                "id": "example_id_28",
                 "page": {
-                    "id": "example_id_19",
+                    "id": "example_id_21",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
-                    "download_url": "https://example.com/example-url-9"
+                    "download_url": "https://example.com/example-url-8"
                 },
                 "signer": {
-                    "id": "example_id_17",
+                    "id": "example_id_19",
                     "full_name": "Example User",
-                    "email": "user6@example.com"
+                    "email": "user7@example.com",
+                    "whatsapp_phone_number": null,
+                    "government_id": null,
+                    "has_accepted_terms": false
                 },
                 "field": {
-                    "id": "example_id_20",
+                    "id": "example_id_22",
                     "name": "Signature",
-                    "type": "signature"
+                    "type": "signature",
+                    "regex": null,
+                    "is_pre_defined": true,
+                    "is_active": true,
+                    "is_required": true,
+                    "is_standard": true,
+                    "is_read_only": false,
+                    "is_visible": true
                 },
                 "display_settings": {
                     "top": 282,
@@ -4512,23 +4970,33 @@ Example — Create with input fields (method: collect):
                 "completed": false
             },
             {
-                "id": "example_id_25",
+                "id": "example_id_29",
                 "page": {
-                    "id": "example_id_19",
+                    "id": "example_id_21",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
-                    "download_url": "https://example.com/example-url-9"
+                    "download_url": "https://example.com/example-url-8"
                 },
                 "signer": {
-                    "id": "example_id_18",
+                    "id": "example_id_20",
                     "full_name": "Example User",
-                    "email": "user7@example.com"
+                    "email": "user8@example.com",
+                    "whatsapp_phone_number": "+5500000000000",
+                    "government_id": null,
+                    "has_accepted_terms": false
                 },
                 "field": {
-                    "id": "example_id_20",
+                    "id": "example_id_22",
                     "name": "Signature",
-                    "type": "signature"
+                    "type": "signature",
+                    "regex": null,
+                    "is_pre_defined": true,
+                    "is_active": true,
+                    "is_required": true,
+                    "is_standard": true,
+                    "is_read_only": false,
+                    "is_visible": true
                 },
                 "display_settings": {
                     "top": 285,
@@ -4548,23 +5016,30 @@ Example — Create with input fields (method: collect):
             "completed_count": 0,
             "signers": [
                 {
-                    "id": "example_id_17",
+                    "id": "example_id_19",
                     "full_name": "Example User",
-                    "email": "user6@example.com",
+                    "email": "user7@example.com",
+                    "whatsapp_phone_number": null,
+                    "government_id": null,
+                    "has_accepted_terms": false,
                     "completed": false
                 },
                 {
-                    "id": "example_id_18",
+                    "id": "example_id_20",
                     "full_name": "Example User",
-                    "email": "user7@example.com",
+                    "email": "user8@example.com",
+                    "whatsapp_phone_number": "+5500000000000",
+                    "government_id": null,
+                    "has_accepted_terms": false,
                     "completed": false
                 }
             ]
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_17",
-                "url": "https://example.com/example-url-10"
+                "signer_id": "example_id_19",
+                "url": "https://example.com/example-url-9",
+                "embedded": false
             }
         ]
     }
@@ -4601,7 +5076,25 @@ Example — Create with input fields (method: collect):
 }
 ```
 
-##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 429 — On the free plan, the invitations don't fit the daily signer email limit now (`FreePlanEmailLimit`, with `Retry-After` giving the seconds until they do), or they are more than the whole daily limit, which answers without a code: send to fewer signers at a time. Nothing is kept or charged.
+
+```json
+{
+    "status": 429,
+    "message": "Bad request.",
+    "code": "PlanRestricted",
+    "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a workspace scheduled for deletion, or a role.
 
 ```json
 {
@@ -4624,6 +5117,24 @@ Example — Create with input fields (method: collect):
 ```json
 {
     "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 503 — On the free plan, the daily signer email limit could not be checked just now. Nothing is kept or charged; try again in a moment.
+
+```json
+{
+    "status": 503,
     "message": "Bad request.",
     "data": null,
     "code": "PlanRestricted",
@@ -4891,8 +5402,8 @@ Resend the signature-request notification to a signer of the assignment who has 
 {
     "data": {
         "is_sent": true,
-        "document_id": "example_id_5",
-        "signer_id": "example_id_5"
+        "document_id": "example_id_7",
+        "signer_id": "example_id_7"
     },
     "status": 200,
     "message": ""
@@ -5028,6 +5539,24 @@ Estimate the cost of resending the signature request to a signer. The response h
 }
 ```
 
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -5101,10 +5630,10 @@ Example:
 {
     "data": {
         "resource": "assignment",
-        "id": "example_id_14",
-        "document_id": "example_id_3",
+        "id": "example_id_16",
+        "document_id": "example_id_5",
         "created_at": "2026-06-03T03:54:16Z",
-        "sender_email": "user3@example.com",
+        "sender_email": "user4@example.com",
         "method": "virtual",
         "expires_at": null,
         "message": null,
@@ -5120,12 +5649,13 @@ Example:
                 "completed": null,
                 "notification_history": null,
                 "resource": "signer",
-                "id": "example_id_10",
+                "id": "example_id_12",
                 "full_name": "Example User",
-                "email": "user1@example.com",
+                "email": "user2@example.com",
                 "whatsapp_phone_number": "+5500000000000",
                 "government_id": "00000000000",
-                "has_accepted_terms": false
+                "has_accepted_terms": false,
+                "language": null
             }
         ],
         "copy_receivers": [
@@ -5133,7 +5663,7 @@ Example:
         ],
         "items": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "page": null,
                 "signer": {},
                 "field": null,
@@ -5151,7 +5681,7 @@ Example:
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -5258,9 +5788,8 @@ Evidence is a summary kept by Assinafy (no images or biometrics). `evidence_avai
 ```json
 {
     "data": {
-        "id": "example_id_26",
+        "id": "example_id_30",
         "status": "InReview",
-        "provider": "AssinafyVerify",
         "verification_method": "IdDocumentFaceMatchBasic",
         "reason_codes": [
             {
@@ -5471,9 +6000,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_26",
+        "id": "example_id_30",
         "status": "InReview",
-        "provider": "AssinafyVerify",
         "verification_method": "IdDocumentFaceMatchBasic",
         "reason_codes": [
             {
@@ -5624,7 +6152,7 @@ The capacity each signer of the document's assignment signs in, as the sender ga
 {
     "data": [
         {
-            "signer_id": "example_id_15",
+            "signer_id": "example_id_17",
             "sign_as": "Witness"
         }
     ],
@@ -5718,7 +6246,7 @@ Each signer of the document's assignment, in the order **Get document** lists th
 {
     "data": [
         {
-            "signer_id": "example_id_15",
+            "signer_id": "example_id_17",
             "notification_history": [
                 {
                     "delivered_at": "2026-07-07T12:00:05Z",
@@ -5805,7 +6333,7 @@ Each signer of the document's assignment, in the order **Get document** lists th
 
 `POST /v1/documents/{documentId}/scheduled-sends`
 
-Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Free workspaces can schedule assignments for up to three signers by default (`403 FreePlanSignerLimit` when the workspace exceeds its limit).
+Keeps a **Create assignment** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create assignment** then. Nothing is sent or charged now, and nothing changes for the document: it can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate assignment cost** checks it (the method, each signer's methods, the plan's features), and each signer named must be a contact of the workspace; the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due. On a free plan whose daily signer email limit has no room for its invitations then, it is not failed: it stays `pending` with `next_attempt_at` set to when the room is there, the workspace's other due sends waiting behind it in `send_at` order, for up to 7 days after `send_at`, after which it fails. Any other send that can't be made then becomes `failed` with the reason, nothing is charged, and the member who scheduled it is e-mailed; if that member has left the workspace, it is not made as anyone else: it fails and the workspace's active owners are e-mailed. **List scheduled sends**, **Cancel a scheduled send** and **Send a scheduled send now** follow it. Only an active paid plan or a contract schedules: any other workspace gets `403 PlanRestricted` once the request passes the checks above. A send kept before the workspace left its plan still goes, and can still be listed, cancelled or sent now.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -5845,10 +6373,10 @@ Example:
 {
     "data": {
         "resource": "scheduled_send",
-        "id": "example_id_27",
+        "id": "example_id_31",
         "type": "assignment",
         "document_ids": [
-            "example_id_3"
+            "example_id_5"
         ],
         "status": "pending",
         "send_at": "2026-11-20T12:00:00Z",
@@ -5873,7 +6401,7 @@ Example:
 }
 ```
 
-##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the plan lacks a verification or notification method sent, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership or a role.
+##### 403 — The free workspace exceeds its signer limit (`FreePlanSignerLimit`), the workspace is on no active paid plan or contract, or the plan lacks a verification or notification method sent, embedded signing, or automatic reminders (`PlanRestricted`), or an OAuth app's token lacks `documents:write` (`InsufficientScope`); also a deactivated membership, a role, or the workspace's deletion pending.
 
 ```json
 {
@@ -5891,7 +6419,7 @@ Example:
 }
 ```
 
-##### 404 — The document is not in the workspace, or a signer named is not a contact of it.
+##### 404 — The document is not in the workspace or is filed under a team the member does not reach on their own (scheduling takes its member's own reach, regardless of the app's; once scheduled, a send goes at its time whatever changes in teams since), or a signer named is not a contact of it.
 
 ```json
 {
@@ -5962,10 +6490,10 @@ The workspace's scheduled sends, assignments and envelopes, newest first, whatev
     "data": [
         {
             "resource": "scheduled_send",
-            "id": "example_id_27",
+            "id": "example_id_31",
             "type": "assignment",
             "document_ids": [
-                "example_id_3"
+                "example_id_5"
             ],
             "status": "pending",
             "send_at": "2026-11-20T12:00:00Z",
@@ -6093,10 +6621,10 @@ Cancels a `pending` scheduled send; nothing is sent or charged. A send already b
 {
     "data": {
         "resource": "scheduled_send",
-        "id": "example_id_27",
+        "id": "example_id_31",
         "type": "assignment",
         "document_ids": [
-            "example_id_3"
+            "example_id_5"
         ],
         "status": "pending",
         "send_at": "2026-11-20T12:00:00Z",
@@ -6207,10 +6735,10 @@ Makes a `pending` scheduled send's request now rather than at `send_at`: as **Cr
 {
     "data": {
         "resource": "scheduled_send",
-        "id": "example_id_27",
+        "id": "example_id_31",
         "type": "assignment",
         "document_ids": [
-            "example_id_3"
+            "example_id_5"
         ],
         "status": "pending",
         "send_at": "2026-11-20T12:00:00Z",
@@ -6357,11 +6885,29 @@ List all WhatsApp notification messages sent for an assignment. The response inc
                 }
             ],
             "phone_number": "+5500000000000",
-            "signer_id": "example_id_28"
+            "signer_id": "example_id_32"
         }
     ],
     "status": 200,
     "message": ""
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -6422,7 +6968,7 @@ Example:
 
 ```json
 {
-    "email": "user8@example.com",
+    "email": "user9@example.com",
     "password": "example_secret"
 }
 ```
@@ -6436,13 +6982,14 @@ Example:
     "data": {
         "access_token": "example_credential",
         "user": {
-            "id": "example_id_29",
+            "id": "example_id_33",
             "name": "John Smith",
-            "email": "user9@example.com",
+            "email": "user10@example.com",
             "telephone": "+5500000000000",
             "government_id": "00000000000",
             "is_email_verified": false,
             "has_accepted_terms": true,
+            "language": "en",
             "created_at": "2023-03-03T11:51:34Z",
             "to_be_deleted_at": null
         },
@@ -6535,7 +7082,7 @@ Example:
 
 ```json
 {
-    "email": "user8@example.com"
+    "email": "user9@example.com"
 }
 ```
 
@@ -6546,7 +7093,7 @@ Example:
 ```json
 {
     "data": {
-        "email": "user8@example.com"
+        "email": "user9@example.com"
     },
     "status": 200,
     "message": ""
@@ -6609,7 +7156,7 @@ Example:
 
 ```json
 {
-    "email": "user8@example.com",
+    "email": "user9@example.com",
     "token": "example_secret",
     "new_password": "example_secret"
 }
@@ -6622,7 +7169,7 @@ Example:
 ```json
 {
     "data": {
-        "email": "user8@example.com"
+        "email": "user9@example.com"
     },
     "status": 200,
     "message": ""
@@ -6685,7 +7232,7 @@ Example:
 
 ```json
 {
-    "email": "user8@example.com",
+    "email": "user9@example.com",
     "password": "example_secret",
     "new_password": "example_secret"
 }
@@ -6698,7 +7245,7 @@ Example:
 ```json
 {
     "data": {
-        "email": "user8@example.com"
+        "email": "user9@example.com"
     },
     "status": 200,
     "message": ""
@@ -6817,7 +7364,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_30",
+            "document_id": "example_id_34",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -6829,14 +7376,14 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_31",
+            "owner_id": "example_id_35",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_32"
+                    "id": "example_id_36"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
@@ -6854,7 +7401,7 @@ List the contract terms tracked on the workspace's documents, most recently upda
     "message": "",
     "data": [
         {
-            "document_id": "example_id_30",
+            "document_id": "example_id_34",
             "status": "active",
             "counterparty_name": "Acme Ltda",
             "counterparty_taxpayer_id": "00000000000",
@@ -6866,29 +7413,29 @@ List the contract terms tracked on the workspace's documents, most recently upda
             "renewal_term_months": 12,
             "notice_period_days": 30,
             "term": 1,
-            "owner_id": "example_id_31",
+            "owner_id": "example_id_35",
             "metadata": {
                 "crm_stage": "won"
             },
             "external_references": [
                 {
                     "system": "hubspot",
-                    "id": "example_id_32"
+                    "id": "example_id_36"
                 }
             ],
             "created_at": "2026-10-23T12:00:00Z",
             "updated_at": "2026-10-23T12:00:00Z",
             "document": {
-                "id": "example_id_30",
-                "account_id": "example_id_4",
+                "id": "example_id_34",
+                "account_id": "example_id_6",
                 "template_id": null,
                 "name": "Contrato de prestação de serviços.pdf",
                 "status": "certificated",
                 "artifacts": {
-                    "original": "https://example.com/example-url-11"
+                    "original": "https://example.com/example-url-10"
                 },
                 "is_closed": true,
-                "signing_url": "https://example.com/example-url-12",
+                "signing_url": "https://example.com/example-url-11",
                 "verification_code": "example_secret",
                 "verification_url": "https://example.com/example-url-4",
                 "decline_reason": null,
@@ -6986,7 +7533,7 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_34",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -6998,23 +7545,23 @@ The contract terms tracked on a document, with `amendments`: the documents that 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_35",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_36"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_33",
+                "document_id": "example_id_37",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_30",
+                "parent_document_id": "example_id_34",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -7056,9 +7603,9 @@ The contract terms tracked on a document, with `amendments`: the documents that 
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_37",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_34",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -7186,14 +7733,14 @@ Example — Set every term:
     "auto_renew": true,
     "renewal_term_months": 12,
     "notice_period_days": 30,
-    "owner_id": "example_id_31",
+    "owner_id": "example_id_35",
     "metadata": {
         "crm_stage": "won"
     },
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_32"
+            "id": "example_id_36"
         }
     ]
 }
@@ -7215,11 +7762,11 @@ Example — Replace the external references:
     "external_references": [
         {
             "system": "hubspot",
-            "id": "example_id_32"
+            "id": "example_id_36"
         },
         {
             "system": "erp",
-            "id": "example_id_34"
+            "id": "example_id_38"
         }
     ]
 }
@@ -7229,7 +7776,7 @@ Example — Link an aditivo that changes the value and the end date:
 
 ```json
 {
-    "parent_document_id": "example_id_30",
+    "parent_document_id": "example_id_34",
     "relation_type": "amendment",
     "value": 130000,
     "end_date": "2028-06-30"
@@ -7248,7 +7795,7 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_34",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7260,14 +7807,14 @@ Example — Link an aditivo that changes the value and the end date:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_35",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_36"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7284,9 +7831,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_37",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_34",
         "relation_type": "amendment",
         "number": null,
         "status": "pending",
@@ -7326,9 +7873,9 @@ Example — Link an aditivo that changes the value and the end date:
     "message": "",
     "data": {
         "resource": "document_contract_amendment",
-        "document_id": "example_id_33",
+        "document_id": "example_id_37",
         "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-        "parent_document_id": "example_id_30",
+        "parent_document_id": "example_id_34",
         "relation_type": "amendment",
         "number": 1,
         "status": "applied",
@@ -7474,7 +8021,7 @@ The family the document belongs to, seen from its root: the contract terms with 
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_34",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7486,23 +8033,23 @@ The family the document belongs to, seen from its root: the contract terms with 
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_35",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_36"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
         "updated_at": "2027-05-12T18:20:00Z",
         "amendments": [
             {
-                "document_id": "example_id_33",
+                "document_id": "example_id_37",
                 "document_name": "Aditivo 1 - Contrato de prestação de serviços.pdf",
-                "parent_document_id": "example_id_30",
+                "parent_document_id": "example_id_34",
                 "relation_type": "amendment",
                 "number": 1,
                 "status": "applied",
@@ -7636,7 +8183,7 @@ Example — Renew to a date with a new value:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_34",
         "status": "active",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7648,14 +8195,14 @@ Example — Renew to a date with a new value:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 2,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_35",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_36"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7793,7 +8340,7 @@ Example — Terminate with a reason:
     "message": "",
     "data": {
         "resource": "document_contract",
-        "document_id": "example_id_30",
+        "document_id": "example_id_34",
         "status": "terminated",
         "counterparty_name": "Acme Ltda",
         "counterparty_taxpayer_id": "00000000000",
@@ -7805,14 +8352,14 @@ Example — Terminate with a reason:
         "renewal_term_months": 12,
         "notice_period_days": 30,
         "term": 1,
-        "owner_id": "example_id_31",
+        "owner_id": "example_id_35",
         "metadata": {
             "crm_stage": "won"
         },
         "external_references": [
             {
                 "system": "hubspot",
-                "id": "example_id_32"
+                "id": "example_id_36"
             }
         ],
         "created_at": "2026-10-23T12:00:00Z",
@@ -7908,6 +8455,1478 @@ Example — Terminate with a reason:
 }
 ```
 
+## Teams
+
+### Move a document to a team
+
+`PUT /v1/documents/{documentId}/team`
+
+Files the document under a team (`team_id`), or under none (`null`, owners only). An owner moves any document; its sender moves it into a team they belong to. A document of an envelope moves with its envelope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `team_id` (string | null, required)
+
+Example:
+
+```json
+{
+    "team_id": null
+}
+```
+
+#### Responses
+
+##### 200 — The document
+
+```json
+{
+    "data": {
+        "resource": "document",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
+        "template_id": null,
+        "team_id": null,
+        "name": "document.pdf",
+        "status": "metadata_ready",
+        "artifacts": {
+            "original": "https://example.com/example-url-2"
+        },
+        "is_closed": false,
+        "signing_url": "https://example.com/example-url-3",
+        "verification_code": "example_secret",
+        "verification_url": "https://example.com/example-url-4",
+        "decline_reason": null,
+        "declined_by": null,
+        "tags": [
+            {
+                "id": "example_id_7",
+                "name": "string",
+                "color": "ff8800"
+            }
+        ],
+        "assignment": null,
+        "pages": [
+            {
+                "id": "example_id_8",
+                "number": 1,
+                "height": 2100,
+                "width": 1275,
+                "download_url": "https://example.com/example-url-5"
+            }
+        ],
+        "envelope_id": null,
+        "envelope": null,
+        "has_contract": true,
+        "created_at": "2026-06-03T03:54:16Z",
+        "updated_at": "2026-06-03T03:54:16Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Move an envelope to a team
+
+`PUT /v1/accounts/{accountId}/envelopes/{envelopeId}/team`
+
+Files the envelope and its documents under a team (`team_id`), or under none (`null`, owners only). An owner moves any envelope; its sender moves it into a team they belong to when every document it has held, taken-out ones included, is theirs (`403` otherwise).
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `envelopeId` | path | string | yes | The envelope ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `team_id` (string | null, required)
+
+Example:
+
+```json
+{
+    "team_id": null
+}
+```
+
+#### Responses
+
+##### 200 — The envelope
+
+```json
+{
+    "data": {
+        "resource": "envelope",
+        "id": "example_id_39",
+        "name": "Contrato de prestação de serviços",
+        "team_id": null,
+        "message": "Segue o contrato e seus anexos.",
+        "documents": [
+            {
+                "id": "example_id_5",
+                "position": 1,
+                "name": "contrato.pdf",
+                "status": "pending_signature",
+                "artifacts": {
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
+                },
+                "signers": [
+                    {
+                        "id": "example_id_14",
+                        "full_name": "Example User",
+                        "email": "user11@example.com",
+                        "whatsapp_phone_number": "+5500000000000",
+                        "completed": false,
+                        "signed_at": "2026-11-06T14:30:00Z"
+                    }
+                ]
+            }
+        ],
+        "counts": {
+            "certificated": 1,
+            "pending_signature": 2
+        },
+        "signing_urls": [
+            {
+                "signer_id": "example_id_7",
+                "url": "https://example.com/example-url-6",
+                "embedded": false
+            }
+        ],
+        "created_at": "2026-11-04T12:00:00Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### List teams
+
+`GET /v1/accounts/{accountId}/teams`
+
+The workspace's teams, by name. A document or envelope filed under a team is seen by its members (or only by its sender, as the team is set up) and by owners. Requires the `teams:read` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+
+#### Responses
+
+##### 200 — The teams
+
+```json
+{
+    "data": [
+        {
+            "id": "example_id_40",
+            "name": "Legal",
+            "visibility": "team",
+            "member_ids": [
+                "example_id_7"
+            ],
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z"
+        }
+    ],
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Create team
+
+`POST /v1/accounts/{accountId}/teams`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `name` (string, required)
+- `visibility` (string) — `team` (default): its members see its documents; `sender`: each document is seen by its sender only (and by owners).
+
+Example:
+
+```json
+{
+    "name": "Legal",
+    "visibility": "team"
+}
+```
+
+#### Responses
+
+##### 200 — The created team
+
+```json
+{
+    "data": {
+        "id": "example_id_40",
+        "name": "Legal",
+        "visibility": "team",
+        "member_ids": [
+            "example_id_7"
+        ],
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Update team
+
+`PUT /v1/accounts/{accountId}/teams/{teamId}`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `teamId` | path | string | yes |  |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `name` (string)
+- `visibility` (string)
+
+Example:
+
+```json
+{
+    "name": "string",
+    "visibility": "team"
+}
+```
+
+#### Responses
+
+##### 200 — The updated team
+
+```json
+{
+    "data": {
+        "id": "example_id_40",
+        "name": "Legal",
+        "visibility": "team",
+        "member_ids": [
+            "example_id_7"
+        ],
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Delete team
+
+`DELETE /v1/accounts/{accountId}/teams/{teamId}`
+
+Owners only. A team that still has documents or envelopes answers 409: move them first, or give `team_id` to move them in the same call. Requires the `teams:write` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `teamId` | path | string | yes |  |
+| `team_id` | query | string | no | Where everything the team holds goes before it is deleted: another team's id, or empty for none (the whole workspace sees them). Moving into a team needs the plan's Teams. |
+
+#### Responses
+
+##### 200 — Team deleted
+
+```json
+{
+    "data": {
+        "deleted": true
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 409 — The team still has documents or envelopes, and no `team_id` was given.
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Move everything a team holds
+
+`PUT /v1/accounts/{accountId}/teams/{teamId}/move`
+
+Owners only. Files every document and envelope of the team under another team (`team_id`), or under none (`null`, never an empty string), where the whole workspace sees them. Moving into a team needs the plan's Teams; taking them out does not. Scheduled sends of the moved documents still go at their time. Requires the `teams:write` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `teamId` | path | string | yes |  |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `team_id` (string | null, required)
+
+Example:
+
+```json
+{
+    "team_id": null
+}
+```
+
+#### Responses
+
+##### 200 — How many moved
+
+```json
+{
+    "data": {
+        "documents": 12,
+        "envelopes": 2
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Add team members
+
+`POST /v1/accounts/{accountId}/teams/{teamId}/members`
+
+Owners only. Answers the team and, for each member added, their credentials and whether each sees every team (their API key in this workspace, their integrations' OAuth grants to it), to widen or narrow with Set a member's credential reach. Requires the `teams:write` OAuth scope; an OAuth application gets an empty `credentials` list.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `teamId` | path | string | yes |  |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `user_ids` (array, required) — Member ids, as the member list gives them.
+
+Example:
+
+```json
+{
+    "user_ids": [
+        "example_id_7"
+    ]
+}
+```
+
+#### Responses
+
+##### 200 — The team and the added members' credentials
+
+```json
+{
+    "data": {
+        "team": {
+            "id": "example_id_40",
+            "name": "Legal",
+            "visibility": "team",
+            "member_ids": [
+                "example_id_7"
+            ],
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z"
+        },
+        "credentials": [
+            {
+                "user_id": "example_id_7",
+                "api_key": true,
+                "oauth_grants": [
+                    {
+                        "id": "example_id_7",
+                        "client": null,
+                        "workspace_wide": true
+                    }
+                ]
+            }
+        ]
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Remove a team member
+
+`DELETE /v1/accounts/{accountId}/teams/{teamId}/members/{userId}`
+
+Owners only. Requires the `teams:write` OAuth scope.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `teamId` | path | string | yes |  |
+| `userId` | path | string | yes |  |
+
+#### Responses
+
+##### 200 — The team
+
+```json
+{
+    "data": {
+        "id": "example_id_40",
+        "name": "Legal",
+        "visibility": "team",
+        "member_ids": [
+            "example_id_7"
+        ],
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Get a member's credential reach
+
+`GET /v1/accounts/{accountId}/members/{userId}/credentials`
+
+Owners only. The member's API key in this workspace and their integrations' active OAuth grants to it, each with whether it sees every team. Not available to OAuth applications (`403`), whatever their scopes.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `userId` | path | string | yes |  |
+
+#### Responses
+
+##### 200 — The reach
+
+```json
+{
+    "data": {
+        "user_id": "example_id_7",
+        "api_key": true,
+        "oauth_grants": [
+            {
+                "id": "example_id_7",
+                "client": null,
+                "workspace_wide": true
+            }
+        ]
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Set a member's credential reach
+
+`PUT /v1/accounts/{accountId}/members/{userId}/credentials`
+
+Owners only. `true` lets the credential see every team; `false` narrows it to what the member sees. An API key keeps its reach when its member rotates it; a member who leaves the workspace has their apps' grants narrowed again. Widening (`true`) needs the Teams plan feature; narrowing never does. Not available to OAuth applications (`403`), whatever their scopes.
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `accountId` | path | string | yes | Workspace account ID. |
+| `userId` | path | string | yes |  |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `api_key` (boolean)
+- `oauth_grants` (object) — Grant id to `true` or `false`.
+
+Example:
+
+```json
+{
+    "api_key": true,
+    "oauth_grants": {}
+}
+```
+
+#### Responses
+
+##### 200 — The reach
+
+```json
+{
+    "data": {
+        "user_id": "example_id_7",
+        "api_key": true,
+        "oauth_grants": [
+            {
+                "id": "example_id_7",
+                "client": null,
+                "workspace_wide": true
+            }
+        ]
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ## Embedded Signing
 
 ### List embed origins
@@ -7932,8 +9951,8 @@ List the origins allowed to embed the workspace's signing pages, oldest first. R
 {
     "data": [
         {
-            "id": "example_id_35",
-            "origin": "https://example.com/example-url-13",
+            "id": "example_id_41",
+            "origin": "https://example.com/example-url-14",
             "created_at": "2026-11-04T12:05:00Z"
         }
     ],
@@ -8020,7 +10039,7 @@ Example:
 
 ```json
 {
-    "origin": "https://example.com/example-url-13"
+    "origin": "https://example.com/example-url-14"
 }
 ```
 
@@ -8031,8 +10050,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_35",
-        "origin": "https://example.com/example-url-13",
+        "id": "example_id_41",
+        "origin": "https://example.com/example-url-14",
         "created_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -8137,7 +10156,7 @@ Example:
 
 ```json
 {
-    "origin": "https://example.com/example-url-13"
+    "origin": "https://example.com/example-url-14"
 }
 ```
 
@@ -8148,8 +10167,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_35",
-        "origin": "https://example.com/example-url-13",
+        "id": "example_id_41",
+        "origin": "https://example.com/example-url-14",
         "created_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -8369,7 +10388,7 @@ Mint a single-use embed URL for a signer created with `embedded: true`. Load the
 ```json
 {
     "data": {
-        "url": "https://example.com/example-url-14",
+        "url": "https://example.com/example-url-15",
         "expires_at": "2026-11-04T12:05:00Z"
     },
     "status": 200,
@@ -8479,7 +10498,7 @@ Example:
 
 ```json
 {
-    "parent_origin": "https://example.com/example-url-13"
+    "parent_origin": "https://example.com/example-url-14"
 }
 ```
 
@@ -8491,11 +10510,11 @@ Example:
 {
     "data": {
         "signer_access_code": "example_secret",
-        "signer_id": "example_id_35",
-        "document_id": "example_id_36",
+        "signer_id": "example_id_41",
+        "document_id": "example_id_42",
         "verification_method": "Email",
         "embed_origins": [
-            "https://example.com/example-url-13"
+            "https://example.com/example-url-14"
         ]
     },
     "status": 200,
@@ -8554,24 +10573,25 @@ The workspace's envelopes, the most recent first: each with its documents in ord
     "data": [
         {
             "resource": "envelope",
-            "id": "example_id_37",
+            "id": "example_id_39",
             "name": "Contrato de prestação de serviços",
+            "team_id": null,
             "message": "Segue o contrato e seus anexos.",
             "documents": [
                 {
-                    "id": "example_id_3",
+                    "id": "example_id_5",
                     "position": 1,
                     "name": "contrato.pdf",
                     "status": "pending_signature",
                     "artifacts": {
-                        "original": "https://example.com/example-url-15",
-                        "thumbnail": "https://example.com/example-url-16"
+                        "original": "https://example.com/example-url-12",
+                        "thumbnail": "https://example.com/example-url-13"
                     },
                     "signers": [
                         {
-                            "id": "example_id_12",
+                            "id": "example_id_14",
                             "full_name": "Example User",
-                            "email": "user10@example.com",
+                            "email": "user11@example.com",
                             "whatsapp_phone_number": "+5500000000000",
                             "completed": false,
                             "signed_at": "2026-11-06T14:30:00Z"
@@ -8585,7 +10605,7 @@ The workspace's envelopes, the most recent first: each with its documents in ord
             },
             "signing_urls": [
                 {
-                    "signer_id": "example_id_5",
+                    "signer_id": "example_id_7",
                     "url": "https://example.com/example-url-6",
                     "embedded": false
                 }
@@ -8722,7 +10742,7 @@ Example:
     "reminder": "weekly",
     "signers": [
         {
-            "id": "example_id_12",
+            "id": "example_id_14",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -8732,15 +10752,15 @@ Example:
     ],
     "documents": [
         {
-            "id": "example_id_3",
+            "id": "example_id_5",
             "method": "virtual",
             "entries": [
                 {
-                    "page_id": "example_id_5",
+                    "page_id": "example_id_7",
                     "fields": [
                         {
-                            "signer_id": "example_id_5",
-                            "field_id": "example_id_5",
+                            "signer_id": "example_id_7",
+                            "field_id": "example_id_7",
                             "display_settings": {
                                 "left": 69,
                                 "top": 282,
@@ -8755,11 +10775,11 @@ Example:
                 }
             ],
             "signer_ids": [
-                "example_id_12"
+                "example_id_14"
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_38"
+                "example_id_43"
             ]
         }
     ]
@@ -8774,24 +10794,25 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_39",
         "name": "Contrato de prestação de serviços",
+        "team_id": null,
         "message": "Segue o contrato e seus anexos.",
         "documents": [
             {
-                "id": "example_id_3",
+                "id": "example_id_5",
                 "position": 1,
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-15",
-                    "thumbnail": "https://example.com/example-url-16"
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
                 },
                 "signers": [
                     {
-                        "id": "example_id_12",
+                        "id": "example_id_14",
                         "full_name": "Example User",
-                        "email": "user10@example.com",
+                        "email": "user11@example.com",
                         "whatsapp_phone_number": "+5500000000000",
                         "completed": false,
                         "signed_at": "2026-11-06T14:30:00Z"
@@ -8805,7 +10826,7 @@ Example:
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -8960,7 +10981,7 @@ Example:
     "reminder": "weekly",
     "signers": [
         {
-            "id": "example_id_12",
+            "id": "example_id_14",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -8970,15 +10991,15 @@ Example:
     ],
     "documents": [
         {
-            "id": "example_id_3",
+            "id": "example_id_5",
             "method": "virtual",
             "entries": [
                 {
-                    "page_id": "example_id_5",
+                    "page_id": "example_id_7",
                     "fields": [
                         {
-                            "signer_id": "example_id_5",
-                            "field_id": "example_id_5",
+                            "signer_id": "example_id_7",
+                            "field_id": "example_id_7",
                             "display_settings": {
                                 "left": 69,
                                 "top": 282,
@@ -8993,11 +11014,11 @@ Example:
                 }
             ],
             "signer_ids": [
-                "example_id_12"
+                "example_id_14"
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_38"
+                "example_id_43"
             ]
         }
     ]
@@ -9147,24 +11168,25 @@ One envelope of the workspace: its documents in order, each with its status and 
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_39",
         "name": "Contrato de prestação de serviços",
+        "team_id": null,
         "message": "Segue o contrato e seus anexos.",
         "documents": [
             {
-                "id": "example_id_3",
+                "id": "example_id_5",
                 "position": 1,
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-15",
-                    "thumbnail": "https://example.com/example-url-16"
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
                 },
                 "signers": [
                     {
-                        "id": "example_id_12",
+                        "id": "example_id_14",
                         "full_name": "Example User",
-                        "email": "user10@example.com",
+                        "email": "user11@example.com",
                         "whatsapp_phone_number": "+5500000000000",
                         "completed": false,
                         "signed_at": "2026-11-06T14:30:00Z"
@@ -9178,7 +11200,7 @@ One envelope of the workspace: its documents in order, each with its status and 
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -9409,8 +11431,8 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "document_ids": [
-        "example_id_3",
-        "example_id_39"
+        "example_id_5",
+        "example_id_44"
     ]
 }
 ```
@@ -9423,24 +11445,25 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_39",
         "name": "Contrato de prestação de serviços",
+        "team_id": null,
         "message": "Segue o contrato e seus anexos.",
         "documents": [
             {
-                "id": "example_id_3",
+                "id": "example_id_5",
                 "position": 1,
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-15",
-                    "thumbnail": "https://example.com/example-url-16"
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
                 },
                 "signers": [
                     {
-                        "id": "example_id_12",
+                        "id": "example_id_14",
                         "full_name": "Example User",
-                        "email": "user10@example.com",
+                        "email": "user11@example.com",
                         "whatsapp_phone_number": "+5500000000000",
                         "completed": false,
                         "signed_at": "2026-11-06T14:30:00Z"
@@ -9454,7 +11477,7 @@ Example:
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -9558,7 +11581,7 @@ Example:
 
 `GET /v1/accounts/{accountId}/envelopes/{envelopeId}/activities`
 
-The envelope's trail: the activities of every document it has had, one taken out included (not one deleted, whose own list answers 404), newest first (`sort=id` for oldest first), each naming its document (`document_id`, `document_name`). Each entry is otherwise a document activity, as `GET /v1/documents/{documentId}/activities` answers it. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`.
+The envelope's trail: the activities of every document it has had, one taken out included (not one deleted, whose own list answers 404), newest first (`sort=id` for oldest first), each naming its document (`document_id`, `document_name`). Each entry is otherwise a document activity, as `GET /v1/documents/{documentId}/activities` answers it, and the e-mail delivery events (`signature_request_delivered`, `signature_request_opened`) are left out as there. Paged: 20 per page by default; the `X-Pagination-Total-Count`, `X-Pagination-Page-Count`, `X-Pagination-Current-Page` and `X-Pagination-Per-Page` headers describe the full list, and a page past the end returns an empty `data`.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -9568,7 +11591,7 @@ The envelope's trail: the activities of every document it has had, one taken out
 |---|---|---|---|---|
 | `accountId` | path | string | yes | Workspace account ID. |
 | `envelopeId` | path | string | yes | The envelope ID. |
-| `sort` | query | string | no | `-id` (default, newest first) or `id`. |
+| `sort` | query | string | no | `-id` (default, newest first) or `id`; `event` or `-event` orders by event name. |
 | `page` | query | integer | no | Page number. |
 | `per-page` | query | integer | no | Records per page: 20 by default, at most 50; a larger value answers 50 a page. |
 
@@ -9580,7 +11603,7 @@ The envelope's trail: the activities of every document it has had, one taken out
 {
     "data": [
         {
-            "document_id": "example_id_40",
+            "document_id": "example_id_45",
             "document_name": "Contrato.pdf",
             "id": 4,
             "event": "assignment_created",
@@ -9782,7 +11805,7 @@ Cancels every document of the envelope that can still be cancelled, the way dele
 {
     "data": [
         {
-            "id": "example_id_3",
+            "id": "example_id_5",
             "status": "rejected_by_user",
             "cancelled": true
         }
@@ -9888,8 +11911,8 @@ Reminds a signer of the whole envelope at once: one message, the envelope's invi
 {
     "data": {
         "is_sent": true,
-        "envelope_id": "example_id_5",
-        "signer_id": "example_id_5"
+        "envelope_id": "example_id_7",
+        "signer_id": "example_id_7"
     },
     "status": 200,
     "message": ""
@@ -10120,15 +12143,15 @@ Example:
 ```json
 {
     "max_total_credits": 1.5,
-    "id": "example_id_3",
+    "id": "example_id_5",
     "method": "virtual",
     "entries": [
         {
-            "page_id": "example_id_5",
+            "page_id": "example_id_7",
             "fields": [
                 {
-                    "signer_id": "example_id_5",
-                    "field_id": "example_id_5",
+                    "signer_id": "example_id_7",
+                    "field_id": "example_id_7",
                     "display_settings": {
                         "left": 69,
                         "top": 282,
@@ -10143,11 +12166,11 @@ Example:
         }
     ],
     "signer_ids": [
-        "example_id_12"
+        "example_id_14"
     ],
     "expires_at": "2026-12-31T23:59:59Z",
     "copy_receiver_ids": [
-        "example_id_38"
+        "example_id_43"
     ]
 }
 ```
@@ -10160,24 +12183,25 @@ Example:
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_39",
         "name": "Contrato de prestação de serviços",
+        "team_id": null,
         "message": "Segue o contrato e seus anexos.",
         "documents": [
             {
-                "id": "example_id_3",
+                "id": "example_id_5",
                 "position": 1,
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-15",
-                    "thumbnail": "https://example.com/example-url-16"
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
                 },
                 "signers": [
                     {
-                        "id": "example_id_12",
+                        "id": "example_id_14",
                         "full_name": "Example User",
-                        "email": "user10@example.com",
+                        "email": "user11@example.com",
                         "whatsapp_phone_number": "+5500000000000",
                         "completed": false,
                         "signed_at": "2026-11-06T14:30:00Z"
@@ -10191,7 +12215,7 @@ Example:
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -10335,24 +12359,25 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
 {
     "data": {
         "resource": "envelope",
-        "id": "example_id_37",
+        "id": "example_id_39",
         "name": "Contrato de prestação de serviços",
+        "team_id": null,
         "message": "Segue o contrato e seus anexos.",
         "documents": [
             {
-                "id": "example_id_3",
+                "id": "example_id_5",
                 "position": 1,
                 "name": "contrato.pdf",
                 "status": "pending_signature",
                 "artifacts": {
-                    "original": "https://example.com/example-url-15",
-                    "thumbnail": "https://example.com/example-url-16"
+                    "original": "https://example.com/example-url-12",
+                    "thumbnail": "https://example.com/example-url-13"
                 },
                 "signers": [
                     {
-                        "id": "example_id_12",
+                        "id": "example_id_14",
                         "full_name": "Example User",
-                        "email": "user10@example.com",
+                        "email": "user11@example.com",
                         "whatsapp_phone_number": "+5500000000000",
                         "completed": false,
                         "signed_at": "2026-11-06T14:30:00Z"
@@ -10366,7 +12391,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
         },
         "signing_urls": [
             {
-                "signer_id": "example_id_5",
+                "signer_id": "example_id_7",
                 "url": "https://example.com/example-url-6",
                 "embedded": false
             }
@@ -10472,7 +12497,7 @@ Take an open document out of the envelope: it is cancelled as cancelling the env
 
 `POST /v1/accounts/{accountId}/scheduled-sends`
 
-Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**).
+Keeps a **Create envelope** request and makes it at `send_at`, as the member who scheduled it, through the same checks and charges as **Create envelope** then. Nothing is created, sent or charged now, and nothing changes for its documents: each can still be sent at once, and the scheduled send then fails when it goes. One of several moves to another team only with the others (moving everything its team holds), not alone. A document takes one pending scheduled send at a time, counting one being sent. The request is checked now as **Estimate envelope cost** checks it (`403 PlanRestricted` without the Envelopes feature, `403 FreePlanSignerLimit` above the free workspace’s signer limit, `400` with `errors` on the same fields); the balance is checked when it is sent. A job checks every five minutes and makes the sends that are due; failures go as for **Schedule an assignment**: `failed` with the reason, nothing charged, the member who scheduled it e-mailed, or the workspace's active owners if that member has left. An `Idempotency-Key` is not read here: each call keeps one send. An assignment is scheduled on its document (**Schedule an assignment**). Only an active paid plan or a contract schedules, as for **Schedule an assignment**.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -10505,7 +12530,7 @@ Example:
     "reminder": "weekly",
     "signers": [
         {
-            "id": "example_id_12",
+            "id": "example_id_14",
             "verification_method": "Email",
             "notification_methods": [
                 "Email"
@@ -10515,15 +12540,15 @@ Example:
     ],
     "documents": [
         {
-            "id": "example_id_3",
+            "id": "example_id_5",
             "method": "virtual",
             "entries": [
                 {
-                    "page_id": "example_id_5",
+                    "page_id": "example_id_7",
                     "fields": [
                         {
-                            "signer_id": "example_id_5",
-                            "field_id": "example_id_5",
+                            "signer_id": "example_id_7",
+                            "field_id": "example_id_7",
                             "display_settings": {
                                 "left": 69,
                                 "top": 282,
@@ -10538,11 +12563,11 @@ Example:
                 }
             ],
             "signer_ids": [
-                "example_id_12"
+                "example_id_14"
             ],
             "expires_at": "2026-12-31T23:59:59Z",
             "copy_receiver_ids": [
-                "example_id_38"
+                "example_id_43"
             ]
         }
     ]
@@ -10557,10 +12582,10 @@ Example:
 {
     "data": {
         "resource": "scheduled_send",
-        "id": "example_id_27",
+        "id": "example_id_31",
         "type": "assignment",
         "document_ids": [
-            "example_id_3"
+            "example_id_5"
         ],
         "status": "pending",
         "send_at": "2026-11-20T12:00:00Z",
@@ -10585,13 +12610,13 @@ Example:
 }
 ```
 
-##### 403 — The workspace's plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a workspace scheduled for deletion, or an OAuth token of another workspace.
+##### 403 — The workspace is on no active paid plan or contract, its plan lacks the Envelopes feature, or a signer's method or embedded signing the plan lacks (`PlanRestricted`); a free workspace exceeds its signer limit (`FreePlanSignerLimit`); or an OAuth app's token lacks `documents:write` (`InsufficientScope`). Also a member deactivated in the workspace, a role, a workspace scheduled for deletion, or an OAuth token of another workspace.
 
 ```json
 {
     "status": 403,
-    "code": "PlanRestricted",
     "message": "Bad request.",
+    "code": "PlanRestricted",
     "data": null,
     "errors": [
         {
@@ -10603,21 +12628,12 @@ Example:
 }
 ```
 
-##### 404 — The requested resource does not exist.
+##### 404 — The workspace does not exist, or a document is filed under a team the member does not reach on their own though the app does: scheduling takes its member's own reach, regardless of the app's. Once scheduled, a send goes at its time whatever changes in teams since.
 
 ```json
 {
     "status": 404,
-    "message": "Bad request.",
-    "data": null,
-    "code": "PlanRestricted",
-    "errors": [
-        {
-            "field": "full_name",
-            "code": "Required",
-            "message": "Full Name cannot be blank."
-        }
-    ]
+    "message": "Document not found."
 }
 ```
 
@@ -10688,7 +12704,7 @@ To find the fields a sender can place on a document or template, list with `incl
     "data": [
         {
             "resource": "field",
-            "id": "example_id_20",
+            "id": "example_id_22",
             "name": "Signature",
             "type": "signature",
             "regex": null,
@@ -10783,7 +12799,7 @@ Example:
 {
     "data": {
         "resource": "field",
-        "id": "example_id_20",
+        "id": "example_id_22",
         "name": "Signature",
         "type": "signature",
         "regex": null,
@@ -10876,7 +12892,7 @@ Retrieve a single field definition.
 {
     "data": {
         "resource": "field",
-        "id": "example_id_20",
+        "id": "example_id_22",
         "name": "Signature",
         "type": "signature",
         "regex": null,
@@ -10987,7 +13003,7 @@ Example:
 {
     "data": {
         "resource": "field",
-        "id": "example_id_20",
+        "id": "example_id_22",
         "name": "Signature",
         "type": "signature",
         "regex": null,
@@ -11312,7 +13328,7 @@ Example:
 ```json
 [
     {
-        "field_id": "example_id_41",
+        "field_id": "example_id_46",
         "value": "1111111111111"
     }
 ]
@@ -11326,7 +13342,7 @@ Example:
 {
     "data": [
         {
-            "field_id": "example_id_41",
+            "field_id": "example_id_46",
             "type": "cpf",
             "success": false,
             "error_message": "Invalid CPF."
@@ -11884,7 +13900,7 @@ Example:
 
 `GET /v1/users/self/stats`
 
-The authenticated user's document-funnel KPIs summed across all accounts they currently belong to. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Not available to OAuth access tokens (`403`): a token is bound to one workspace, so an OAuth app reads that workspace's figures from **Account document KPIs** instead.
+The authenticated user's document-funnel KPIs summed across all accounts they currently belong to, but those with teams where they do not see every team. `granularity=monthly` (default) returns the last 12 months, most recent first; `granularity=daily` with `month=YYYY-MM` returns that month's days. Series are zero-filled. Not available to OAuth access tokens (`403`): a token is bound to one workspace, so an OAuth app reads that workspace's figures from **Account document KPIs** instead.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -11991,13 +14007,14 @@ Returns the profile of the user owning the access token. Not available to OAuth 
 ```json
 {
     "data": {
-        "id": "example_id_29",
+        "id": "example_id_33",
         "name": "John Smith",
-        "email": "user9@example.com",
+        "email": "user10@example.com",
         "telephone": "+5500000000000",
         "government_id": "00000000000",
         "is_email_verified": false,
         "has_accepted_terms": true,
+        "language": "en",
         "created_at": "2023-03-03T11:51:34Z",
         "to_be_deleted_at": null
     },
@@ -12091,10 +14108,10 @@ Example:
 {
     "grant_type": "authorization_code",
     "code": "string",
-    "redirect_uri": "https://example.com/example-url-17",
+    "redirect_uri": "https://example.com/example-url-16",
     "code_verifier": "string",
     "refresh_token": "example_secret",
-    "client_id": "example_id_5",
+    "client_id": "example_id_7",
     "client_secret": "example_secret",
     "resource": "string",
     "subject_token": "example_secret",
@@ -12180,7 +14197,7 @@ Example:
 {
     "token": "example_secret",
     "token_type_hint": "access_token",
-    "client_id": "example_id_5",
+    "client_id": "example_id_7",
     "client_secret": "example_secret"
 }
 ```
@@ -12230,7 +14247,7 @@ Claims about the user who authorized this token. Requires the openid scope; name
 
 ```json
 {
-    "sub": "example_id_31",
+    "sub": "example_id_35",
     "name": "Maria Silva",
     "email": null,
     "email_verified": null
@@ -12367,9 +14384,10 @@ Retrieve a publicly shared document by ID. Public endpoint.
 {
     "data": {
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -12383,7 +14401,7 @@ Retrieve a publicly shared document by ID. Public endpoint.
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -12391,7 +14409,7 @@ Retrieve a publicly shared document by ID. Public endpoint.
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -12471,7 +14489,7 @@ Example:
 ```json
 {
     "channel": "email",
-    "recipient": "user2@example.com"
+    "recipient": "user3@example.com"
 }
 ```
 
@@ -12484,13 +14502,13 @@ Example:
     "data": {
         "document": {
             "resource": "document",
-            "id": "example_id_42",
+            "id": "example_id_47",
             "name": "Contract.pdf",
             "page_count": 3,
             "created_by": "Jane Doe"
         },
         "channel": "email",
-        "recipient": "user2@example.com"
+        "recipient": "user3@example.com"
     },
     "status": 200,
     "message": ""
@@ -12607,12 +14625,13 @@ Return the signer identified by the signer access code, including the `has_signa
         "is_signature_reusable": false,
         "verification_method": "Email",
         "resource": "signer",
-        "id": "example_id_10",
+        "id": "example_id_12",
         "full_name": "Example User",
-        "email": "user1@example.com",
+        "email": "user2@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
     },
     "status": 200,
     "message": ""
@@ -12893,7 +14912,7 @@ Current state of the signer's identity document verification. Backfills a pendin
     "data": {
         "can_start": false,
         "status": "Pending",
-        "url": "https://example.com/example-url-18",
+        "url": "https://example.com/example-url-17",
         "expires_at": "2026-10-07T21:18:47Z",
         "completed_at": "2026-08-10T20:32:00Z"
     },
@@ -13005,8 +15024,8 @@ Example:
 ```json
 {
     "data": {
-        "id": "example_id_20",
-        "url": "https://example.com/example-url-18",
+        "id": "example_id_22",
+        "url": "https://example.com/example-url-17",
         "expires_at": "2026-10-07T21:18:47Z"
     },
     "status": 200,
@@ -13097,12 +15116,13 @@ Return the document and the signer's assignment items, scoped to the signer acce
             ],
             "completed": false,
             "resource": "signer",
-            "id": "example_id_10",
+            "id": "example_id_12",
             "full_name": "Example User",
-            "email": "user1@example.com",
+            "email": "user2@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
-            "has_accepted_terms": false
+            "has_accepted_terms": false,
+            "language": null
         },
         "is_signer_access_closed": false,
         "certified_copy": {
@@ -13111,9 +15131,10 @@ Return the document and the signer's assignment items, scoped to the signer acce
             "resends_left": null
         },
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -13127,7 +15148,7 @@ Return the document and the signer's assignment items, scoped to the signer acce
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -13135,7 +15156,7 @@ Return the document and the signer's assignment items, scoped to the signer acce
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -13257,12 +15278,13 @@ Retrieve the document a signer has been invited to sign, using the signer access
             ],
             "completed": false,
             "resource": "signer",
-            "id": "example_id_10",
+            "id": "example_id_12",
             "full_name": "Example User",
-            "email": "user1@example.com",
+            "email": "user2@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
-            "has_accepted_terms": false
+            "has_accepted_terms": false,
+            "language": null
         },
         "is_signer_access_closed": false,
         "certified_copy": {
@@ -13271,9 +15293,10 @@ Retrieve the document a signer has been invited to sign, using the signer access
             "resends_left": null
         },
         "resource": "document",
-        "id": "example_id_3",
-        "account_id": "example_id_4",
+        "id": "example_id_5",
+        "account_id": "example_id_6",
         "template_id": null,
+        "team_id": null,
         "name": "document.pdf",
         "status": "metadata_ready",
         "artifacts": {
@@ -13287,7 +15310,7 @@ Retrieve the document a signer has been invited to sign, using the signer access
         "declined_by": null,
         "tags": [
             {
-                "id": "example_id_5",
+                "id": "example_id_7",
                 "name": "string",
                 "color": "ff8800"
             }
@@ -13295,7 +15318,7 @@ Retrieve the document a signer has been invited to sign, using the signer access
         "assignment": null,
         "pages": [
             {
-                "id": "example_id_6",
+                "id": "example_id_8",
                 "number": 1,
                 "height": 2100,
                 "width": 1275,
@@ -13425,9 +15448,9 @@ Example:
 ```json
 [
     {
-        "itemId": "example_id_25",
-        "fieldId": "example_id_20",
-        "pageId": "example_id_19",
+        "itemId": "example_id_29",
+        "fieldId": "example_id_22",
+        "pageId": "example_id_21",
         "value": "Signed by Sonny Bayer"
     }
 ]
@@ -13703,8 +15726,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_43",
-        "example_id_44"
+        "example_id_48",
+        "example_id_49"
     ]
 }
 ```
@@ -13831,8 +15854,8 @@ Example:
 ```json
 {
     "document_ids": [
-        "example_id_43",
-        "example_id_44"
+        "example_id_48",
+        "example_id_49"
     ],
     "decline_reason": "Unfavorable terms."
 }
@@ -14090,7 +16113,7 @@ Example:
 
 ```json
 {
-    "email": "user11@example.com",
+    "email": "user12@example.com",
     "whatsapp_phone_number": "+5500000000000",
     "has_accepted_terms": true
 }
@@ -14232,7 +16255,7 @@ Record that the signer accepted the terms of use. Uses the signer access code.
 {
     "data": {
         "full_name": "Example User",
-        "email": "user1@example.com",
+        "email": "user2@example.com",
         "has_accepted_terms": true
     },
     "status": 200,
@@ -14248,6 +16271,114 @@ Record that the signer accepted the terms of use. Uses the signer access code.
     "message": "Bad request.",
     "code": "PlanRestricted",
     "data": null,
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+### Choose the signer's language
+
+`PUT /v1/signers/language`
+
+Save the language the signer reads the signing page and their messages in. It stays on the signer, so their later signature requests in the same workspace use it too. Uses the signer access code. Available before verification, so the signer can choose it on the first screen.
+
+**Authentication:** signer access code (`signer-access-code` query or body parameter).
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `language` (string, required) — Regional variants are accepted (`en-US` is saved as `en`).
+
+Example:
+
+```json
+{
+    "language": "en"
+}
+```
+
+#### Responses
+
+##### 410 — With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+```json
+{
+    "status": 410,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
+##### 200 — The saved language
+
+```json
+{
+    "data": {
+        "language": "en"
+    },
+    "status": 200,
+    "message": ""
+}
+```
+
+##### 400 — One or more fields failed validation.
+
+```json
+{
+    "status": 400,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
     "errors": [
         {
             "field": "full_name",
@@ -14645,9 +16776,10 @@ List the documents a signer is party to. Accepts either the signer access code o
     "data": [
         {
             "resource": "document",
-            "id": "example_id_3",
-            "account_id": "example_id_4",
+            "id": "example_id_5",
+            "account_id": "example_id_6",
             "template_id": null,
+            "team_id": null,
             "name": "document.pdf",
             "status": "metadata_ready",
             "artifacts": {
@@ -14661,7 +16793,7 @@ List the documents a signer is party to. Accepts either the signer access code o
             "declined_by": null,
             "tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string",
                     "color": "ff8800"
                 }
@@ -14669,7 +16801,7 @@ List the documents a signer is party to. Accepts either the signer access code o
             "assignment": null,
             "pages": [
                 {
-                    "id": "example_id_6",
+                    "id": "example_id_8",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
@@ -14812,9 +16944,10 @@ Search the documents a signer is party to (compact representation). Accepts eith
     "data": [
         {
             "resource": "document",
-            "id": "example_id_3",
-            "account_id": "example_id_4",
+            "id": "example_id_5",
+            "account_id": "example_id_6",
             "template_id": null,
+            "team_id": null,
             "name": "document.pdf",
             "status": "metadata_ready",
             "artifacts": {
@@ -14828,7 +16961,7 @@ Search the documents a signer is party to (compact representation). Accepts eith
             "declined_by": null,
             "tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string",
                     "color": "ff8800"
                 }
@@ -14836,7 +16969,7 @@ Search the documents a signer is party to (compact representation). Accepts eith
             "assignment": null,
             "pages": [
                 {
-                    "id": "example_id_6",
+                    "id": "example_id_8",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
@@ -15084,7 +17217,7 @@ Example:
 
 ```json
 {
-    "document_id": "example_id_3"
+    "document_id": "example_id_5"
 }
 ```
 
@@ -15352,12 +17485,13 @@ List the signers of a workspace.
     "data": [
         {
             "resource": "signer",
-            "id": "example_id_10",
+            "id": "example_id_12",
             "full_name": "Example User",
-            "email": "user1@example.com",
+            "email": "user2@example.com",
             "whatsapp_phone_number": "+5500000000000",
             "government_id": "00000000000",
-            "has_accepted_terms": false
+            "has_accepted_terms": false,
+            "language": null
         }
     ],
     "status": 200,
@@ -15429,7 +17563,7 @@ Example:
 ```json
 {
     "full_name": "Example User",
-    "email": "user1@example.com",
+    "email": "user2@example.com",
     "whatsapp_phone_number": "+5500000000000",
     "government_id": "00000000000"
 }
@@ -15443,12 +17577,13 @@ Example:
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_10",
+        "id": "example_id_12",
         "full_name": "Example User",
-        "email": "user1@example.com",
+        "email": "user2@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
     },
     "status": 200,
     "message": ""
@@ -15532,12 +17667,13 @@ Retrieve a signer's information.
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_10",
+        "id": "example_id_12",
         "full_name": "Example User",
-        "email": "user1@example.com",
+        "email": "user2@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
     },
     "status": 200,
     "message": ""
@@ -15631,7 +17767,7 @@ Example:
 ```json
 {
     "full_name": "Example User",
-    "email": "user1@example.com",
+    "email": "user2@example.com",
     "whatsapp_phone_number": "+5500000000000",
     "government_id": "00000000000"
 }
@@ -15645,12 +17781,13 @@ Example:
 {
     "data": {
         "resource": "signer",
-        "id": "example_id_10",
+        "id": "example_id_12",
         "full_name": "Example User",
-        "email": "user1@example.com",
+        "email": "user2@example.com",
         "whatsapp_phone_number": "+5500000000000",
         "government_id": "00000000000",
-        "has_accepted_terms": false
+        "has_accepted_terms": false,
+        "language": null
     },
     "status": 200,
     "message": ""
@@ -15854,7 +17991,7 @@ List the tags of a workspace.
     "data": [
         {
             "resource": "tag",
-            "id": "example_id_9",
+            "id": "example_id_11",
             "name": "Contracts",
             "color": "ff8800",
             "created_at": "2026-05-14T12:00:00Z",
@@ -15940,7 +18077,7 @@ Example:
 {
     "data": {
         "resource": "tag",
-        "id": "example_id_9",
+        "id": "example_id_11",
         "name": "Contracts",
         "color": "ff8800",
         "created_at": "2026-05-14T12:00:00Z",
@@ -16062,7 +18199,7 @@ Example:
 {
     "data": {
         "resource": "tag",
-        "id": "example_id_9",
+        "id": "example_id_11",
         "name": "Contracts",
         "color": "ff8800",
         "created_at": "2026-05-14T12:00:00Z",
@@ -16149,7 +18286,7 @@ Example:
 
 `DELETE /v1/accounts/{accountId}/tags/{tagId}`
 
-Delete a tag. Pass `?force=true` to detach it from any documents/templates it is attached to.
+Delete a tag. Pass `?force=true` to detach it from any documents/templates it is attached to. In a workspace with teams, only a member who sees every team deletes a tag (`403` otherwise); a tag's `documents_count` and `in_use` (`expand`) are read the same way on every tag route.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -16172,6 +18309,24 @@ Delete a tag. Pass `?force=true` to detach it from any documents/templates it is
     },
     "status": 200,
     "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -16267,23 +18422,23 @@ The `status` field of a template is one of:
     "data": [
         {
             "resource": "template",
-            "id": "example_id_45",
+            "id": "example_id_50",
             "name": "template.pdf",
             "document_name": null,
             "message": null,
             "status": "ready",
             "pages": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "number": 1,
                     "height": 2100,
                     "width": 1275,
-                    "download_url": "https://example.com/example-url-17",
+                    "download_url": "https://example.com/example-url-16",
                     "fields": [
                         {
-                            "id": "example_id_5",
-                            "field_id": "example_id_5",
-                            "role_id": "example_id_5",
+                            "id": "example_id_7",
+                            "field_id": "example_id_7",
+                            "role_id": "example_id_7",
                             "label": "string",
                             "display_settings": null,
                             "created_at": "2026-01-01T00:00:00Z",
@@ -16294,7 +18449,7 @@ The `status` field of a template is one of:
             ],
             "roles": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "Editor",
                     "assignment_type": "Editor",
                     "created_at": "2026-01-01T00:00:00Z",
@@ -16303,13 +18458,13 @@ The `status` field of a template is one of:
             ],
             "tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string"
                 }
             ],
             "default_document_tags": [
                 {
-                    "id": "example_id_5",
+                    "id": "example_id_7",
                     "name": "string"
                 }
             ],
@@ -16388,8 +18543,8 @@ Retrieve the account's oldest webhook endpoint — which events it is subscribed
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-19",
-        "email": "user12@example.com",
+        "url": "https://example.com/example-url-18",
+        "email": "user13@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
     "status": 200,
@@ -16465,8 +18620,8 @@ Example:
         "document_prepared"
     ],
     "is_active": true,
-    "url": "https://example.com/example-url-19",
-    "email": "user12@example.com"
+    "url": "https://example.com/example-url-18",
+    "email": "user13@example.com"
 }
 ```
 
@@ -16484,8 +18639,8 @@ Example:
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-19",
-        "email": "user12@example.com",
+        "url": "https://example.com/example-url-18",
+        "email": "user13@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
     "status": 200,
@@ -16575,8 +18730,8 @@ Deactivate the account's oldest webhook endpoint. While inactive, no events are 
         "is_active": true,
         "is_held": false,
         "held_since": null,
-        "url": "https://example.com/example-url-19",
-        "email": "user12@example.com",
+        "url": "https://example.com/example-url-18",
+        "email": "user13@example.com",
         "updated_at": "2023-05-10T14:58:24Z"
     },
     "status": 200,
@@ -16711,14 +18866,14 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
     "data": [
         {
             "resource": "activity_dispatching_history",
-            "id": "example_id_46",
+            "id": "example_id_51",
             "event": "document_ready",
             "activity_id": 456,
-            "endpoint_id": "example_id_47",
-            "endpoint": "https://example.com/example-url-20",
+            "endpoint_id": "example_id_52",
+            "endpoint": "https://example.com/example-url-19",
             "payload": null,
             "delivered": true,
-            "webhook_id": "example_id_48",
+            "webhook_id": "example_id_53",
             "attempt": 2,
             "kind": "scheduled",
             "will_retry": true,
@@ -16732,6 +18887,24 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
     ],
     "status": 200,
     "message": ""
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action.
+
+```json
+{
+    "status": 403,
+    "message": "Bad request.",
+    "data": null,
+    "code": "PlanRestricted",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
 }
 ```
 
@@ -16794,14 +18967,14 @@ Sends the entry's event to the entry's endpoint once, now, even while the endpoi
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_46",
+        "id": "example_id_51",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_47",
-        "endpoint": "https://example.com/example-url-20",
+        "endpoint_id": "example_id_52",
+        "endpoint": "https://example.com/example-url-19",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_48",
+        "webhook_id": "example_id_53",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,
@@ -16913,10 +19086,10 @@ List the account's webhook endpoints, oldest first. Requires the `account:read` 
     "data": [
         {
             "resource": "activity_event_subscription",
-            "id": "example_id_47",
+            "id": "example_id_52",
             "name": "ERP",
-            "url": "https://example.com/example-url-21",
-            "email": "user13@example.com",
+            "url": "https://example.com/example-url-20",
+            "email": "user14@example.com",
             "events": [
                 "document_ready",
                 "signer_signed_document"
@@ -16999,8 +19172,8 @@ Example:
 
 ```json
 {
-    "url": "https://example.com/example-url-21",
-    "email": "user13@example.com",
+    "url": "https://example.com/example-url-20",
+    "email": "user14@example.com",
     "events": [
         "document_ready",
         "signer_signed_document"
@@ -17020,10 +19193,10 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_52",
         "name": "ERP",
-        "url": "https://example.com/example-url-21",
-        "email": "user13@example.com",
+        "url": "https://example.com/example-url-20",
+        "email": "user14@example.com",
         "events": [
             "document_ready",
             "signer_signed_document"
@@ -17234,10 +19407,10 @@ Retrieve one webhook endpoint. Requires the `account:read` OAuth scope.
 {
     "data": {
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_52",
         "name": "ERP",
-        "url": "https://example.com/example-url-21",
-        "email": "user13@example.com",
+        "url": "https://example.com/example-url-20",
+        "email": "user14@example.com",
         "events": [
             "document_ready",
             "signer_signed_document"
@@ -17338,8 +19511,8 @@ Example:
 
 ```json
 {
-    "url": "https://example.com/example-url-21",
-    "email": "user13@example.com",
+    "url": "https://example.com/example-url-20",
+    "email": "user14@example.com",
     "events": [
         "document_ready"
     ],
@@ -17358,10 +19531,10 @@ Example:
     "data": {
         "secret": "example_secret",
         "resource": "activity_event_subscription",
-        "id": "example_id_47",
+        "id": "example_id_52",
         "name": "ERP",
-        "url": "https://example.com/example-url-21",
-        "email": "user13@example.com",
+        "url": "https://example.com/example-url-20",
+        "email": "user14@example.com",
         "events": [
             "document_ready",
             "signer_signed_document"
@@ -17771,14 +19944,14 @@ Sends the endpoint one `webhook_test` event now, signed and sent like any delive
 {
     "data": {
         "resource": "activity_dispatching_history",
-        "id": "example_id_46",
+        "id": "example_id_51",
         "event": "document_ready",
         "activity_id": 456,
-        "endpoint_id": "example_id_47",
-        "endpoint": "https://example.com/example-url-20",
+        "endpoint_id": "example_id_52",
+        "endpoint": "https://example.com/example-url-19",
         "payload": null,
         "delivered": true,
-        "webhook_id": "example_id_48",
+        "webhook_id": "example_id_53",
         "attempt": 2,
         "kind": "scheduled",
         "will_retry": true,

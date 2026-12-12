@@ -468,6 +468,16 @@ const resendCopyCommand = new Command('resend-download-link')
 		});
 	});
 
+const languageCommand = new Command('language')
+	.description('Save the signing page and message language for this workspace')
+	.argument('<language>', 'pt-BR, en or regional variant')
+	.addOption(accessCodeOption())
+	.action(async (language, opts, command) => {
+		await runWithPublicClient(command, async ({ client, config }) =>
+			printData(await client.signerDocuments.setLanguage(opts.accessCode, language), config),
+		);
+	});
+
 export const signerCommand = new Command('signer')
 	.addCommand(themeCommand)
 	.addCommand(logoCommand)
@@ -475,6 +485,7 @@ export const signerCommand = new Command('signer')
 	.addCommand(downloadCopyCommand)
 	.addCommand(resendCopyCommand)
 	.description('Signer-side flows and public artifact downloads')
+	.addCommand(languageCommand)
 	.addCommand(documentCommand)
 	.addCommand(documentsCommand)
 	.addCommand(searchCommand)

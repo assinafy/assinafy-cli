@@ -8,20 +8,23 @@ Usage: assinafy workspaces|accounts [options] [command]
 Manage workspaces (accounts)
 
 Options:
-  -h, --help                display help for command
+  -h, --help                      display help for command
 
 Commands:
-  usage <id>                Read plan allowances and balances
-  notification-policy       Workspace-wide notification rules
-  create [options]          Create a workspace (account)
-  list                      List workspaces you can access
-  get [options] <id>        Show a workspace by ID
-  theme <id>                Show public branding for a workspace
-  stats [options] <id>      Show document KPIs for a workspace
-  logo                      Manage a workspace logo
-  update [options] <id>     Update a workspace
-  delete|rm [options] <id>  Delete a workspace
-  help [command]            display help for command
+  usage <id>                      Read plan allowances and balances
+  notification-policy             Workspace-wide notification rules
+  customer <id>                   Read workspace identity (owner only)
+  update-customer [options] <id>  Create or update workspace identity (owner
+                                  only)
+  create [options]                Create a workspace (account)
+  list                            List workspaces you can access
+  get [options] <id>              Show a workspace by ID
+  theme <id>                      Show public branding for a workspace
+  stats [options] <id>            Show document KPIs for a workspace
+  logo                            Manage a workspace logo
+  update [options] <id>           Update a workspace
+  delete|rm [options] <id>        Delete a workspace
+  help [command]                  display help for command
 ```
 
 ### `assinafy workspaces usage`
@@ -80,6 +83,35 @@ Arguments:
 
 Options:
   --data <json>  Partial JSON: events and/or owners_receive_all
+  -h, --help     display help for command
+```
+
+### `assinafy workspaces customer`
+
+```text
+Usage: assinafy workspaces customer [options] <id>
+
+Read workspace identity (owner only)
+
+Arguments:
+  id          Workspace ID
+
+Options:
+  -h, --help  display help for command
+```
+
+### `assinafy workspaces update-customer`
+
+```text
+Usage: assinafy workspaces update-customer [options] <id>
+
+Create or update workspace identity (owner only)
+
+Arguments:
+  id             Workspace ID
+
+Options:
+  --data <json>  Identity fields and optional address object
   -h, --help     display help for command
 ```
 

@@ -16,6 +16,7 @@ Commands:
   certified-copy [options]                               Send a new certified-copy link to the original signing contact
   download-copy [options]                                Download a PDF using a certified-copy link token
   resend-download-link [options]                         Send a new link using an expired download token
+  language [options] <language>                          Save the signing page and message language for this workspace
   document [options] <signerId>                          Fetch the signer's current document
   documents [options] <signerId>                         List the signer's documents
   search [options] <signerId> <query>                    Search the signer's documents
@@ -106,6 +107,21 @@ Options:
   --download-token <token>  Private certified-copy link token (env:
                             ASSINAFY_DOWNLOAD_TOKEN)
   -h, --help                display help for command
+```
+
+### `assinafy signer language`
+
+```text
+Usage: assinafy signer language [options] <language>
+
+Save the signing page and message language for this workspace
+
+Arguments:
+  language              pt-BR, en or regional variant
+
+Options:
+  --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  -h, --help            display help for command
 ```
 
 ### `assinafy signer document`

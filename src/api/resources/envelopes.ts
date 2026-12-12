@@ -33,6 +33,20 @@ import { BaseResource } from './base.js';
 
 /** Workspace envelopes keep separate document assignments and charge one document allowance. */
 export class EnvelopeResource extends BaseResource {
+	/** Move the envelope and all its documents together. */
+	async setTeam(
+		envelopeId: string,
+		teamId: string | null,
+		accountId?: string,
+	): Promise<IDocumentEnvelope> {
+		const id = this.accountId(accountId);
+		const eid = this.requireId(envelopeId, 'Envelope ID');
+		const team_id = teamId === null ? null : this.requireId(teamId, 'Team ID');
+		return this.call('Failed to move envelope', () =>
+			this.http.put(`/accounts/${id}/envelopes/${eid}/team`, { team_id }),
+		);
+	}
+
 	/** Schedule one envelope request; idempotency headers are not supported here. */
 	async schedule(
 		payload: ICreateEnvelopePayload & { send_at: string | number },
@@ -143,7 +157,7 @@ export class EnvelopeResource extends BaseResource {
 	): Promise<PaginatedResult<IEnvelopeActivity>> {
 		const id = this.accountId(accountId);
 		const eid = this.requireId(envelopeId, 'Envelope ID');
-		requireSort(params.sort, ['id', '-id']);
+		requireSort(params.sort, ['id', '-id', 'event', '-event']);
 		return this.callList('Failed to fetch envelope activities', () =>
 			this.http.get(`/accounts/${id}/envelopes/${eid}/activities`, {
 				params: cleanParams({ ...params }),

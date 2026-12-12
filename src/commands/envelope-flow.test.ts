@@ -12,6 +12,7 @@ import { embedCommand } from './embed';
 import { envelopesCommand } from './envelopes';
 import { scheduledSendsCommand } from './scheduled-sends';
 import { signerCommand } from './signer';
+import { teamsCommand } from './teams';
 import { usersCommand } from './users';
 import { webhooksCommand } from './webhooks';
 import { workspacesCommand } from './workspaces';
@@ -102,6 +103,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			.addCommand(embedCommand)
 			.addCommand(signerCommand)
 			.addCommand(workspacesCommand)
+			.addCommand(teamsCommand)
 			.addCommand(usersCommand)
 			.addCommand(webhooksCommand);
 		async function run(args: string[], exchanges: Exchange[], failure = false) {
@@ -115,6 +117,113 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			expect(process.exitCode, stderr).toBe(failure ? 1 : 0);
 			return stdout ? JSON.parse(stdout) : undefined;
 		}
+		const teamPath = '/accounts/account/teams';
+		const team = { id: 'team', name: 'Legal', visibility: 'sender', member_ids: [] };
+		expect(
+			await run(
+				['teams', 'create', '--name', 'Legal', '--visibility', 'sender'],
+				[
+					{
+						method: 'POST',
+						path: teamPath,
+						body: { name: 'Legal', visibility: 'sender' },
+						response: team,
+					},
+				],
+			),
+		).toEqual(team);
+		await run(['teams', 'list'], [{ method: 'GET', path: teamPath, response: [team] }]);
+		await run(
+			['teams', 'update', 'team', '--name', 'Finance'],
+			[{ method: 'PUT', path: `${teamPath}/team`, body: { name: 'Finance' } }],
+		);
+		await run(
+			['teams', 'add-members', 'team', '--user-ids', 'user,second'],
+			[
+				{
+					method: 'POST',
+					path: `${teamPath}/team/members`,
+					body: { user_ids: ['user', 'second'] },
+				},
+			],
+		);
+		const access = '/accounts/account/members/user/credentials';
+		await run(['teams', 'credentials', 'user'], [{ method: 'GET', path: access }]);
+		const reach = { api_key: false, oauth_grants: { grant: true } };
+		await run(
+			['teams', 'set-credentials', 'user', '--data', JSON.stringify(reach), '--yes'],
+			[{ method: 'PUT', path: access, body: reach }],
+		);
+		await run(
+			['teams', 'remove-member', 'team', 'user', '--yes'],
+			[{ method: 'DELETE', path: `${teamPath}/team/members/user` }],
+		);
+		await run(
+			['documents', 'set-team', 'doc', '--team-id', 'team', '--yes'],
+			[{ method: 'PUT', path: '/documents/doc/team', body: { team_id: 'team' } }],
+		);
+		await run(
+			['envelopes', 'set-team', 'env', '--unfile', '--yes'],
+			[{ method: 'PUT', path: '/accounts/account/envelopes/env/team', body: { team_id: null } }],
+		);
+		await run(
+			['teams', 'move', 'team', '--unfile', '--yes'],
+			[{ method: 'PUT', path: `${teamPath}/team/move`, body: { team_id: null } }],
+		);
+		await run(
+			['teams', 'delete', 'team', '--yes'],
+			[{ method: 'DELETE', path: `${teamPath}/team` }],
+		);
+		await run(
+			['workspaces', 'customer', 'account'],
+			[{ method: 'GET', path: '/accounts/account/customer' }],
+		);
+		await run(
+			['workspaces', 'update-customer', 'account', '--data', '{"name":"Example"}'],
+			[{ method: 'PUT', path: '/accounts/account/customer', body: { name: 'Example' } }],
+		);
+		expect(
+			await run(
+				['signer', 'language', 'en-US'],
+				[
+					{
+						method: 'PUT',
+						path: '/signers/language',
+						public: true,
+						code: true,
+						body: { language: 'en-US' },
+						response: { language: 'en' },
+					},
+				],
+			),
+		).toEqual({ language: 'en' });
+		const field = {
+			field_id: 'field',
+			signer_id: 'signer',
+			display_settings: { top: 10, left: 10, width: 200, height: 90, fontSize: 12 },
+		};
+		const entries = [
+			{ page_id: 'page', fields: [field] },
+			{ page_id: 'second', fields: [field] },
+		];
+		await run(
+			[
+				'assignments',
+				'estimate-cost',
+				'doc',
+				'--method',
+				'collect',
+				'--entries',
+				JSON.stringify(entries),
+			],
+			[
+				{
+					method: 'POST',
+					path: '/documents/doc/assignments/estimate-cost',
+					body: { method: 'collect', entries, signers: [{ id: 'signer' }] },
+				},
+			],
+		);
 		const payload = {
 			name: 'Example',
 			max_total_credits: 0,

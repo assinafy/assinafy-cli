@@ -13,11 +13,13 @@ import { printData } from '../lib/output';
 import { listParams } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient } from '../lib/run';
+import { setTeamCommand } from './teams';
 
 export const envelopesCommand = new Command('envelopes').description(
 	'Send and manage groups of documents',
 );
 
+envelopesCommand.addCommand(setTeamCommand('envelopes'));
 envelopesCommand.addCommand(
 	addPaginationOptions(new Command('list').description('List workspace envelopes'))
 		.option('--search <text>', 'Part of the envelope name')
@@ -125,7 +127,7 @@ envelopesCommand.addCommand(
 		new Command('activities')
 			.description('Read a page of document activities')
 			.argument('<envelopeId>', 'Envelope ID'),
-		'id or -id',
+		'Sort by id, -id (default), event or -event',
 	).action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			printData(

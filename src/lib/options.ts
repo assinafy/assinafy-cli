@@ -55,8 +55,7 @@ export function addDownloadOptions<
 
 /**
  * Attach the mutually-exclusive signer reference flags shared by assignment
- * create/estimate commands. Signers are required: the API rejects signer-less
- * assignments and cost estimates.
+ * create/estimate commands. Collect can infer signers from placed fields.
  */
 export function addSignerRefOptions<
 	Args extends unknown[],
@@ -65,14 +64,15 @@ export function addSignerRefOptions<
 >(command: Command<Args, Opts, Globals>) {
 	return command
 		.addOption(
-			new Option('--signer-ids <csv>', 'Comma-separated signer IDs (required)').conflicts(
-				'signers',
-			),
+			new Option(
+				'--signer-ids <csv>',
+				'Comma-separated signer IDs (required for virtual unless using --signers)',
+			).conflicts('signers'),
 		)
 		.addOption(
 			new Option(
 				'--signers <json>',
-				'JSON array of signer refs, with verification_method, step, … (required)',
+				'JSON array of signer refs, with verification_method, step, …',
 			).conflicts('signerIds'),
 		);
 }
