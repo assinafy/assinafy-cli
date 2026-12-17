@@ -6,6 +6,23 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-17
+
+### Added
+
+- Template team assignment, status and tag filters, and sorting by update time.
+- Choice fields with dropdown or radio display and workspace two-factor login requirements.
+- Scroll requirements and explicit signer acknowledgements for signing requests.
+- Signing in two capacities on one assignment and capacity selection for templates and envelopes.
+
+### Changed
+
+- Template creation, high-level sends and expiration updates accept Unix seconds and explicit no-expiration values.
+
+### Fixed
+
+- Signing progress counts completed signers when a document response omits the assignment summary.
+
 ## [2.12.0] - 2026-12-12
 
 ### Added

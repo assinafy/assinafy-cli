@@ -16,8 +16,10 @@ Options:
   --signers <json>              JSON array of signer objects
   --max-total-credits <amount>  Reject the assignment if its credit cost exceeds
                                 this amount
+  --require-scroll-to-end       Require signers to scroll to the end before
+                                signing
   --message <message>           Message shown to signers
-  --expires-at <iso8601>        Expiration timestamp
+  --expires-at <time>           ISO date or timestamp, or Unix seconds
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document
   --reminder <cadence>          Automatic email reminders (choices: "daily",

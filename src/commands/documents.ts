@@ -15,6 +15,7 @@ import { CliError, errorMessage } from '../lib/errors';
 import { defaultArtifactFilename, saveDownload } from '../lib/files';
 import {
 	parseCreditCeiling,
+	parseExpiration,
 	parseInteger,
 	parseJsonArray,
 	parseJsonObject,
@@ -405,7 +406,7 @@ const createFromTemplateCommand = new Command('create-from-template')
 	)
 	.option('--name <name>', 'Document name')
 	.option('--message <message>', 'Message shown to signers')
-	.option('--expires-at <iso8601>', 'Expiration timestamp')
+	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--tags <names>', 'Comma-separated tag names to attach')
 	.option('--editor-fields <json>', 'JSON array of editor field placements')
 	.action(async (templateId, opts, command) => {

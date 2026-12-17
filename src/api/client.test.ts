@@ -128,6 +128,7 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 	it.each([
 		{ signers: [{ name: 'Ana', verification_method: 'SMS' }] },
 		{ signers: [{ name: 'Ana', sign_as: 'witness' as never }] },
+		{ signers: [{ name: 'Ana' }], requireScrollToEnd: 'true' as never },
 		{ signers: [{ name: 'Ana', notification_methods: ['SMS'] }] },
 		{ signers: [{ name: 'Ana', step: 1.5 }] },
 		{ signers: [{ name: 'Ana', step: 2 }] },
@@ -182,6 +183,7 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 					},
 				],
 				copyReceivers: ['copy1'],
+				requireScrollToEnd: true,
 				reminder: 'weekly',
 			});
 			expect(createSigner).toHaveBeenCalledWith(
@@ -201,6 +203,7 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 					},
 				],
 				copy_receiver_ids: ['copy1'],
+				require_scroll_to_end: true,
 				reminder: 'weekly',
 			});
 		},

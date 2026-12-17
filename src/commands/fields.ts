@@ -21,20 +21,47 @@ const signerAccessCodeOption = () =>
 		'ASSINAFY_SIGNER_ACCESS_CODE',
 	);
 
+const choicesOption = () => new Option('--choices <json>', 'JSON array of 2–20 distinct choices');
+function fieldOptions(opts: {
+	choices?: string;
+	display?: 'menu' | 'radio';
+	required?: boolean;
+	optional?: boolean;
+	inactive?: boolean;
+}) {
+	const payload: Pick<ICreateFieldPayload, 'choices' | 'display' | 'is_required' | 'is_active'> =
+		{};
+	if (opts.choices !== undefined)
+		payload.choices = parseJsonArray(opts.choices, '--choices') as string[];
+	if (opts.display) payload.display = opts.display;
+	if (opts.required || opts.optional) payload.is_required = Boolean(opts.required);
+	if (opts.inactive) payload.is_active = false;
+	return payload;
+}
+const displayOption = () =>
+	new Option('--display <style>', 'Choice presentation').choices(['menu', 'radio'] as const);
+const requiredOption = () => new Option('--required', 'Require a value').conflicts('optional');
+const optionalOption = () => new Option('--optional', 'Allow an empty value').conflicts('required');
+
 const createCommand = new Command('create')
 	.description('Create a custom field definition')
 	.requiredOption('--type <type>', 'Field type (see `fields types`)')
 	.requiredOption('--name <name>', 'Field name')
 	.option('--regex <regex>', 'Validation regex')
-	.option('--required', 'Mark the field as required')
-	.option('--inactive', 'Compatibility: create the field inactive')
+	.addOption(requiredOption())
+	.addOption(optionalOption())
+	.addOption(choicesOption())
+	.addOption(displayOption())
+	.option('--inactive', 'Create the field inactive')
 	.action(async (opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
-			const payload: ICreateFieldPayload = { type: opts.type, name: opts.name };
+			const payload: ICreateFieldPayload = {
+				type: opts.type,
+				name: opts.name,
+				...fieldOptions(opts),
+			};
 			if (opts.regex) payload.regex = opts.regex;
-			if (opts.required) payload.is_required = true;
-			if (opts.inactive) payload.is_active = false;
 			const field = await withSpinner('Creating field', config, () =>
 				client.fields.create(payload, accountId),
 			);
@@ -76,26 +103,25 @@ const getCommand = new Command('get')
 const updateCommand = new Command('update')
 	.description('Update a field definition')
 	.argument('<id>', 'Field ID')
-	.option('--type <type>', 'Compatibility: change the field type')
+	.option('--type <type>', 'Change the field type')
 	.option('--name <name>', 'Field name')
 	.addOption(new Option('--regex <regex>', 'Validation regex').conflicts('clearRegex'))
 	.addOption(new Option('--clear-regex', 'Remove the existing validation regex').conflicts('regex'))
-	.addOption(new Option('--required', 'Compatibility: mark as required').conflicts('optional'))
-	.addOption(new Option('--optional', 'Compatibility: mark as not required').conflicts('required'))
+	.addOption(requiredOption())
+	.addOption(optionalOption())
+	.addOption(choicesOption())
+	.addOption(displayOption())
 	.addOption(new Option('--active', 'Activate the field').conflicts('inactive'))
 	.addOption(new Option('--inactive', 'Deactivate the field').conflicts('active'))
 	.action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
-			const payload: IUpdateFieldPayload = {};
+			const payload: IUpdateFieldPayload = fieldOptions(opts);
 			if (opts.type) payload.type = opts.type;
 			if (opts.name) payload.name = opts.name;
 			if (opts.clearRegex) payload.regex = null;
 			else if (opts.regex !== undefined) payload.regex = opts.regex;
-			if (opts.required) payload.is_required = true;
-			if (opts.optional) payload.is_required = false;
 			if (opts.active) payload.is_active = true;
-			if (opts.inactive) payload.is_active = false;
 			const field = await withSpinner('Updating field', config, () =>
 				client.fields.update(id, payload, accountId),
 			);

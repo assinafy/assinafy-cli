@@ -11,26 +11,35 @@ import type {
 import { cleanParams, signerAccessConfig } from '../utils.js';
 import { BaseResource } from './base.js';
 
-/**
- * Custom field definitions used by `collect` assignments.
- *
- * Covers the full Field Definition section of the API docs:
- *  - `POST /accounts/{id}/fields`
- *  - `GET /accounts/{id}/fields`
- *  - `GET /accounts/{id}/fields/{id}`
- *  - `PUT /accounts/{id}/fields/{id}`
- *  - `DELETE /accounts/{id}/fields/{id}`
- *  - `POST /accounts/{id}/fields/{id}/validate?signer-access-code=…`
- *  - `POST /accounts/{id}/fields/validate-multiple?signer-access-code=…`
- *  - `GET /field-types`
- *
- * The `signer-access-code` query param on the two `validate*` endpoints isn't
- * in the published OpenAPI spec but is live-verified against the sandbox: a
- * bogus code returns 401, matching every other signer-access-code endpoint.
- */
+function validateChoices(payload: IUpdateFieldPayload, creating = false) {
+	const { choices, display } = payload;
+	if (payload.type !== undefined && payload.type !== 'choice') return;
+	if (display != null && display !== 'menu' && display !== 'radio')
+		throw new ValidationError('display must be menu, radio or null');
+	if (choices === undefined && !(creating && payload.type === 'choice')) return;
+	if (
+		!Array.isArray(choices) ||
+		choices.length < 2 ||
+		choices.length > 20 ||
+		new Set(choices).size !== choices.length ||
+		choices.some(
+			(value) =>
+				typeof value !== 'string' ||
+				!value ||
+				value.trim() !== value ||
+				[...value].length > 100 ||
+				/[<>\p{Cc}]/u.test(value),
+		)
+	)
+		throw new ValidationError(
+			'choices must contain 2–20 distinct plain text options of 1–100 characters',
+		);
+}
+
 export class FieldsResource extends BaseResource {
 	/** Create a field definition. */
 	async create(payload: ICreateFieldPayload, accountId?: string): Promise<IFieldDefinition> {
+		validateChoices(payload, true);
 		if (!payload.type) throw new ValidationError('field type is required');
 		if (!payload.name) throw new ValidationError('field name is required');
 		const id = this.accountId(accountId);
@@ -74,6 +83,7 @@ export class FieldsResource extends BaseResource {
 	): Promise<IFieldDefinition> {
 		const id = this.accountId(accountId);
 		const fid = this.requireId(fieldId, 'Field ID');
+		validateChoices(payload);
 		return this.call('Failed to update field definition', () =>
 			this.http.put(`/accounts/${id}/fields/${fid}`, payload),
 		);

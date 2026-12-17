@@ -10,9 +10,11 @@ import { assignmentsCommand } from './assignments';
 import { documentsCommand } from './documents';
 import { embedCommand } from './embed';
 import { envelopesCommand } from './envelopes';
+import { fieldsCommand } from './fields';
 import { scheduledSendsCommand } from './scheduled-sends';
 import { signerCommand } from './signer';
 import { teamsCommand } from './teams';
+import { templatesCommand } from './templates';
 import { usersCommand } from './users';
 import { webhooksCommand } from './webhooks';
 import { workspacesCommand } from './workspaces';
@@ -26,6 +28,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 		response?: unknown;
 		public?: boolean;
 		code?: boolean;
+		scrolled?: boolean;
 		idempotencyKey?: string;
 	};
 	const queue: Exchange[] = [];
@@ -41,6 +44,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			expect(request.headers['x-api-key']).toBe(next.public ? undefined : 'example-owner');
 			expect(request.headers.authorization).toBeUndefined();
 			expect(request.headers['idempotency-key']).toBe(next.idempotencyKey);
+			expect(url.searchParams.get('scrolled_to_end')).toBe(next.scrolled ? 'true' : null);
 			if (next.code) expect(url.searchParams.get('signer-access-code')).toBe('example-code');
 			if (next.path === '/sign') expect(url.searchParams.get('document_id')).toBe('document');
 			const chunks: Buffer[] = [];
@@ -96,6 +100,8 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			.exitOverride()
 			.option('--json')
 			.option('-q, --quiet')
+			.addCommand(templatesCommand)
+			.addCommand(fieldsCommand)
 			.addCommand(envelopesCommand)
 			.addCommand(assignmentsCommand)
 			.addCommand(documentsCommand)
@@ -117,6 +123,60 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			expect(process.exitCode, stderr).toBe(failure ? 1 : 0);
 			return stdout ? JSON.parse(stdout) : undefined;
 		}
+		await run(
+			['templates', 'set-team', 'template', '--unfile', '--yes'],
+			[
+				{
+					method: 'PUT',
+					path: '/accounts/account/templates/template/team',
+					body: { team_id: null },
+				},
+			],
+		);
+		await run(
+			['workspaces', 'update', 'account', '--require-mfa', 'false'],
+			[{ method: 'PUT', path: '/accounts/account', body: { require_mfa: false } }],
+		);
+		await run(
+			[
+				'fields',
+				'create',
+				'--name',
+				'Plan',
+				'--type',
+				'choice',
+				'--choices',
+				'["A","B"]',
+				'--display',
+				'radio',
+				'--optional',
+			],
+			[
+				{
+					method: 'POST',
+					path: '/accounts/account/fields',
+					body: {
+						type: 'choice',
+						name: 'Plan',
+						choices: ['A', 'B'],
+						display: 'radio',
+						is_required: false,
+					},
+				},
+			],
+		);
+		await run(['fields', 'update', 'field', '--choices', '{}'], [], true);
+		expect(JSON.parse(stderr).error.message).toMatch(/JSON array/);
+		await run(
+			['fields', 'update', 'field', '--choices', '["A","C"]', '--required'],
+			[
+				{
+					method: 'PUT',
+					path: '/accounts/account/fields/field',
+					body: { choices: ['A', 'C'], is_required: true },
+				},
+			],
+		);
 		const teamPath = '/accounts/account/teams';
 		const team = { id: 'team', name: 'Legal', visibility: 'sender', member_ids: [] };
 		expect(
@@ -428,7 +488,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			],
 		);
 		await run(
-			['signer', 'sign', 'document', 'assignment', '--entries', '[]'],
+			['signer', 'sign', 'document', 'assignment', '--entries', '[]', '--scrolled-to-end'],
 			[
 				{
 					method: 'GET',
@@ -440,6 +500,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 				{
 					method: 'POST',
 					path: '/documents/document/assignments/assignment',
+					scrolled: true,
 					public: true,
 					code: true,
 					body: [],
@@ -469,6 +530,18 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 		await run(
 			['signer', 'download-copy', '--output', output],
 			[{ method: 'GET', path: '/signers/downloads/download-token', public: true, response: pdf }],
+		);
+		expect(readFileSync(output)).toEqual(pdf);
+		await run(
+			['signer', 'download-copy', '--artifact', 'pades', '--output', output, '--force'],
+			[
+				{
+					method: 'GET',
+					path: '/signers/downloads/download-token/pades',
+					public: true,
+					response: pdf,
+				},
+			],
 		);
 		expect(readFileSync(output)).toEqual(pdf);
 		if (process.platform !== 'win32') expect(statSync(output).mode & 0o777).toBe(0o600);

@@ -33,8 +33,10 @@ The resource indicator is an origin, distinct from the SDK `baseUrl`, which incl
 | --- | --- |
 | `documents:read` | Read documents, signing state and contract tracking. |
 | `documents:write` | Upload/manage documents, request signatures and write contract terms. |
+| `teams:read` | List teams. |
+| `teams:write` | Manage teams and team membership as an owner. |
 | `templates:read` | Read templates. |
-| `templates:write` | Permitted template operations. |
+| `templates:write` | Create documents from templates, estimate their cost and move templates between teams. |
 | `account:read` | Read the selected workspace, KPIs, webhook subscription and endpoints. |
 | `webhooks:write` | Manage endpoints, delivery, signing enablement, secret rotation and retries. Requested by `oauth connect` by default. |
 | `openid` | Request OpenID Connect identity and UserInfo. |
@@ -65,7 +67,7 @@ const request = await oauthClient.oauth.authorize({
 {
   "resource": "https://api.assinafy.com.br",
   "authorization_servers": ["https://auth.assinafy.com.br"],
-  "scopes_supported": ["documents:read", "documents:write", "templates:read", "templates:write", "account:read", "webhooks:write", "openid", "profile", "email"],
+  "scopes_supported": ["documents:read", "documents:write", "templates:read", "templates:write", "account:read", "webhooks:write", "teams:read", "teams:write", "openid", "profile", "email"],
   "bearer_methods_supported": ["header"]
 }
 ```
@@ -79,16 +81,20 @@ const request = await oauthClient.oauth.authorize({
   "token_endpoint": "https://api.assinafy.com.br/v1/oauth/token",
   "revocation_endpoint": "https://api.assinafy.com.br/v1/oauth/revoke",
   "userinfo_endpoint": "https://api.assinafy.com.br/v1/oauth/userinfo",
+  "introspection_endpoint": "https://api.assinafy.com.br/v1/oauth/introspect",
+  "introspection_endpoint_auth_methods_supported": ["client_secret_post"],
   "jwks_uri": "https://auth.assinafy.com.br/.well-known/jwks.json",
-  "scopes_supported": ["documents:read", "documents:write", "templates:read", "templates:write", "account:read", "webhooks:write", "openid", "profile", "email", "offline_access"],
+  "scopes_supported": ["documents:read", "documents:write", "templates:read", "templates:write", "account:read", "webhooks:write", "teams:read", "teams:write", "openid", "profile", "email", "offline_access"],
   "response_types_supported": ["code"],
-  "grant_types_supported": ["authorization_code", "refresh_token"],
+  "grant_types_supported": ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:token-exchange"],
   "code_challenge_methods_supported": ["S256"],
   "token_endpoint_auth_methods_supported": ["client_secret_post", "none"],
   "authorization_response_iss_parameter_supported": true,
   "client_id_metadata_document_supported": true
 }
 ```
+
+Token exchange is reserved for internal service clients. Marketplace integrations use the authorization code and refresh token grants.
 
 `authorize(options)` performs both discovery requests and returns this complete `IOAuthAuthorizationRequest` shape. Values below are illustrations; each real invocation generates fresh cryptographic randomness. `nonce` is included only when `openid` is requested.
 

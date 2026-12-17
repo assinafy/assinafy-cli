@@ -15,22 +15,14 @@ export type DocumentStatus =
 
 /** Artifact names available for document download. */
 export type DocumentArtifactName =
-	| 'original'
-	| 'certificated'
-	| 'certificate-page'
-	| 'pades'
-	| 'bundle';
+	'original' | 'certificated' | 'certificate-page' | 'pades' | 'bundle';
 
 /** Assignment methods supported by the API. */
 export type AssignmentMethod = 'virtual' | 'collect';
 
 /** Verification methods accepted by assignment signer entries. */
 export type AssignmentVerificationMethod =
-	| 'Email'
-	| 'Whatsapp'
-	| 'DigitalCertificate'
-	| 'IdDocumentFaceMatchBasic'
-	| (string & {});
+	'Email' | 'Whatsapp' | 'DigitalCertificate' | 'IdDocumentFaceMatchBasic' | (string & {});
 
 /** Notification methods accepted by assignment signer entries. */
 export type AssignmentNotificationMethod = 'Email' | 'Whatsapp' | (string & {});
@@ -142,12 +134,7 @@ export interface ISignerSelf extends ISigner {
 
 /** Identity-document provider session states. */
 export type IdentityVerificationStatus =
-	| 'Pending'
-	| 'InReview'
-	| 'Approved'
-	| 'Declined'
-	| 'Expired'
-	| 'Abandoned';
+	'Pending' | 'InReview' | 'Approved' | 'Declined' | 'Expired' | 'Abandoned';
 
 /** Signer-facing state from `GET /signers/identity-verification`. */
 export interface IIdentityVerificationState {
@@ -174,10 +161,7 @@ export interface IIdentityVerificationSession {
 
 /** Evidence names available only while an identity review is open. */
 export type IdentityVerificationImageName =
-	| 'document_front'
-	| 'document_back'
-	| 'document_pdf'
-	| 'face';
+	'document_front' | 'document_back' | 'document_pdf' | 'face';
 
 /** Account review of an `IdDocumentFaceMatchBasic` verification. */
 export interface ISignerIdentityReview {
@@ -308,6 +292,7 @@ export type SignerReference =
 
 /** Payload for creating an assignment. */
 export interface ICreateAssignmentPayload {
+	require_scroll_to_end?: boolean | null;
 	method?: AssignmentMethod;
 	/** Reject the send if its total credit cost exceeds this ceiling. */
 	max_total_credits?: number | null;
@@ -353,6 +338,7 @@ export interface ICollectAssignmentEntry {
 	page_id: string;
 	fields: Array<{
 		signer_id: string;
+		sign_as?: SignerCapacity;
 		field_id: string;
 		display_settings?: IDisplaySettings;
 	}>;
@@ -716,10 +702,12 @@ export interface IAssignmentListParams extends IPaginationParams {
 	sort?: 'created_at' | '-created_at' | 'expires_at' | '-expires_at' | 'id' | '-id';
 }
 
-/** Published template filters plus a live-verified name sort extension. */
+/** Template filters accept comma-separated statuses and tag IDs. */
 export interface ITemplateListParams extends IPaginationParams {
+	status?: string;
+	tags?: string;
 	search?: string;
-	sort?: 'name' | '-name';
+	sort?: 'name' | '-name' | 'updated_at' | '-updated_at';
 }
 
 /** Published signer filters plus a live-verified full-name sort extension. */
@@ -746,6 +734,7 @@ export interface ICreateWorkspacePayload {
 }
 
 export interface IUpdateWorkspacePayload {
+	require_mfa?: boolean;
 	name?: string;
 	notification_sender_type?: NotificationSenderType;
 	/** Undocumented compatibility field retained until sandbox support is disproved. */
@@ -755,6 +744,7 @@ export interface IUpdateWorkspacePayload {
 }
 
 export interface IWorkspaceResponse {
+	require_mfa?: boolean;
 	resource?: string;
 	id: string;
 	name: string;
@@ -772,6 +762,7 @@ export interface IWorkspaceResponse {
 		/** @deprecated Retained for older responses; current responses omit this feature. */
 		VerificationBypass?: boolean;
 		Embed: boolean;
+		Teams?: boolean;
 	};
 	created_at: string;
 }
@@ -914,6 +905,7 @@ export interface ISignerDocumentDetailsResponse
 
 /** Closed signer codes expose only the document identity and signer/copy state. */
 export interface ISigningDocument extends Partial<ISignerDocumentDetailsResponse> {
+	require_scroll_to_end?: boolean;
 	id: string;
 	name: string;
 	status: DocumentStatus;
@@ -1135,6 +1127,7 @@ export interface ITemplatePage extends IDocumentPage {
 
 /** Template list item (paginated). */
 export interface ITemplateListItem {
+	team_id?: string | null;
 	resource?: string;
 	id: string;
 	name: string;
@@ -1164,6 +1157,7 @@ export interface ITemplateDetailsResponse extends ITemplateListItem {
  * Supply an existing `id` or an `email`; `id` takes precedence when both are set.
  */
 export interface ITemplateSigner {
+	sign_as?: SignerCapacity | null;
 	embedded?: boolean;
 	role_id: string;
 	id?: string;
@@ -1182,6 +1176,7 @@ export interface ITemplateSigner {
 
 /** Signer entry accepted by the template cost-estimation endpoint. */
 export interface ITemplateCostSigner {
+	sign_as?: SignerCapacity | null;
 	role_id: string;
 	verification_method?: AssignmentVerificationMethod;
 	notification_methods?: AssignmentNotificationMethod[];
@@ -1205,7 +1200,7 @@ export interface ICreateDocumentFromTemplateOptions {
 	max_total_credits?: number;
 	name?: string;
 	message?: string;
-	expires_at?: string;
+	expires_at?: string | number | null;
 	editor_fields?: ITemplateEditorField[];
 	/**
 	 * Tag names to attach to the new document. Names that don't exist yet are
@@ -1295,6 +1290,8 @@ export interface ISendTokenResponse {
 
 /** Authentication: login response (also returned by social login). */
 export interface IAuthUser {
+	is_password_set?: boolean;
+	is_mfa_enabled?: boolean;
 	language?: 'pt-BR' | 'en' | null;
 	id: string;
 	name: string;
@@ -1307,9 +1304,7 @@ export interface IAuthUser {
 	to_be_deleted_at?: string | null;
 }
 
-export interface IAuthAccount {
-	id: string;
-	name: string;
+export interface IAuthAccount extends IWorkspaceResponse {
 	roles: string[];
 	is_delete_allowed: boolean;
 	created_at: string;
@@ -1328,6 +1323,7 @@ export interface ILoginResponse {
 
 /** Login requires a second factor instead of returning an authenticated session. */
 export interface IMfaChallengeResponse {
+	mfa_required?: true;
 	mfa_token: string;
 	access_token?: never;
 	user?: never;
@@ -1421,6 +1417,8 @@ export type IMaskedApiKeyResponse = IApiKeyResponse | null;
 
 /** Field definition object. */
 export interface IFieldDefinition {
+	choices?: string[];
+	display?: 'menu' | 'radio';
 	resource?: string;
 	id: string;
 	name: string;
@@ -1436,25 +1434,18 @@ export interface IFieldDefinition {
 
 /** Payload for creating a field definition. */
 export interface ICreateFieldPayload {
+	choices?: string[];
+	display?: 'menu' | 'radio' | null;
 	type: string;
 	name: string;
 	/** Validation regex; `null` or omitted for none. */
 	regex?: string | null;
 	is_required?: boolean;
-	/** Compatibility extension; not present in the published create schema. */
 	is_active?: boolean;
 }
 
 /** Payload for updating a field definition. */
-export interface IUpdateFieldPayload {
-	/** Compatibility extension; not present in the published update schema. */
-	type?: string;
-	name?: string;
-	regex?: string | null;
-	/** Compatibility extension; not present in the published update schema. */
-	is_required?: boolean;
-	is_active?: boolean;
-}
+export type IUpdateFieldPayload = Partial<ICreateFieldPayload>;
 
 /** Field type description returned by `GET /field-types`. */
 export interface IFieldType {
@@ -1500,6 +1491,10 @@ export interface ISignFieldEntry {
  * and `color` is an optional 6-char hex string (without the leading `#`).
  */
 export interface ITag {
+	in_use?: boolean;
+	documents_count?: number;
+	templates_count?: number;
+	default_for_templates_count?: number;
 	resource?: string;
 	id: string;
 	name: string;

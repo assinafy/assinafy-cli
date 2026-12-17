@@ -282,6 +282,8 @@ Usage: assinafy signer certificate-start [options]
 Start an ICP-Brasil A1/A3 signature and return the Web PKI token
 
 Options:
+  --scrolled-to-end     Declare the signer scrolled to the end of every selected
+                        document
   --document-id <id>    Select a document of the same envelope
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
   -h, --help            display help for command
@@ -295,6 +297,8 @@ Usage: assinafy signer certificate-complete [options]
 Complete an ICP-Brasil A1/A3 signature after Web PKI has signed the token
 
 Options:
+  --scrolled-to-end            Declare the signer scrolled to the end of every
+                               selected document
   --document-id <id>           Select a document of the same envelope
   --access-code <code>         Signer access code (env:
                                ASSINAFY_SIGNER_ACCESS_CODE)
@@ -368,7 +372,9 @@ Options:
   --document-id <id>    Select another document of the same envelope
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
   --accept-terms        Pass has_accepted_terms=true
-  --expand <relation>   Include the envelope (choices: "envelope")
+  --expand <relation>   Include envelope and/or require_scroll_to_end (choices:
+                        "envelope", "require_scroll_to_end",
+                        "envelope,require_scroll_to_end")
   -h, --help            display help for command
 ```
 
@@ -384,6 +390,8 @@ Arguments:
   assignmentId          Assignment ID
 
 Options:
+  --scrolled-to-end     Declare the signer scrolled to the end of every selected
+                        document
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
   --entries <json>      JSON array of { itemId, fieldId, pageId, value }
                         entries; use [] for virtual assignments
@@ -415,6 +423,8 @@ Usage: assinafy signer sign-multiple [options]
 Sign multiple documents at once
 
 Options:
+  --scrolled-to-end     Declare the signer scrolled to the end of every selected
+                        document
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
   --document-ids <csv>  Comma-separated document IDs
   -h, --help            display help for command

@@ -11,6 +11,12 @@ import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
 import { renderKeyValue, renderTable } from '../lib/table';
 
+const scrolledOption = () =>
+	new Option(
+		'--scrolled-to-end',
+		'Declare the signer scrolled to the end of every selected document',
+	);
+
 const accessCodeOption = () =>
 	new Option('--access-code <code>', 'Signer access code')
 		.env('ASSINAFY_SIGNER_ACCESS_CODE')
@@ -203,19 +209,23 @@ const verifyCodeCommand = new Command('verify-code')
 	});
 
 const certificateStartCommand = new Command('certificate-start')
+	.addOption(scrolledOption())
 	.option('--document-id <id>', 'Select a document of the same envelope')
 	.description('Start an ICP-Brasil A1/A3 signature and return the Web PKI token')
 	.addOption(accessCodeOption())
 	.action(async (opts, command) => {
 		await runWithPublicClient(command, async ({ client, config }) => {
 			const result = await withSpinner('Starting certificate signature', config, () =>
-				client.signerDocuments.startCertificate(opts.accessCode, opts.documentId),
+				client.signerDocuments.startCertificate(opts.accessCode, opts.documentId, {
+					scrolledToEnd: opts.scrolledToEnd,
+				}),
 			);
 			printData(result, config);
 		});
 	});
 
 const certificateCompleteCommand = new Command('certificate-complete')
+	.addOption(scrolledOption())
 	.option('--document-id <id>', 'Select a document of the same envelope')
 	.description('Complete an ICP-Brasil A1/A3 signature after Web PKI has signed the token')
 	.addOption(accessCodeOption())
@@ -231,6 +241,7 @@ const certificateCompleteCommand = new Command('certificate-complete')
 					opts.accessCode,
 					opts.certificateToken,
 					opts.documentId,
+					{ scrolledToEnd: opts.scrolledToEnd },
 				),
 			);
 			printSuccess('Certificate signature completed', config);
@@ -317,7 +328,11 @@ const assignmentCommand = new Command('assignment')
 	.addOption(accessCodeOption())
 	.option('--accept-terms', 'Pass has_accepted_terms=true')
 	.addOption(
-		new Option('--expand <relation>', 'Include the envelope').choices(['envelope'] as const),
+		new Option('--expand <relation>', 'Include envelope and/or require_scroll_to_end').choices([
+			'envelope',
+			'require_scroll_to_end',
+			'envelope,require_scroll_to_end',
+		] as const),
 	)
 	.action(async (opts, command) => {
 		await runWithPublicClient(command, async ({ client, config }) => {
@@ -332,6 +347,7 @@ const assignmentCommand = new Command('assignment')
 	});
 
 const signCommand = new Command('sign')
+	.addOption(scrolledOption())
 	.description('Sign a document as the signer')
 	.argument('<documentId>', 'Document ID')
 	.argument('<assignmentId>', 'Assignment ID')
@@ -344,7 +360,9 @@ const signCommand = new Command('sign')
 		await runWithPublicClient(command, async ({ client, config }) => {
 			const entries = parseJsonArray(opts.entries, '--entries') as ISignFieldEntry[];
 			const result = await withSpinner('Signing document', config, () =>
-				client.signerDocuments.sign(documentId, assignmentId, opts.accessCode, entries),
+				client.signerDocuments.sign(documentId, assignmentId, opts.accessCode, entries, {
+					scrolledToEnd: opts.scrolledToEnd,
+				}),
 			);
 			printSuccess('Document signed', config);
 			printData(result, config);
@@ -368,6 +386,7 @@ const declineCommand = new Command('decline')
 	});
 
 const signMultipleCommand = new Command('sign-multiple')
+	.addOption(scrolledOption())
 	.description('Sign multiple documents at once')
 	.addOption(accessCodeOption())
 	.requiredOption('--document-ids <csv>', 'Comma-separated document IDs')
@@ -375,7 +394,9 @@ const signMultipleCommand = new Command('sign-multiple')
 		await runWithPublicClient(command, async ({ client, config }) => {
 			const ids = splitList(opts.documentIds) ?? [];
 			const result = await withSpinner('Signing documents', config, () =>
-				client.signerDocuments.signMultiple(ids, opts.accessCode),
+				client.signerDocuments.signMultiple(ids, opts.accessCode, {
+					scrolledToEnd: opts.scrolledToEnd,
+				}),
 			);
 			printSuccess(`Signed ${ids.length} document(s)`, config);
 			printData(result, config);

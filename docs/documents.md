@@ -67,7 +67,7 @@ Move to a team or make visible to the entire workspace
 
 Options:
   --team-id <id>  Destination team
-  --unfile        Make documents visible to the entire workspace
+  --unfile        Make items visible to the entire workspace
   -y, --yes       Skip confirmation
   -h, --help      display help for command
 ```
@@ -330,7 +330,7 @@ Options:
                                 '[{"role_id":"r","id":"s","verification_method":"Email","notification_methods":["Email"]}]'
   --name <name>                 Document name
   --message <message>           Message shown to signers
-  --expires-at <iso8601>        Expiration timestamp
+  --expires-at <time>           ISO date or timestamp, or Unix seconds
   --tags <names>                Comma-separated tag names to attach
   --editor-fields <json>        JSON array of editor field placements
   -h, --help                    display help for command

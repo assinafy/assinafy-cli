@@ -189,6 +189,8 @@ export class WorkspaceResource extends BaseResource {
 	async update(accountId: string, payload: IUpdateWorkspacePayload): Promise<IWorkspaceResponse> {
 		const id = this.requireId(accountId, 'Account ID');
 		validateNotificationSender(payload.notification_sender_type);
+		if (payload.require_mfa !== undefined && typeof payload.require_mfa !== 'boolean')
+			throw new ValidationError('require_mfa must be a boolean');
 		return this.call('Failed to update workspace', () => this.http.put(`/accounts/${id}`, payload));
 	}
 

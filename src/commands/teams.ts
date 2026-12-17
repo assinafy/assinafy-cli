@@ -59,7 +59,7 @@ function destinationOptions(name: string, description: string) {
 		.argument('<id>')
 		.addOption(new Option('--team-id <id>', 'Destination team').conflicts('unfile'))
 		.addOption(
-			new Option('--unfile', 'Make documents visible to the entire workspace').conflicts('teamId'),
+			new Option('--unfile', 'Make items visible to the entire workspace').conflicts('teamId'),
 		)
 		.option('-y, --yes', 'Skip confirmation');
 }
@@ -70,7 +70,7 @@ function destination(opts: { teamId?: string; unfile?: boolean }) {
 	return opts.teamId;
 }
 
-export function setTeamCommand(resource: 'documents' | 'envelopes') {
+export function setTeamCommand(resource: 'documents' | 'envelopes' | 'templates') {
 	return destinationOptions(
 		'set-team',
 		'Move to a team or make visible to the entire workspace',
@@ -90,7 +90,7 @@ export function setTeamCommand(resource: 'documents' | 'envelopes') {
 }
 
 teamsCommand.addCommand(
-	destinationOptions('move', 'Move all documents and envelopes out of a team').action(
+	destinationOptions('move', 'Move all documents, envelopes and templates out of a team').action(
 		async (id, opts, command) => {
 			await runWithClient(command, async ({ client, config }) => {
 				const team = destination(opts);

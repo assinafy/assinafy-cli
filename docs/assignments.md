@@ -62,6 +62,8 @@ Options:
   --message <message>           Message shown to signers
   --max-total-credits <amount>  Reject the send if its credit cost exceeds this
                                 amount
+  --require-scroll-to-end       Require signers to scroll to the end before
+                                signing
   --expires-at <time>           ISO date or timestamp, or Unix seconds
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document
@@ -102,13 +104,13 @@ Usage: assinafy assignments reset-expiration [options] <documentId> <assignmentI
 Update an assignment expiration date
 
 Arguments:
-  documentId              Document ID
-  assignmentId            Assignment ID
+  documentId           Document ID
+  assignmentId         Assignment ID
 
 Options:
-  --expires-at <iso8601>  New expiration timestamp
-  --clear                 Remove the expiration when supported by the deployment
-  -h, --help              display help for command
+  --expires-at <time>  ISO date or timestamp, or Unix seconds
+  --clear              Remove the expiration when supported by the deployment
+  -h, --help           display help for command
 ```
 
 ### `assinafy assignments resend`

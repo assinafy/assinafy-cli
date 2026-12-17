@@ -7,10 +7,12 @@ import type {
 	IDocumentActivity,
 	IPaginationParams,
 	ISigningUrl,
+	SignerCapacity,
 } from './types.js';
 
 /** All envelope signers act in parallel; certificate signers must be alone on each document. */
 export interface IEnvelopeSigner {
+	sign_as?: SignerCapacity | null;
 	id: string;
 	verification_method?: AssignmentVerificationMethod;
 	notification_methods?: AssignmentNotificationMethod[];

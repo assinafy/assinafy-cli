@@ -184,6 +184,18 @@ export function requireExpiration(value: string, name = 'expires_at'): string {
 	return value;
 }
 
+export function validateExpiration(
+	value: string | number | null | undefined,
+	name = 'expires_at',
+): void {
+	if (value != null && value !== '') requireScheduledTime(value, name);
+}
+
+export function validateScrollRequirement(value: boolean | null | undefined): void {
+	if (value != null && typeof value !== 'boolean')
+		throw new ValidationError('require_scroll_to_end must be a boolean or null');
+}
+
 /** Validate absolute scheduled times; the server checks its clock and scheduling window. */
 export function requireScheduledTime(value: string | number, name = 'send_at'): void {
 	if (typeof value === 'number') {

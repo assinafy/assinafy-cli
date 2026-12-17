@@ -2,7 +2,7 @@
 
 _Português · [Read in English](README.en.md)_
 
-CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 162 operações de produção publicadas.
+CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 164 operações de produção publicadas.
 
 ## Instalação
 
@@ -88,6 +88,8 @@ Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créd
 
 Passos explícitos são contíguos a partir de 1. Um signatário com certificado fica sozinho no passo. Assignments `collect` usam as páginas e entradas reais. Sem lista explícita, a CLI identifica os signatários pelos campos de `--entries`. O modo `virtual` assina com `entries: []`. Os formatos completos estão em [assignments](docs/assignments.md).
 
+Para exigir a rolagem até o fim, use `--require-scroll-to-end` em `assignments create` ou `send`. Para uma pessoa assinar em duas qualidades, informe o mesmo ID duas vezes em `--signers` com valores distintos de `sign_as` e os mesmos métodos e passo. Em `collect`, indique também `sign_as` em cada campo dessa pessoa.
+
 O atalho abaixo combina criação/reutilização do signatário, upload, espera e assignment virtual:
 
 ```bash
@@ -109,6 +111,8 @@ assinafy signer upload-signature --file assinatura.png
 ASSIGNMENT_ID=$(assinafy signer assignment --document-id "$DOCUMENT_ID" --json | jq -er '.assignment.id')
 assinafy signer sign "$DOCUMENT_ID" "$ASSIGNMENT_ID" --entries '[]' --json
 ```
+
+Consulte `signer assignment --expand require_scroll_to_end`. Se a solicitação exigir rolagem, use `--scrolled-to-end` ao assinar somente depois que a pessoa percorrer o documento inteiro. Essa declaração fica registrada no certificado.
 
 `signer language en` ou `signer language pt-BR` salva o idioma da página e das mensagens antes da verificação. A escolha vale para futuros pedidos no mesmo workspace.
 
@@ -169,27 +173,29 @@ Respostas envelopadas resolvem para `data`; listas paginadas retornam `{ data, m
 
 ## Equipes e dados do workspace
 
-Use `teams list` e informe `--team-id` em `documents upload`, `documents create-from-template` ou `send` para restringir a visibilidade desde a criação. Sem equipe, todo o workspace vê o documento. Para mudar o acesso, use `documents set-team` ou `envelopes set-team`. A opção `--unfile` torna o conteúdo visível para todo o workspace.
+Use `teams list` e informe `--team-id` em `documents upload`, `documents create-from-template` ou `send` para restringir a visibilidade desde a criação. Documentos gerados de um template com equipe herdam essa equipe. Para mudar o acesso, use `documents set-team`, `envelopes set-team` ou `templates set-team`. Mover um template afeta apenas documentos futuros. A opção `--unfile` torna o conteúdo visível para todo o workspace.
 
 O proprietário gerencia membros e visibilidade em [teams](docs/teams.md). Aplicações OAuth precisam de `teams:read` ou `teams:write` e novo consentimento. Somente o proprietário com chave de API ou token próprio da plataforma pode consultar ou editar o cadastro com `workspaces customer` e `workspaces update-customer`.
 
 ## Envelopes, assinatura incorporada e notificações
 
-`envelopes estimate-cost|create` envia até 20 documentos para até 20 signatários. Faça upload e aguarde cada PDF primeiro; use `max_total_credits`, `reminder` quando quiser lembretes automáticos por email, e uma chave de idempotência na criação. Cada documento mantém sua própria assinatura e certificado. Veja o [fluxo completo de envelopes](docs/sdk-reference.md#envelopes-clientenvelopes).
+`envelopes estimate-cost` calcula o custo sem enviar. `envelopes create` envia até 20 documentos para até 20 signatários. Faça upload e aguarde cada PDF primeiro; use `max_total_credits`, `reminder` quando quiser lembretes automáticos por email, e uma chave de idempotência na criação. Cada documento mantém sua própria assinatura e certificado. Veja o [fluxo completo de envelopes](docs/sdk-reference.md#envelopes-clientenvelopes).
 
 `embed origins` cadastra a origem HTTPS da aplicação; `embed session` gera a URL privada de uso único para um signatário `embedded: true`. Email e WhatsApp continuam exigindo OTP. Integre o iframe no frontend e mantenha a chave de API no backend. Veja [assinatura incorporada](docs/sdk-reference.md#embedded-signing-clientembed).
 
-`workspaces usage` informa saldo e plano; `workspaces notification-policy` controla alertas da conta e `users push-preferences` controla push no celular. `signer certified-copy` reenvia a cópia certificada ao contato original; `download-copy` usa `ASSINAFY_DOWNLOAD_TOKEN`.
+`workspaces usage` informa saldo e plano; `workspaces notification-policy` controla alertas da conta e `users push-preferences` controla push no celular. `signer certified-copy` reenvia a cópia certificada ao contato original; `signer download-copy --artifact pades` baixa a versão PAdES, quando disponível, com `ASSINAFY_DOWNLOAD_TOKEN`.
 
 ## Templates, contratos e webhooks
 
-- Templates: `templates list` e `documents create-from-template`; papéis recebem IDs existentes ou descritores inline.
+- Filtre templates com `templates list --status Ready --sort=-updated_at`. Use `documents create-from-template` com IDs existentes ou descritores por papel.
+- Crie um campo de escolha com `fields create --type choice --name Plano --choices '["Mensal","Anual"]' --display radio`.
+- O proprietário pode exigir dois fatores no acesso ao workspace com `workspaces update <id> --require-mfa true` após ativá-los na própria conta.
 - Contratos: upload primeiro, depois `contracts set|get|list|related|renew|terminate`; envie o `updated_at` mais recente em escritas concorrentes. Veja [CLM](docs/contracts.md).
 - Webhooks: `webhooks endpoints create|list|get|update|delete|rotate-secret`. URLs novas ou alteradas exigem HTTPS; consulta e exclusão exatas preservam URLs HTTP legadas. Valide o corpo bruto com `WebhookVerifier.verifyDelivery` e deduplique por `webhook-id`. Veja [webhooks](docs/webhooks.md).
 
 ## Referências e desenvolvimento
 
-- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 162 operações publicadas.
+- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 164 operações publicadas.
 - [Referência do SDK](docs/sdk-reference.md): métodos, helpers, compatibilidade e fluxos adicionais.
 - [Comandos](docs/README.md): documentos, signatários, assignments, signer, OAuth, auth, workspaces, usuários, templates, contratos, equipes, tags, fields, webhooks e configuração.
 - [Segurança](SECURITY.md), [contribuição](CONTRIBUTING.md) e [releases](docs/releasing.md).

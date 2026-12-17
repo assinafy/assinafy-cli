@@ -140,8 +140,37 @@ describe('published template signer forms', () => {
 	});
 });
 
+describe('signing progress', () => {
+	it.each([
+		[null, 0, 0, false],
+		[{ signers: [{ completed: true }, { completed: false }, {}] }, 1, 3, false],
+		[{ signers: [{ completed: true }] }, 1, 1, true],
+		[{ summary: { signer_count: 2, completed_count: 2 } }, 2, 2, true],
+	] as const)(
+		'uses the available signer counts for %j',
+		async (assignment, signed, total, complete) => {
+			const { client } = clientWithResponse({ status: 'pending_signature', assignment });
+			expect(await client.documents.getSigningProgress('doc')).toEqual({
+				signed,
+				total,
+				pending: total - signed,
+				percentage: total === 3 ? 33.33 : complete ? 100 : 0,
+			});
+			expect(await client.documents.isFullySigned('doc')).toBe(complete);
+		},
+	);
+	it('recognizes certification even when signer details are omitted', async () => {
+		const { client } = clientWithResponse({ status: 'certificated' });
+		expect(await client.documents.isFullySigned('doc')).toBe(true);
+	});
+});
+
 describe('document expiry formats', () => {
 	it.each([
+		0,
+		1893456000,
+		'',
+		null,
 		'2028-02-29',
 		'2028-02-29T23:59:59',
 		'2028-02-29T23:59:59.123',

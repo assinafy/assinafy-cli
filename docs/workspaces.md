@@ -264,6 +264,8 @@ Arguments:
   id                            Account/workspace ID
 
 Options:
+  --require-mfa <boolean>       Require two-factor login for workspace members
+                                (choices: "true", "false")
   --name <name>                 New name
   --notification-sender <type>  Notification sender: User or Account (choices:
                                 "User", "Account")

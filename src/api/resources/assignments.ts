@@ -1,7 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
 import { ValidationError } from '../errors.js';
 import type {
 	IAssignment,
 	IAssignmentListParams,
+	ICollectAssignmentEntry,
 	ICreateAssignmentPayload,
 	ICreateAssignmentResponse,
 	IdentityVerificationImageName,
@@ -19,12 +21,13 @@ import type {
 } from '../types.js';
 import {
 	cleanParams,
-	requireExpiration,
 	requireScheduledTime,
 	requireSort,
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
+	validateExpiration,
+	validateScrollRequirement,
 	validateSignerOptions,
 	validateSigningSteps,
 } from '../utils.js';
@@ -65,16 +68,15 @@ export function buildAssignmentPayload(
 	) {
 		throw new ValidationError('copy_receiver_ids must contain nonblank IDs');
 	}
-	if (payload.expires_at != null && payload.expires_at !== '')
-		requireScheduledTime(payload.expires_at, 'expires_at');
+	validateExpiration(payload.expires_at);
+	validateScrollRequirement(payload.require_scroll_to_end);
 	const method = payload.method ?? 'virtual';
 	const fields =
 		method === 'collect' && Array.isArray(payload.entries)
 			? payload.entries.flatMap((entry) => (Array.isArray(entry?.fields) ? entry.fields : []))
 			: [];
 	// Estimates price each signer once, even when they own multiple fields.
-	const owners = new Set(fields.map((field) => field?.signer_id));
-	if (!signers.length) signers = [...owners];
+	if (!signers.length) signers = [...new Set(fields.map((field) => field?.signer_id))];
 	if (!signers.length) {
 		throw new ValidationError('At least one signer is required', {
 			signers: payload.signers ?? payload.signer_ids ?? payload.signerIds,
@@ -85,15 +87,10 @@ export function buildAssignmentPayload(
 	if (method === 'collect' && !fields.length) {
 		throw new ValidationError('entries are required for collect assignments');
 	}
-	if (method === 'collect' && !options.allowSignersWithoutId) {
-		for (const { id } of normalisedSigners) {
-			if (!id || !owners.delete(id))
-				throw new ValidationError('Each listed signer must appear once and own a field');
-		}
-	}
-	if (!options.skipDigitalCertificateStepValidation) {
-		validateSigningSteps(normalisedSigners);
-	}
+	const contacts = options.allowSignersWithoutId
+		? normalisedSigners
+		: assignmentContacts(normalisedSigners, method === 'collect' ? fields : undefined);
+	if (!options.skipDigitalCertificateStepValidation) validateSigningSteps(contacts);
 
 	return Object.fromEntries(
 		Object.entries({
@@ -103,10 +100,48 @@ export function buildAssignmentPayload(
 			expires_at: payload.expires_at,
 			copy_receiver_ids: copyReceiverIds,
 			reminder: payload.reminder,
+			require_scroll_to_end: payload.require_scroll_to_end,
 			entries: payload.entries,
 			max_total_credits: payload.max_total_credits,
 		}).filter(([, value]) => value !== undefined),
 	);
+}
+
+// One invitation and one signing step per contact, even when two capacities are printed.
+function assignmentContacts(
+	signers: Exclude<SignerReference, string>[],
+	fields?: ICollectAssignmentEntry['fields'],
+) {
+	const contacts = new Map<string, Exclude<SignerReference, string>>();
+	const repeated = new Set<string>();
+	const placements = new Map<string, Set<string | undefined>>();
+	for (const field of fields ?? []) {
+		if (!field?.signer_id) throw new ValidationError('Each field needs a signer_id');
+		const capacities = placements.get(field.signer_id) ?? new Set<string | undefined>();
+		capacities.add(field.sign_as);
+		placements.set(field.signer_id, capacities);
+	}
+	for (const signer of signers) {
+		const id = signer.id!;
+		const capacities = placements.get(id);
+		if (fields && !capacities) throw new ValidationError('Each listed signer must own a field');
+		const key = id.trimEnd().toLowerCase();
+		const first = contacts.get(key);
+		if (!first) {
+			contacts.set(key, signer);
+			continue;
+		}
+		const { sign_as: a, ...original } = first;
+		const { sign_as: b, ...current } = signer;
+		if (repeated.has(key) || !a || !b || a === b || !isDeepStrictEqual(original, current))
+			throw new ValidationError(
+				'A repeated contact requires two distinct capacities and matching signing options',
+			);
+		repeated.add(key);
+		if (capacities && (capacities.size !== 2 || !capacities.has(a) || !capacities.has(b)))
+			throw new ValidationError('Assign each field to one of the two capacities and use both');
+	}
+	return [...contacts.values()];
 }
 
 function extractSignerRefs(payload: ICreateAssignmentPayload): SignerReference[] {
@@ -309,11 +344,12 @@ export class AssignmentResource extends BaseResource {
 	async resetExpiration(
 		documentId: string,
 		assignmentId: string,
-		expiresAt: string | null,
+		expiresAt: string | number | null,
 	): Promise<IAssignment> {
 		const docId = this.requireId(documentId, 'Document ID');
 		const asgId = this.requireId(assignmentId, 'Assignment ID');
-		if (expiresAt !== null) requireExpiration(expiresAt, 'expiresAt');
+		if (expiresAt === undefined) throw new ValidationError('expiresAt is required');
+		if (expiresAt !== '0') validateExpiration(expiresAt, 'expiresAt');
 		// `null` is meaningful here ("no expiration"), so don't strip it.
 		return this.call('Failed to update assignment expiration', () =>
 			this.http.put(`/documents/${docId}/assignments/${asgId}/reset-expiration`, {

@@ -35,9 +35,10 @@ import type {
 import {
 	createNoopLogger,
 	normalizeBaseUrl,
-	requireExpiration,
 	validateAutomaticReminder,
 	validateCreditCeiling,
+	validateExpiration,
+	validateScrollRequirement,
 	validateSignerOptions,
 	validateSigningSteps,
 } from './utils.js';
@@ -254,7 +255,8 @@ export class AssinafyClient {
 		message?: string;
 		metadata?: Record<string, unknown>;
 		waitForReady?: boolean;
-		expiresAt?: string;
+		expiresAt?: string | number | null;
+		requireScrollToEnd?: boolean | null;
 		maxTotalCredits?: number;
 		copyReceivers?: string[];
 		reminder?: AutomaticReminder | null;
@@ -263,7 +265,8 @@ export class AssinafyClient {
 		if (!Array.isArray(options.signers) || options.signers.length === 0) {
 			throw new ValidationError('At least one signer is required');
 		}
-		if (options.expiresAt !== undefined) requireExpiration(options.expiresAt, 'expiresAt');
+		validateExpiration(options.expiresAt, 'expiresAt');
+		validateScrollRequirement(options.requireScrollToEnd);
 		validateCreditCeiling(options.maxTotalCredits);
 		validateAutomaticReminder(options.reminder);
 		if (
@@ -333,6 +336,7 @@ export class AssinafyClient {
 				method: 'virtual',
 				signers: assignmentSigners,
 				max_total_credits: options.maxTotalCredits,
+				require_scroll_to_end: options.requireScrollToEnd,
 			};
 			if (options.message !== undefined) assignmentPayload.message = options.message;
 			if (options.expiresAt !== undefined) assignmentPayload.expires_at = options.expiresAt;

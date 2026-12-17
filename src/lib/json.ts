@@ -1,6 +1,10 @@
 import { validateCreditCeiling } from '../api/utils';
 import { CliError } from './errors';
 
+export function parseExpiration(raw: string): string | number {
+	return /^\d+$/.test(raw) ? Number(raw) : raw;
+}
+
 /** Parse the optional spend ceiling before any upload or assignment is created. */
 export function parseCreditCeiling(raw: string | undefined): number | undefined {
 	if (raw === undefined) return undefined;

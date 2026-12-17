@@ -38,7 +38,7 @@ Move to a team or make visible to the entire workspace
 
 Options:
   --team-id <id>  Destination team
-  --unfile        Make documents visible to the entire workspace
+  --unfile        Make items visible to the entire workspace
   -y, --yes       Skip confirmation
   -h, --help      display help for command
 ```

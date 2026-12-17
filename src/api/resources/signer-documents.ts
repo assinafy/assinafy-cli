@@ -30,6 +30,16 @@ import {
 } from '../utils.js';
 import { BaseResource } from './base.js';
 
+interface SigningOptions {
+	scrolledToEnd?: boolean;
+}
+
+function signingConfig(code: string, options: SigningOptions) {
+	if (options.scrolledToEnd !== undefined && typeof options.scrolledToEnd !== 'boolean')
+		throw new ValidationError('scrolledToEnd must be a boolean');
+	return signerAccessConfig(code, { scrolled_to_end: options.scrolledToEnd });
+}
+
 /**
  * Signer-side endpoints use `signer-access-code` from the private signing link.
  * Explicit `listAsOwner`/`searchAsOwner` use workspace credentials, and artifact
@@ -141,7 +151,11 @@ export class SignerDocumentsResource extends BaseResource {
 	}
 
 	/** `PUT /signers/documents/sign-multiple?signer-access-code=…` */
-	async signMultiple(documentIds: string[], signerAccessCode: string): Promise<unknown[]> {
+	async signMultiple(
+		documentIds: string[],
+		signerAccessCode: string,
+		options: SigningOptions = {},
+	): Promise<unknown[]> {
 		if (!Array.isArray(documentIds) || documentIds.length === 0) {
 			throw new ValidationError('documentIds must be a non-empty array');
 		}
@@ -150,7 +164,7 @@ export class SignerDocumentsResource extends BaseResource {
 			this.http.put(
 				'/signers/documents/sign-multiple',
 				{ document_ids: documentIds },
-				signerAccessConfig(code),
+				signingConfig(code, options),
 			),
 		);
 	}
@@ -263,6 +277,7 @@ export class SignerDocumentsResource extends BaseResource {
 	async startCertificate(
 		signerAccessCode: string,
 		documentId?: string,
+		options: SigningOptions = {},
 	): Promise<ICertificateStartResponse> {
 		const code = this.requireId(signerAccessCode, 'signer-access-code');
 		return this.call('Failed to start certificate signature', () =>
@@ -274,7 +289,7 @@ export class SignerDocumentsResource extends BaseResource {
 						? {}
 						: { document_id: this.requireId(documentId, 'Document ID') }),
 				},
-				signerAccessConfig(code),
+				signingConfig(code, options),
 			),
 		);
 	}
@@ -289,6 +304,7 @@ export class SignerDocumentsResource extends BaseResource {
 		signerAccessCode: string,
 		token: string,
 		documentId?: string,
+		options: SigningOptions = {},
 	): Promise<ICertificateCompleteResponse> {
 		const code = this.requireId(signerAccessCode, 'signer-access-code');
 		if (typeof token !== 'string' || !token.trim()) {
@@ -304,7 +320,7 @@ export class SignerDocumentsResource extends BaseResource {
 						? {}
 						: { document_id: this.requireId(documentId, 'Document ID') }),
 				},
-				signerAccessConfig(code),
+				signingConfig(code, options),
 			),
 		);
 	}
@@ -392,7 +408,10 @@ export class SignerDocumentsResource extends BaseResource {
 	async getAssignment(
 		signerAccessCode: string,
 		hasAcceptedTerms?: boolean,
-		params: { expand?: 'envelope'; document_id?: string } = {},
+		params: {
+			expand?: 'envelope' | 'require_scroll_to_end' | 'envelope,require_scroll_to_end';
+			document_id?: string;
+		} = {},
 	): Promise<ISigningDocument> {
 		const code = this.requireId(signerAccessCode, 'signer-access-code');
 		if (params.document_id !== undefined) this.requireId(params.document_id, 'Document ID');
@@ -413,6 +432,7 @@ export class SignerDocumentsResource extends BaseResource {
 		assignmentId: string,
 		signerAccessCode: string,
 		entries: ISignFieldEntry[],
+		options: SigningOptions = {},
 	): Promise<Record<string, unknown>> {
 		const did = this.requireId(documentId, 'Document ID');
 		const aid = this.requireId(assignmentId, 'Assignment ID');
@@ -425,7 +445,7 @@ export class SignerDocumentsResource extends BaseResource {
 			throw new ValidationError('entries must be non-empty for collect assignments');
 		}
 		return this.call('Failed to sign document', () =>
-			this.http.post(`/documents/${did}/assignments/${aid}`, entries, signerAccessConfig(code)),
+			this.http.post(`/documents/${did}/assignments/${aid}`, entries, signingConfig(code, options)),
 		);
 	}
 

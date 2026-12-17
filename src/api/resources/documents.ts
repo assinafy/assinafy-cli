@@ -36,11 +36,11 @@ import {
 	publicRequestConfig,
 	requireDocumentArtifactName,
 	requireEmail,
-	requireExpiration,
 	requireSort,
 	signerAccessConfig,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
+	validateExpiration,
 } from '../utils.js';
 import { BaseResource } from './base.js';
 
@@ -64,8 +64,7 @@ const FAILED_STATUSES: ReadonlySet<DocumentStatus | string> = new Set([
 
 /** Input for uploading a document: either an on-disk file or an in-memory buffer. */
 export type DocumentUploadSource =
-	| { filePath: string; fileName?: string }
-	| { buffer: Buffer; fileName: string };
+	{ filePath: string; fileName?: string } | { buffer: Buffer; fileName: string };
 
 export interface IDocumentUploadOptions {
 	teamId?: string | null;
@@ -451,7 +450,7 @@ export class DocumentResource extends BaseResource {
 		if (options.team_id != null) this.requireId(options.team_id, 'Team ID');
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
-		if (options.expires_at !== undefined) requireExpiration(options.expires_at);
+		validateExpiration(options.expires_at);
 		if (
 			options.editor_fields !== undefined &&
 			(!Array.isArray(options.editor_fields) ||
@@ -549,19 +548,13 @@ export class DocumentResource extends BaseResource {
 	async isFullySigned(documentId: string): Promise<boolean> {
 		const details = await this.details(documentId);
 		if (details.status === 'certificated') return true;
-		const summary = details.assignment?.summary;
-		if (summary && typeof summary.signer_count === 'number') {
-			return summary.signer_count > 0 && summary.signer_count === summary.completed_count;
-		}
-		return false;
+		const { signed, total } = signingCounts(details);
+		return total > 0 && signed === total;
 	}
 
 	/** Summarise signing progress for UI display. */
 	async getSigningProgress(documentId: string): Promise<ISigningProgress> {
-		const details = await this.details(documentId);
-		const summary = details.assignment?.summary;
-		const total = summary?.signer_count ?? details.assignment?.signers?.length ?? 0;
-		const signed = summary?.completed_count ?? 0;
+		const { signed, total } = signingCounts(await this.details(documentId));
 		const pending = Math.max(total - signed, 0);
 		const percentage = total > 0 ? Math.round((signed / total) * 10_000) / 100 : 0;
 		return { signed, total, pending, percentage };
@@ -593,6 +586,17 @@ export class DocumentResource extends BaseResource {
 			signers.filter((signer) => !nonSignerRoles.has(signer.role_id)),
 		);
 	}
+}
+
+function signingCounts({ assignment }: IDocumentDetailsResponse) {
+	const { summary, signers } = assignment ?? {};
+	return {
+		total: summary?.signer_count ?? signers?.length ?? 0,
+		signed:
+			summary?.completed_count ??
+			signers?.filter((signer) => signer.completed === true).length ??
+			0,
+	};
 }
 
 function validateTemplateSigners(signers: unknown, options: { requireIdentity: boolean }): void {

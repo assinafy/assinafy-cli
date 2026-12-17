@@ -11,21 +11,28 @@ export class TemplateResource extends BaseResource {
 	/** List templates for the workspace. */
 	async list(params: ITemplateListParams = {}, accountId?: string): Promise<ITemplateListResponse> {
 		const id = this.accountId(accountId);
-		requireSort(params.sort, ['name', '-name']);
+		requireSort(params.sort, ['name', '-name', 'updated_at', '-updated_at']);
 		return this.callList<ITemplateListItem>('Failed to list templates', () =>
 			this.http.get(`/accounts/${id}/templates`, {
-				params: cleanParams(params as unknown as Record<string, unknown>),
+				params: cleanParams({ ...params }),
 			}),
 		);
 	}
 
-	/**
-	 * Get a template by ID.
-	 *
-	 * Note: the swagger only documents the list endpoint; this single-resource
-	 * `GET /accounts/{id}/templates/{id}` is exposed by the platform and used
-	 * by the official PHP SDK.
-	 */
+	async setTeam(
+		templateId: string,
+		teamId: string | null,
+		accountId?: string,
+	): Promise<ITemplateListItem> {
+		const id = this.accountId(accountId);
+		const tid = this.requireId(templateId, 'Template ID');
+		const team_id = teamId === null ? null : this.requireId(teamId, 'Team ID');
+		return this.call('Failed to move template', () =>
+			this.http.put(`/accounts/${id}/templates/${tid}/team`, { team_id }),
+		);
+	}
+
+	/** Get a template by ID. */
 	async get(templateId: string, accountId?: string): Promise<ITemplateDetailsResponse> {
 		const id = this.accountId(accountId);
 		const tmplId = this.requireId(templateId, 'Template ID');

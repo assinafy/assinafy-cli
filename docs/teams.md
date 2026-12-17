@@ -14,7 +14,7 @@ Commands:
   list                                       List workspace teams by name
   create [options]                           Create a team
   update [options] <teamId>                  Rename a team or change its visibility
-  move [options] <id>                        Move all documents and envelopes out of a team
+  move [options] <id>                        Move all documents, envelopes and templates out of a team
   delete [options] <id>                      Delete an empty team or explicitly move its contents first
   add-members [options] <teamId>             Add workspace members to a team
   remove-member [options] <teamId> <userId>  Remove a team member
@@ -67,11 +67,11 @@ Options:
 ```text
 Usage: assinafy teams move [options] <id>
 
-Move all documents and envelopes out of a team
+Move all documents, envelopes and templates out of a team
 
 Options:
   --team-id <id>  Destination team
-  --unfile        Make documents visible to the entire workspace
+  --unfile        Make items visible to the entire workspace
   -y, --yes       Skip confirmation
   -h, --help      display help for command
 ```
@@ -85,7 +85,7 @@ Delete an empty team or explicitly move its contents first
 
 Options:
   --team-id <id>  Destination team
-  --unfile        Make documents visible to the entire workspace
+  --unfile        Make items visible to the entire workspace
   -y, --yes       Skip confirmation
   -h, --help      display help for command
 ```

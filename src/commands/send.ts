@@ -5,6 +5,7 @@ import { CliError } from '../lib/errors';
 import {
 	collect,
 	parseCreditCeiling,
+	parseExpiration,
 	parseJsonArray,
 	parseJsonObject,
 	splitList,
@@ -72,8 +73,9 @@ export const sendCommand = new Command('send')
 		'--max-total-credits <amount>',
 		'Reject the assignment if its credit cost exceeds this amount',
 	)
+	.option('--require-scroll-to-end', 'Require signers to scroll to the end before signing')
 	.option('--message <message>', 'Message shown to signers')
-	.option('--expires-at <iso8601>', 'Expiration timestamp')
+	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
 	.addOption(
 		new Option('--reminder <cadence>', 'Automatic email reminders').choices([
@@ -98,7 +100,8 @@ export const sendCommand = new Command('send')
 			};
 			if (opts.message) params.message = opts.message;
 			params.maxTotalCredits = parseCreditCeiling(opts.maxTotalCredits);
-			if (opts.expiresAt) params.expiresAt = opts.expiresAt;
+			if (opts.requireScrollToEnd) params.requireScrollToEnd = true;
+			if (opts.expiresAt !== undefined) params.expiresAt = opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
 			if (cc) params.copyReceivers = cc;
 			if (opts.reminder) params.reminder = opts.reminder;

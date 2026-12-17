@@ -85,7 +85,8 @@ const publicClient = new AssinafyClient({ allowUnauthenticated: true });
   message?: string;
   metadata?: Record<string, unknown>;
   waitForReady?: boolean;
-  expiresAt?: string;
+  expiresAt?: string | number | null;
+  requireScrollToEnd?: boolean | null;
   copyReceivers?: string[];
   reminder?: 'daily' | 'weekly' | null;
   maxTotalCredits?: number;
@@ -163,11 +164,13 @@ interface IDocumentUploadOptions {
 }
 ```
 
-Use `teamId` for uploads and `uploadAndRequestSignatures`, or `team_id` for template creation. The CLI accepts `--team-id` on `documents upload`, `documents create-from-template` and `send`. Without a team, everyone in the workspace can see the document. To change visibility, use `documents set-team <id> --team-id <team>` or explicitly choose `--unfile` (SDK `null`, owners only). An envelope's documents move together.
+`getSigningProgress` and `isFullySigned` prefer the assignment summary. When it is absent they count signer records with `completed: true`. No signers gives zero progress. A document with status `certificated` is fully signed even if signer details are absent.
+
+Use `teamId` for uploads and `uploadAndRequestSignatures`, or `team_id` for template creation. The CLI accepts `--team-id` on `documents upload`, `documents create-from-template` and `send`. A filed template determines the new document’s team. Omit `team_id` or supply that same team. Otherwise an unfiled document is visible workspace-wide. To change visibility, use `documents set-team <id> --team-id <team>` or explicitly choose `--unfile` (SDK `null`, owners only). An envelope's documents move together.
 
 Uploads must be non-empty PDFs up to 25 MiB. `DocumentArtifactName` is `original | certificated | certificate-page | pades | bundle`; `bundle` is ZIP and the other document artifacts are PDF. `sendToken(documentId, 'signer@example.com')` emails a one-time access token to a signer who has not signed a pending document yet and sends `{ "channel": "email", "recipient": "signer@example.com" }`. Only the `email` channel is accepted; any other channel is rejected locally. The `{ email }` overload sends the same body.
 
-Template document creation sends `{ signers, name?, message?, expires_at?, editor_fields?, tags?, team_id?, max_total_credits? }`. Options also accept `idempotencyKey`, sent only in the `Idempotency-Key` header. Each signer is `{ role_id, id?, email?, name?, whatsapp_phone_number?, verification_method?, notification_methods?, step?, embedded? }`; supply an existing ID or an email for creation/reuse (an ID takes precedence); each editor field is `{ field_id, value: string }`. Template cost estimation publishes `{ signers: Array<{ role_id, verification_method?, notification_methods? }> }`. The optional cost-signer `id` and `step` properties remain compatibility extensions for existing integrations. A template with placed signer fields creates a `collect` assignment, so it cannot use a `DigitalCertificate` signer. For certificate-bearing template create and estimate calls, the SDK reads the template details first and rejects placed Signer-role fields with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`.
+Template document creation sends `{ signers, name?, message?, expires_at?, editor_fields?, tags?, team_id?, max_total_credits? }`. Options also accept `idempotencyKey`, sent only in the `Idempotency-Key` header. Each signer is `{ role_id, id?, email?, name?, whatsapp_phone_number?, verification_method?, notification_methods?, step?, embedded?, sign_as? }`; supply an existing ID or an email for creation/reuse (an ID takes precedence); each editor field is `{ field_id, value: string }`. Template cost estimation publishes `{ signers: Array<{ role_id, verification_method?, notification_methods?, sign_as? }> }`. The optional cost-signer `id` and `step` properties remain compatibility extensions for existing integrations. A template with placed signer fields creates a `collect` assignment, so it cannot use a `DigitalCertificate` signer. For certificate-bearing template create and estimate calls, the SDK reads the template details first and rejects placed Signer-role fields with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`.
 
 Document list params are `{ page?, per_page?, status?, method?, tags?, search?, sort?, envelope_id? }`; search params omit `method`/`tags`. Supported sort values are `name`, `-name`, `updated_at`, and `-updated_at`.
 
@@ -211,6 +214,7 @@ interface ICreateEnvelopePayload {
   reminder?: 'daily' | 'weekly' | null;
   signers: Array<{
     id: string;
+    sign_as?: SignerCapacity | null;
     verification_method?: 'Email' | 'Whatsapp' | 'DigitalCertificate' | 'IdDocumentFaceMatchBasic';
     notification_methods?: Array<'Email' | 'Whatsapp'>;
     embedded?: boolean;
@@ -511,11 +515,12 @@ Assignment payload:
   copy_receivers?: string[]; // deprecated input alias; sent as copy_receiver_ids
   reminder?: 'daily' | 'weekly' | null;
   max_total_credits?: number | null;
+  require_scroll_to_end?: boolean | null;
   entries?: ICollectAssignmentEntry[];
 }
 ```
 
-For creation, `expires_at` accepts an ISO date, timestamp or Unix seconds. Omission, null, zero and an empty string mean no deadline. The deadline must be at least one hour ahead and no later than `2106-02-07T06:28:15Z`. A null assignment credit ceiling removes the cap. A zero ceiling allows only free operations.
+For assignments, template sends and expiration updates, `expires_at` accepts an ISO date, timestamp or Unix seconds. Omission, null, zero and an empty string mean no deadline. The deadline must be at least one hour ahead and no later than `2106-02-07T06:28:15Z`. A null assignment credit ceiling removes the cap. A zero ceiling allows only free operations.
 
 `copy_receiver_ids` is the current request field. The deprecated `copy_receivers` SDK alias remains accepted and is normalized to that wire key; supplying both is rejected locally. `reminder` accepts `daily`, `weekly`, or null and is set only when creating or scheduling the request. Automatic reminders go only by email, can cost credits, and stop after signing, closure, deadline, delivery failure, the server limit, or the signer's `stopReminders` call. `max_total_credits` is a finite non-negative ceiling; `0` allows only a free request. A higher live price returns `409`/`CreditCeilingExceeded` before creation or charging. The high-level helper calls these options `copyReceivers`, `reminder`, and `maxTotalCredits`; CLI `send` and `assignments create` expose `--copy-receivers`, `--reminder`, and `--max-total-credits`. A null balance means unlimited, not zero. `embedded: true` requires Email or Whatsapp verification and the workspace Embed feature; signing links return `url: null`.
 
@@ -537,6 +542,8 @@ Production defaults `notification_methods: []` to `['Email']` and sends an invit
 `credit_balance` can be null for unlimited plans. `IResendCostEstimate` also accepts the published `IEstimateCostResponse` shape. Check `'total' in estimate` to select the production shape; use its `has_sufficient_credits` before resending. The published shape uses `total_credits` and `has_sufficient_resources`.
 
 `sign_as` records the capacity the sender assigns, printed on the certificate page. Omission or null means `Sign`. Values are exported as `SIGNER_CAPACITIES` and `SignerCapacity`: `Sign`, `Approve`, `Acknowledge`, `Party`, `Witness`, `Intervening`, `Receipt`, `IssuerEndorserGuarantor`, `IssuerEndorserGuarantorSurety`, `Surety`, `PartySurety`, `JointDebtor`, `PartyJointDebtor`, `ContractingParty`, `ContractedParty`, `Landlord`, `Tenant`, `Buyer`, `Seller`, `AttorneyInFact`, `LegalRepresentative`, `Employer`, `Employee`. The SDK preserves it through creation, estimates, scheduling and `uploadAndRequestSignatures`; CLI `assignments create --signers` and `send --signers` accept it in signer JSON. It is fixed on creation and read through `signerCapacities`; invitations, the signing page and webhooks do not carry it. An unsent document returns `[]`.
+
+For two capacities on the same assignment, use the same exact ID twice with distinct `sign_as` codes and identical verification, delivery, step and embedding settings. The contact receives one invitation and signs once. Both capacities appear on the certificate. With `collect`, every field for that contact needs its own `sign_as` and each capacity needs a field. See both [request examples and the assignment response](./api-reference.md#create-assignment-request-signatures). Template Signer roles accept `sign_as` and CopyReceiver roles ignore it. Envelope signers remain unique and keep their capacity across all documents.
 
 `notificationHistory(documentId)` returns an array of `{ signer_id, notification_history }`, in assignment signer order. Each history entry extends `IAssignmentSignerNotification` with required nullable `delivered_at` and `opened_at`. It retains `event` and `status`, plus optional `error_code`, `error_message`, `sent_at` and `failed_at`. Status is `sent | delivered | opened | failed`; timestamps and error fields are nullable. `error_code` is `MailboxFull | AddressNotFound | AddressSuppressed | ContentRejected | MarkedAsSpam | NotOnWhatsapp | RecipientRestricted | NotSent | Unknown | null`. Delivery and open times are hints: scanners may open email, and blocked images or disabled read receipts may hide opens. An unsent document returns `[]`. Both history and capacities accept OAuth `documents:read`. CLI: `assignments signer-capacities` and `assignments notification-history`.
 
@@ -612,7 +619,7 @@ These methods use the private `signer-access-code` and strip the workspace API k
 | `search(signerId, search, accessCode, params?)` | [`GET /signers/{signerId}/documents/search`](./api-reference.md#search-signers-documents) | `IDocumentListResponse` |
 | `searchAsOwner(signerId, search, params?)` | [`GET /signers/{signerId}/documents/search`](./api-reference.md#search-signers-documents) with owner credentials | `IDocumentListResponse` |
 | `download(signerId, documentId, artifact, accessCode?)` | [`GET /signers/{signerId}/documents/{documentId}/download/{artifact}`](./api-reference.md#download-the-document-to-sign) | `Buffer` |
-| `signMultiple(documentIds, accessCode)` | [`PUT /signers/documents/sign-multiple`](./api-reference.md#sign-multiple-documents) | `unknown[]` |
+| `signMultiple(documentIds, accessCode, options?)` | [`PUT /signers/documents/sign-multiple`](./api-reference.md#sign-multiple-documents) | `unknown[]` |
 | `declineMultiple(documentIds, reason, accessCode)` | [`PUT /signers/documents/decline-multiple`](./api-reference.md#decline-multiple-documents) | `unknown[]` |
 | `self(accessCode)` | [`GET /signers/self`](./api-reference.md#get-current-signer) | `ISignerSelf` |
 | `acceptTerms(accessCode)` | [`PUT /signers/accept-terms`](./api-reference.md#accept-terms-signer) | `ISignerTermsAcceptance \| IStatusResponse` |
@@ -622,13 +629,13 @@ These methods use the private `signer-access-code` and strip the workspace API k
 | `verifyEmail(payload: IVerifySignerCodePayload)` | Compatibility alias for `verifyCode` | `IEmptyResult \| IStatusResponse` |
 | `getIdentityVerification(accessCode)` | [`GET /signers/identity-verification`](./api-reference.md#identity-document-verification-status) | `IIdentityVerificationState` |
 | `startIdentityVerification(accessCode, payload)` | [`POST /signers/identity-verification`](./api-reference.md#start-identity-document-verification) | `IIdentityVerificationSession`; payload is `{ consent: true }` |
-| `startCertificate(accessCode, documentId?)` | [`POST /signers/certificate/start`](#icp-brasil-a1a3-certificates) | `ICertificateStartResponse` (`{ token: string }`) |
-| `completeCertificate(accessCode, token, documentId?)` | [`POST /signers/certificate/complete`](#icp-brasil-a1a3-certificates) | `ICertificateCompleteResponse` (`{ signerName: string }`) |
+| `startCertificate(accessCode, documentId?, options?)` | [`POST /signers/certificate/start`](#icp-brasil-a1a3-certificates) | `ICertificateStartResponse` (`{ token: string }`) |
+| `completeCertificate(accessCode, token, documentId?, options?)` | [`POST /signers/certificate/complete`](#icp-brasil-a1a3-certificates) | `ICertificateCompleteResponse` (`{ signerName: string }`) |
 | `confirmData(documentId, accessCode, payload)` | [`PUT /documents/{documentId}/signers/confirm-data`](./api-reference.md#confirm-signer-data) | `ISigner \| IEmptyResult` |
 | `uploadSignature(accessCode, image, options?)` | [`POST /signature`](./api-reference.md#upload-signature-image) | `IEmptyResult \| IStatusResponse` |
 | `downloadSignature(accessCode, imageType?)` | [`GET /signature/{type}`](./api-reference.md#download-signature-image) | `Buffer` |
 | `getAssignment(accessCode, hasAcceptedTerms?, params?)` | [`GET /sign`](./api-reference.md#view-document-to-sign) | `ISigningDocument` |
-| `sign(documentId, assignmentId, accessCode, entries)` | [`POST /documents/{documentId}/assignments/{assignmentId}`](./api-reference.md#sign-assignment-items) | `Record<string, unknown>` |
+| `sign(documentId, assignmentId, accessCode, entries, options?)` | [`POST /documents/{documentId}/assignments/{assignmentId}`](./api-reference.md#sign-assignment-items) | `Record<string, unknown>` |
 | `decline(documentId, assignmentId, accessCode, reason)` | [`PUT …/reject`](./api-reference.md#reject-decline-assignment) | `unknown[]` |
 
 `confirmData` accepts `{ full_name?, email?, government_id?, whatsapp_phone_number?, has_accepted_terms? }`. `uploadSignature` accepts a non-empty image `Buffer` plus `{ imageType?: 'signature' | 'initial'; contentType?: string; reuse?: boolean }`. A completed signature keeps the signature/initial images stored when it was completed; replacing an image affects later signatures, not already completed ones. Each signing entry is `{ itemId, fieldId, pageId, value }`.
@@ -646,6 +653,10 @@ Each request below includes `?signer-access-code=<private-access-code>`. These a
 
 An empty result is successful acknowledgement, not a signer profile. Use `self(accessCode)` afterward when you need the updated profile, terms acceptance, or signature flags. The response types retain the published status/profile alternatives without converting or fabricating response fields.
 
+To require scrolling, set `require_scroll_to_end: true` at assignment creation or scheduling, `requireScrollToEnd: true` on `uploadAndRequestSignatures`, or `--require-scroll-to-end` on `send` or `assignments create`. False, null and omission leave signing unchanged. Read the requirement on an open code with `getAssignment(code, undefined, { expand: 'require_scroll_to_end' })` or `signer assignment --expand require_scroll_to_end`. Use `envelope,require_scroll_to_end` for both expansions.
+
+After the signer has scrolled through every selected document, pass `{ scrolledToEnd: true }` as the final options argument to `sign`, `signMultiple` or the two certificate operations. Pass `undefined` for an omitted certificate document ID. The CLI flag is `--scrolled-to-end`. This sends `scrolled_to_end=true` in the query. The certificate records the declaration. Without it, a required document returns HTTP 400 `ScrollToEndRequired` before any selected document is signed.
+
 `getCurrent` accepts `{ expand: "envelope" }`; `getAssignment` additionally accepts `document_id` for another document of the same envelope. List/search params accept `envelope_id` and pagination. The API carries email/WhatsApp verification across documents of that envelope. `ISigningDocument` exposes `current_signer`, `is_signer_access_closed`, and `certified_copy`; closed links return only identity and copy state, and other signer operations return 410. Code closure occurs 30 minutes after this signer's work is done across the envelope. Assignment details contain only this signer's items, without other signers or their private links.
 
 The legacy `download` signature is retained, but the current API permits only `original` with an access code; without one it redirects to an expired-link page, which the SDK rejects rather than following. Supplied codes get a `/signers/self` identity preflight. Use `downloadCertifiedCopy` for completed PDFs.
@@ -658,7 +669,7 @@ The legacy `download` signature is retained, but the current API permits only `o
 | `downloadCertifiedCopy(token, artifact?)` | `GET /signers/downloads/{token}`; `artifact: "pades"` selects `/pades`; default `"certificated"` | PDF `Buffer` |
 | `resendDownloadLink(token)` | `POST /signers/downloads/{token}/resend`, no body | `ICertifiedCopyResponse` |
 
-Certified-copy requests deliver to the original signing contact, never an arbitrary recipient. The result is `{ available: boolean, notification_method: "Email" | "Whatsapp", sent_to: string, resends_left: number | null }`. Links last 30 minutes. Email allows one resend every two minutes and ten per 24 hours; WhatsApp allows one resend per signature request. `sent_to` is masked. See the [HTTP reference](./api-reference.md) for refusal payloads. Expired download URLs return 302, surfaced as `ApiError`; the SDK never follows the redirect. CLI `signer certified-copy`, `download-copy`, and `resend-download-link` use `ASSINAFY_SIGNER_ACCESS_CODE` or `ASSINAFY_DOWNLOAD_TOKEN`. Theme and logo need no owner credential. Protect download URLs and the resulting files as private documents.
+Certified-copy requests deliver to the original signing contact, never an arbitrary recipient. The result is `{ available: boolean, notification_method: "Email" | "Whatsapp", sent_to: string, resends_left: number | null }`. Completion links last seven days and re-sent links last 30 minutes. Use `signer download-copy --artifact pades` for the [PAdES PDF](./api-reference.md#download-the-pades-version-from-a-sent-link) when available. A missing PAdES version returns 404. Email allows one resend every two minutes and ten per 24 hours; WhatsApp allows one resend per signature request. `sent_to` is masked. See the [HTTP reference](./api-reference.md) for refusal payloads. Expired download URLs return 302, surfaced as `ApiError`; the SDK never follows the redirect. CLI `signer certified-copy`, `download-copy`, and `resend-download-link` use `ASSINAFY_SIGNER_ACCESS_CODE` or `ASSINAFY_DOWNLOAD_TOKEN`. Theme and logo need no owner credential. Protect download URLs and the resulting files as private documents.
 
 Before verification, `signer language en-US` saves `en` for the signing page and subsequent messages in this workspace. The signer can also select `pt-BR`. A signer with no saved choice has `language: null` and receives Brazilian Portuguese emails.
 
@@ -758,9 +769,9 @@ Both A1 and A3 use `verification_method: "DigitalCertificate"`; they are not sep
 
 1. Create or select the signer and set their CPF/CNPJ with `signers.update(signerId, { government_id })`. An existing signer returned by `create` is reused without updating their data. Configure an eligible workspace, estimate cost, then create a `virtual` assignment with `DigitalCertificate` and one delivery channel. Use contiguous steps beginning at `1`, with each certificate signer alone in their step. The same descriptor works for template roles only when the template has no placed signer fields.
 2. Obtain the private signer access code through the delivered link. Load `self` and `getAssignment` to confirm the identity and document. Present the document and terms; call `acceptTerms` only after the signer agrees.
-3. Call `startCertificate(accessCode, documentId?)` and retain its operation token with that signer session.
+3. Call `startCertificate(accessCode, documentId?, options?)` and retain its operation token with that signer session.
 4. On the signer's device, use an initialized Web PKI browser client to select their A1 certificate or A3 device and execute `pki.signWithRestPki({ thumbprint, token })`. Wait for its success callback. The private key, PFX password, and device PIN stay with the local certificate provider.
-5. Call `completeCertificate(accessCode, token, documentId?)` with the **same operation token**, only after Web PKI succeeds. This returns the certificate signer's name. The API validates the certificate against the required CPF/CNPJ; normal `sign` and `signMultiple` do not perform certificate signing.
+5. Call `completeCertificate(accessCode, token, documentId?, options?)` with the **same operation token**, only after Web PKI succeeds. This returns the certificate signer's name. The API validates the certificate against the required CPF/CNPJ; normal `sign` and `signMultiple` do not perform certificate signing.
 6. Track document status until `certificated`, then download `pades` or `bundle`. The PAdES artifact exists only for documents with certificate signatures.
 
 The SDK exposes the server handshake. Browser certificate selection, the Web PKI extension/native component, and signer approval belong to the signing application. For the hosted experience, use the Assinafy signing page reached through the invitation; no separate CLI certificate driver is required.
@@ -828,9 +839,11 @@ assinafy documents download example_document --artifact pades -o signed-pades.pd
 | `update(accountId, payload)` | [`PUT /accounts/{accountId}`](./api-reference.md#update-account) | `IWorkspaceResponse` |
 | `delete(accountId, { force? }?)` | [`DELETE /accounts/{accountId}`](./api-reference.md#delete-account) | `IEmptyResult` (`unknown[]`) |
 
+Owners can send `{ require_mfa: true }` to `update` or run `workspaces update <id> --require-mfa true`. Turning it on requires the owner to have two-factor authentication enabled (409 `OwnerMfaRequired` otherwise). Set it to `false` to disable the policy. Workspace responses include `require_mfa`. It affects member login in Assinafy apps and leaves API keys and third-party OAuth tokens unaffected.
+
 Create/update payloads use `name` and `notification_sender_type?: 'User' | 'Account'`; legacy color fields remain accepted for compatibility. List/detail responses include `resource`, `id`, `name`, nullable colors, `notification_sender_type`, roles, delete permission, and `created_at`. `IAccountTheme` is `{ account_name; primary_color; secondary_color: string | null; logo: string | null }`. Logo options are `{ fileName?, contentType? }`. Statistics params are `{ granularity?: 'monthly' | 'daily'; month?: 'YYYY-MM' }`; `month` is required for daily data.
 
-`get(accountId, { expand: "signing_features" })` adds the available verification, notification and Embed features. `usage` returns `{ type: "plan" | "custom_contract", features: Array<{ id, code, name }>, plan: string | null, documents_renewal_date: string | null, balances: { documents: { balance: number | null, limit: number | null, spent: number }, credits: { balance: number | null, limit: number | null, spent: number } } }`. Treat null balances as unlimited. These reads are also CLI `workspaces get <id> --expand signing_features` and `workspaces usage <id>`. Usage is unavailable to third-party OAuth application tokens.
+`get(accountId, { expand: "signing_features" })` adds the available verification, notification, Embed and Teams features. `usage` returns `{ type: "plan" | "custom_contract", features: Array<{ id, code, name }>, plan: string | null, documents_renewal_date: string | null, balances: { documents: { balance: number | null, limit: number | null, spent: number }, credits: { balance: number | null, limit: number | null, spent: number } } }`. Treat null balances as unlimited. These reads are also CLI `workspaces get <id> --expand signing_features` and `workspaces usage <id>`. Usage is unavailable to third-party OAuth application tokens.
 
 Only an owner using an API key or first-party token can read or update workspace identity. Before the first save, all values including each address field are null. The first write requires `name`, `taxpayer_id` (CPF or CNPJ), `phone_number`, `email` and an `address` with `line1`, `house_number`, `neighborhood` and `postal_code`. Later writes may be partial. Optional fields include `company`, `municipal_inscription`, `state_inscription` and address fields `line2`, `city`, `state`. The response also includes `id`, `created_at` and `updated_at`. See [complete examples](./api-reference.md#update-account-identity).
 
@@ -897,7 +910,7 @@ Push reads/writes return all eight booleans. Update accepts a non-empty partial 
 
 ### Two-factor authentication
 
-When the user has a confirmed authenticator, `login` returns `IMfaChallengeResponse` (`{ mfa_token: string }`) instead of `ILoginResponse` (`{ access_token, user, accounts }`). The challenge has no session fields; narrow the result before reading them. Exchange it within 5 minutes, once, with a 6-digit authenticator code or a recovery code:
+When the user has a confirmed authenticator, `login` returns `IMfaChallengeResponse` (`{ mfa_required: true, mfa_token: string }`) instead of `ILoginResponse` (`{ access_token, user, accounts }`). The challenge has no session fields; narrow the result before reading them. Exchange it within 5 minutes, once, with a 6-digit authenticator code or a recovery code:
 
 ```ts
 let session = await client.auth.login('user@example.com', password);
@@ -939,7 +952,11 @@ Metadata, discovery, token, and revoke calls remove owner headers. UserInfo uses
 | `validateMultiple(entries, options?)` | [`POST …/fields/validate-multiple`](./api-reference.md#validate-multiple-field-values) | `IFieldValidationResult[]` |
 | `listTypes()` | [`GET /field-types`](./api-reference.md#list-field-types) | `IFieldType[]` |
 
-Published create payload: `{ type: string; name: string; regex?; is_required? }`. Published update payload: `{ name?; regex?: string | null; is_active? }`. The SDK retains create-time `is_active` and update-time `type`/`is_required` as compatibility extensions. List params are `{ include_inactive?, include_standard? }`. Validation options are `{ signerAccessCode?, accountId? }`; multiple entries are `{ field_id, value }[]`. When a signer code is supplied, the SDK removes any configured owner API-key/bearer headers from that request. An explicitly empty or blank code raises `ValidationError` before any request; omit the option for owner-authenticated validation.
+Create accepts `{ type, name, choices?, display?, regex?, is_required?, is_active? }`. Updates accept a subset. For `choice`, supply 2–20 distinct Windows-1252 labels of 1–100 characters without surrounding spaces, control characters, angle brackets or HTML entities. Use `display: "radio"` for buttons or `"menu"` for a dropdown (default, also selected by null). Both `is_required` and `is_active` default to true. A required checkbox must be checked. Editing choices affects future assignments. Existing assignments keep their original choices and use the current display style.
+
+`fields create --type choice --name Plan --choices '["Monthly","Annual"]' --display radio --optional` sends `{"type":"choice","name":"Plan","choices":["Monthly","Annual"],"display":"radio","is_required":false}`. The returned `IFieldDefinition` includes the ID, choices, display and flags.
+
+List params are `{ include_inactive?, include_standard? }`. Validation options are `{ signerAccessCode?, accountId? }`; multiple entries are `{ field_id, value }[]`. When a signer code is supplied, the SDK removes any configured owner API-key/bearer headers from that request. An explicitly empty or blank code raises `ValidationError` before any request; omit the option for owner-authenticated validation.
 
 ## Teams (`client.teams`)
 
@@ -951,7 +968,7 @@ All paths below start with `/accounts/{accountId}`. Use the default workspace or
 | `create(payload, accountId?)` | `POST /teams` with `{ name, visibility? }` | `ITeam` |
 | `update(teamId, payload, accountId?)` | `PUT /teams/{teamId}` with `{ name?, visibility? }` | `ITeam` |
 | `delete(teamId, options?)` | `DELETE /teams/{teamId}`, options `{ accountId?, teamId? }` | `{ deleted: boolean }` |
-| `move(teamId, destination, accountId?)` | `PUT /teams/{teamId}/move` with `{ team_id: destination }` | `{ documents: number, envelopes: number }` |
+| `move(teamId, destination, accountId?)` | `PUT /teams/{teamId}/move` with `{ team_id: destination }` | `{ documents: number, envelopes: number, templates: number }` |
 | `addMembers(teamId, userIds, accountId?)` | `POST /teams/{teamId}/members` with `{ user_ids: string[] }` | `{ team: ITeam, credentials: ITeamCredentialReach[] }` |
 | `removeMember(teamId, userId, accountId?)` | `DELETE /teams/{teamId}/members/{userId}` | `ITeam` |
 | `getMemberCredentials(userId, accountId?)` | `GET /members/{userId}/credentials` | `ITeamCredentialReach` |
@@ -961,7 +978,7 @@ All paths below start with `/accounts/{accountId}`. Use the default workspace or
 
 `ITeamCredentialReach` contains `api_key: boolean`, `oauth_grants: Array<{ id, client: string | null, workspace_wide: boolean }>` and `user_id` when adding members. True grants access to every team, false follows the member's visibility. The owner-only credentials endpoints exclude OAuth applications. Adding members with OAuth returns an empty credentials array.
 
-Deleting a nonempty team without a destination returns 409. Pass `{ teamId: 'example_team' }` to transfer its contents or `{ teamId: null }` to make them workspace-wide (`?team_id=`). The separate move operation sends JSON null for workspace-wide visibility and leaves the team intact. CLI `teams move`, `teams delete`, `documents set-team` and `envelopes set-team` accept `--team-id` or `--unfile`. Scheduled sends retain their time. Creating or changing teams, adding members, filing into a team and widening access require the Teams feature.
+Deleting a nonempty team without a destination returns 409. Pass `{ teamId: 'example_team' }` to transfer its contents or `{ teamId: null }` to make them workspace-wide (`?team_id=`). The separate move operation sends JSON null for workspace-wide visibility and leaves the team intact. CLI `teams move`, `teams delete`, `documents set-team`, `templates set-team` and `envelopes set-team` accept `--team-id` or `--unfile`. Scheduled sends retain their time. Creating or changing teams, adding members, filing into a team and widening access require the Teams feature.
 
 ## Tags (`client.tags`)
 
@@ -977,6 +994,7 @@ Deleting a nonempty team without a destination returns 409. Pass `{ teamId: 'exa
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
 | `list(params?, accountId?)` | [`GET /accounts/{accountId}/templates`](./api-reference.md#list-templates) | `ITemplateListResponse` |
+| `setTeam(templateId, teamId, accountId?)` | [`PUT /accounts/{accountId}/templates/{templateId}/team`](./api-reference.md#move-a-template-to-a-team) with `{ team_id: teamId }` | `ITemplateListItem` |
 | `get(templateId, accountId?)` | `GET /accounts/{accountId}/templates/{templateId}` | `ITemplateDetailsResponse` |
 | `downloadPage(templateId, pageId, accountId?)` | `GET /accounts/{accountId}/templates/{templateId}/pages/{pageId}/download` | JPEG `Buffer` |
 
@@ -984,6 +1002,7 @@ The last two routes are retained for platform compatibility although they are no
 
 ```ts
 interface ITemplateDetailsResponse {
+  team_id?: string | null;
   resource?: string;
   id: string;
   name: string;
@@ -1017,7 +1036,11 @@ interface ITemplateDetailsResponse {
 
 `downloadPage` returns the raw JPEG response as a Node.js `Buffer`; it does not unwrap JSON.
 
-Template list params support pagination, published `search`, and compatible `sort?: 'name' | '-name'`; ignored sort fields are rejected locally. `ITemplatePage` contains document page dimensions/URL plus typed `ITemplateField[]` entries (`id`, `field_id`, `role_id`, `label`, `display_settings`, and timestamps). Template document creation accepts `editor_fields?: Array<{ field_id: string; value: string }>`.
+`templates.list` accepts pagination, `search`, comma-separated `status` values, `tags` (all listed tag IDs) and `sort` by `name` or `updated_at`, optionally prefixed with `-`. The default is `-updated_at`. Use `templates list --status Ready --sort=-updated_at`.
+
+`templates set-team <id> --team-id <team>` moves a template. The creator can file it in a team they belong to. Owners can move any template or use `--unfile` (SDK `null`). OAuth requires `templates:write`. All team members can see the template even under sender visibility. Future documents inherit its team. Previously sent documents keep their visibility.
+
+`ITemplatePage` contains document page dimensions/URL plus typed `ITemplateField[]` entries (`id`, `field_id`, `role_id`, `label`, `display_settings`, and timestamps). Template document creation accepts `editor_fields?: Array<{ field_id: string; value: string }>`.
 
 ## Webhooks (`client.webhooks`)
 
@@ -1116,7 +1139,7 @@ Verify the raw bytes before parsing; re-serialized JSON does not match. The enve
 
 ## Contract boundaries
 
-- Production OpenAPI publishes 162 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
-- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 162 OpenAPI operations; the API manifest contains only published paths.
+- Production OpenAPI publishes 164 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
+- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 164 OpenAPI operations; the API manifest contains only published paths.
 - The SDK retains the two template compatibility routes above. Both `sendToken` call forms send the email-only production body.
 - Original signer artifacts require a signer code. Completed copies use private expiring download tokens. Older download call forms remain callable for compatibility; server authorization and lifecycle rules apply.

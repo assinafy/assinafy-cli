@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "3fa2ee508a6119556860b31ec5330de343c0691f5ea13b82f8fe084cafbf9274",
+  "hash": "090656035b3bbd508662c6a69355a0e84a3dc48ce7fac185bba2a8a8972638e5",
   "operations": [
     {
       "method": "GET",
@@ -1003,6 +1003,14 @@
       "hasRequestBody": false
     },
     {
+      "method": "GET",
+      "path": "/v1/signers/downloads/{token}/pades",
+      "tag": "Signing",
+      "summary": "Download the PAdES version from a sent link",
+      "operationId": "38cd9c6ea441567ddef7ee44bb338aac",
+      "hasRequestBody": false
+    },
+    {
       "method": "POST",
       "path": "/v1/signers/downloads/{token}/resend",
       "tag": "Signing",
@@ -1137,6 +1145,14 @@
       "summary": "List templates",
       "operationId": "2047ea16e15daf13b32fb3dbe7d16962",
       "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/templates/{templateId}/team",
+      "tag": "Teams",
+      "summary": "Move a template to a team",
+      "operationId": "5e624fa0649e15a0198b4fe2337672b0",
+      "hasRequestBody": true
     },
     {
       "method": "POST",

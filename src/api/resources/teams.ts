@@ -73,7 +73,7 @@ export class TeamResource extends BaseResource {
 		teamId: string,
 		destination: string | null,
 		accountId?: string,
-	): Promise<{ documents: number; envelopes: number }> {
+	): Promise<{ documents: number; envelopes: number; templates: number }> {
 		const id = this.accountId(accountId);
 		const team = this.requireId(teamId, 'Team ID');
 		const team_id =

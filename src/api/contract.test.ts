@@ -266,6 +266,13 @@ const cases: Case[] = [
 		'public',
 	],
 	[
+		'GET /v1/signers/downloads/{token}/pades',
+		(c) => c.signerDocuments.downloadCertifiedCopy(id, 'pades'),
+		undefined,
+		'binary',
+		'public',
+	],
+	[
 		'POST /v1/signers/downloads/{token}/resend',
 		(c) => c.signerDocuments.resendDownloadLink(id),
 		undefined,
@@ -677,6 +684,11 @@ const cases: Case[] = [
 	],
 	['DELETE /v1/accounts/{accountId}/tags/{tagId}', (c) => c.tags.delete(id)],
 	['GET /v1/accounts/{accountId}/templates', (c) => c.templates.list(), undefined, 'list'],
+	[
+		'PUT /v1/accounts/{accountId}/templates/{templateId}/team',
+		(c) => c.templates.setTeam(id, id),
+		{ team_id: id },
+	],
 	[
 		'POST /v1/accounts/{accountId}/templates/{templateId}/documents',
 		(c) => c.documents.createFromTemplate(id, template.signers),

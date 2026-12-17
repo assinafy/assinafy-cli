@@ -4,7 +4,7 @@ _[Leia em português](README.md) · English_
 
 The official command-line interface and Node.js SDK for the [Assinafy API](https://api.assinafy.com.br/v1/docs), a Brazilian digital-signature platform. Upload PDFs, manage signers, request signatures, track activity history, and download certified documents — from a terminal, a shell script, or an application.
 
-The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api`; the HTTP reference covers all 162 published production operations.
+The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api`; the HTTP reference covers all 164 published production operations.
 
 This document reads top to bottom: install, authenticate, send your first signature request, then understand the model well enough to automate it. The [command reference](#command-reference) and [SDK](#nodejs-sdk) sections near the end are lookup tables you can jump to once the flow makes sense.
 
@@ -281,7 +281,9 @@ assinafy signer sign <documentId> <assignmentId> --entries '[]'
 
 Single-document confirmation, signing, and decline commands verify that the access code matches the requested document and assignment before writing.
 
-Owner API credentials are stripped from every public and signer-side request, so an access-code flow can never leak your workspace key. Original signer downloads require `--access-code`; completed copies use `signer download-copy` with `ASSINAFY_DOWNLOAD_TOKEN`. Legacy artifact call forms remain available, subject to server restrictions.
+Use `--require-scroll-to-end` on `send` or `assignments create` to require scrolling. Read `signer assignment --expand require_scroll_to_end` and pass `--scrolled-to-end` only after the signer reaches the end of each selected document. For a contact signing twice, provide two distinct `sign_as` values on the same ID and label that contact's collect fields by capacity.
+
+Owner API credentials are stripped from every public and signer-side request, so an access-code flow can never leak your workspace key. Original signer downloads require `--access-code`; completed copies use `signer download-copy` with `ASSINAFY_DOWNLOAD_TOKEN`. Add `--artifact pades` for PAdES when available. Legacy artifact call forms remain available, subject to server restrictions.
 
 ## Envelopes and embedded signing
 
@@ -450,7 +452,7 @@ Assinafy runs a **separate sandbox** at `https://sandbox.assinafy.com.br/v1`. It
 
 ## Command reference
 
-Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 162 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
+Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 164 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
 
 Global flags accepted by every command: `--api-key`, `--token`, `--account-id`, `--base-url`, `-p, --profile`, `--json`, `-q, --quiet`. `assinafy -v` prints the version.
 
@@ -520,7 +522,7 @@ assinafy assignments reset-expiration doc_123 asg_1 --expires-at "2026-12-31T23:
 
 ### `templates`
 
-`list [--search] [--sort]` · `get <id>` · `download-page <templateId> <pageId> [-o] [--force]`
+`list [--search] [--status] [--tags] [--sort]` · `set-team <id> (--team-id <team> | --unfile)` · `get <id>` · `download-page <templateId> <pageId> [-o] [--force]`
 
 ### `contracts`
 
@@ -530,9 +532,9 @@ List filters, complete JSON payloads, conflict handling and lifecycle behavior a
 
 ### `teams`
 
-Use [teams](./docs/teams.md) to list teams, manage members and change access. Supply `--team-id` on `documents upload`, `documents create-from-template` or `send` to file a document at creation. Use `documents set-team` or `envelopes set-team` to move it. Without a team, or after `--unfile`, the entire workspace can see it. See [visibility and OAuth permissions](./docs/sdk-reference.md#teams-clientteams).
+Use [teams](./docs/teams.md) to list teams, manage members and change access. Supply `--team-id` on `documents upload`, `documents create-from-template` or `send` to file a document at creation. Use `documents set-team`, `envelopes set-team` or `templates set-team` to move an item. Documents created from a filed template inherit its team. Moving the template affects future documents only. Without a team, or after `--unfile`, the entire workspace can see it. See [visibility and OAuth permissions](./docs/sdk-reference.md#teams-clientteams).
 
-Owners can read or update identity with `workspaces customer` and `workspaces update-customer`. Signers can choose `signer language en` or `signer language pt-BR` before verification. The choice persists for later requests in that workspace.
+Owners who already use two-factor authentication can require it for member logins with `workspaces update <id> --require-mfa true`. Owners can read or update identity with `workspaces customer` and `workspaces update-customer`. Signers can choose `signer language en` or `signer language pt-BR` before verification. The choice persists for later requests in that workspace.
 
 ### `tags`
 
@@ -544,7 +546,7 @@ Deleting a tag that is still attached to documents fails until you pass `--force
 
 `create --type --name [--regex] [--required] [--inactive]` · `list [--include-inactive] [--include-standard]` · `get <id>` · `update <id> [...]` · `delete <id> [-y]` · `validate <id> <value> [--signer-access-code]` · `validate-multiple --entries <json> [--signer-access-code]` · `types`
 
-Field definitions are what `--method collect` assignments gather. Run `fields types` for the supported types.
+Use `fields create --type choice --name Plan --choices '["Monthly","Annual"]' --display radio` for a single selection. Use `--optional` to allow an empty answer. Field definitions are what `--method collect` assignments gather. Run `fields types` for the supported types.
 
 ### `webhooks`
 
@@ -662,9 +664,9 @@ The [release runbook](./docs/releasing.md) covers tags, trusted publishing, and 
 
 ## Contract boundaries
 
-- The production OpenAPI publishes 162 operations. Personal API-key creation is intentionally absent from the SDK; create keys in the Assinafy dashboard. Masked lookup and revocation remain available as compatibility methods.
+- The production OpenAPI publishes 164 operations. Personal API-key creation is intentionally absent from the SDK; create keys in the Assinafy dashboard. Masked lookup and revocation remain available as compatibility methods.
 - The SDK keeps two platform-compatible template routes (`GET /accounts/{id}/templates/{id}` and its page download) that are absent from the published OpenAPI paths.
-- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 162 OpenAPI operations.
+- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 164 OpenAPI operations.
 - `send-token` sends the email-only body `{ "channel": "email", "recipient": "..." }`; WhatsApp and the older `{ "email" }` body are rejected by the API with `400`.
 - `signer documents` and `signer search` accept the workspace API key or token when `--access-code` is omitted.
 - Webhook signatures follow Standard Webhooks; `WebhookVerifier.verifyDelivery` implements the published scheme. The older `verify(body, signature)` method is deprecated and does not match Assinafy deliveries.

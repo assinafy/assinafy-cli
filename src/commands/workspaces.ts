@@ -73,6 +73,11 @@ const getCommand = new Command('get')
 
 const updateCommand = new Command('update')
 	.description('Update a workspace')
+	.addOption(
+		new Option('--require-mfa <boolean>', 'Require two-factor login for workspace members').choices(
+			['true', 'false'],
+		),
+	)
 	.argument('<id>', 'Account/workspace ID')
 	.option('--name <name>', 'New name')
 	.addOption(
@@ -86,6 +91,7 @@ const updateCommand = new Command('update')
 	.action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const payload: IUpdateWorkspacePayload = {};
+			if (opts.requireMfa !== undefined) payload.require_mfa = opts.requireMfa === 'true';
 			if (opts.name) payload.name = opts.name;
 			if (opts.notificationSender) payload.notification_sender_type = opts.notificationSender;
 			if (opts.primaryColor !== undefined) payload.primary_color = opts.primaryColor || null;

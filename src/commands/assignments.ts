@@ -2,7 +2,13 @@ import { Command, Option } from '@commander-js/extra-typings';
 import type { ICollectAssignmentEntry, ICreateAssignmentPayload, SignerReference } from '../api';
 import { CliError } from '../lib/errors';
 import { saveDownload } from '../lib/files';
-import { parseCreditCeiling, parseJsonArray, parseJsonObject, splitList } from '../lib/json';
+import {
+	parseCreditCeiling,
+	parseExpiration,
+	parseJsonArray,
+	parseJsonObject,
+	splitList,
+} from '../lib/json';
 import { addSignerRefOptions, addSortableListOptions } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { listParams, tableWithFooter } from '../lib/pagination';
@@ -61,7 +67,8 @@ const createCommand = addSignerRefOptions(
 	)
 	.option('--message <message>', 'Message shown to signers')
 	.option('--max-total-credits <amount>', 'Reject the send if its credit cost exceeds this amount')
-	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds')
+	.option('--require-scroll-to-end', 'Require signers to scroll to the end before signing')
+	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
 	.addOption(
 		new Option('--reminder <cadence>', 'Automatic email reminders').choices([
@@ -85,10 +92,10 @@ const createCommand = addSignerRefOptions(
 				max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
 			};
 			if (opts.message) payload.message = opts.message;
-			if (opts.expiresAt !== undefined)
-				payload.expires_at = /^\d+$/.test(opts.expiresAt) ? Number(opts.expiresAt) : opts.expiresAt;
+			if (opts.expiresAt !== undefined) payload.expires_at = opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
 			if (cc) payload.copy_receiver_ids = cc;
+			if (opts.requireScrollToEnd) payload.require_scroll_to_end = true;
 			if (opts.reminder) payload.reminder = opts.reminder;
 			if (opts.entries) {
 				payload.entries = parseJsonArray(opts.entries, '--entries') as ICollectAssignmentEntry[];
@@ -143,7 +150,11 @@ const resetExpirationCommand = new Command('reset-expiration')
 	.description('Update an assignment expiration date')
 	.argument('<documentId>', 'Document ID')
 	.argument('<assignmentId>', 'Assignment ID')
-	.addOption(new Option('--expires-at <iso8601>', 'New expiration timestamp').conflicts('clear'))
+	.addOption(
+		new Option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds')
+			.argParser(parseExpiration)
+			.conflicts('clear'),
+	)
 	.addOption(
 		new Option('--clear', 'Remove the expiration when supported by the deployment').conflicts(
 			'expiresAt',
@@ -151,10 +162,10 @@ const resetExpirationCommand = new Command('reset-expiration')
 	)
 	.action(async (documentId, assignmentId, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
-			if (!opts.clear && !opts.expiresAt) {
-				throw new CliError('Pass --expires-at <iso8601> or --clear.');
+			if (!opts.clear && opts.expiresAt === undefined) {
+				throw new CliError('Pass --expires-at <time> or --clear.');
 			}
-			const expiresAt = opts.clear ? null : (opts.expiresAt as string);
+			const expiresAt = opts.clear ? null : opts.expiresAt!;
 			const assignment = await withSpinner('Updating expiration', config, () =>
 				client.assignments.resetExpiration(documentId, assignmentId, expiresAt),
 			);

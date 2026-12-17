@@ -30,12 +30,15 @@ Usage: assinafy fields create [options]
 Create a custom field definition
 
 Options:
-  --type <type>    Field type (see `fields types`)
-  --name <name>    Field name
-  --regex <regex>  Validation regex
-  --required       Mark the field as required
-  --inactive       Compatibility: create the field inactive
-  -h, --help       display help for command
+  --type <type>      Field type (see `fields types`)
+  --name <name>      Field name
+  --regex <regex>    Validation regex
+  --required         Require a value
+  --optional         Allow an empty value
+  --choices <json>   JSON array of 2–20 distinct choices
+  --display <style>  Choice presentation (choices: "menu", "radio")
+  --inactive         Create the field inactive
+  -h, --help         display help for command
 ```
 
 ### `assinafy fields list`
@@ -73,18 +76,20 @@ Usage: assinafy fields update [options] <id>
 Update a field definition
 
 Arguments:
-  id               Field ID
+  id                 Field ID
 
 Options:
-  --type <type>    Compatibility: change the field type
-  --name <name>    Field name
-  --regex <regex>  Validation regex
-  --clear-regex    Remove the existing validation regex
-  --required       Compatibility: mark as required
-  --optional       Compatibility: mark as not required
-  --active         Activate the field
-  --inactive       Deactivate the field
-  -h, --help       display help for command
+  --type <type>      Change the field type
+  --name <name>      Field name
+  --regex <regex>    Validation regex
+  --clear-regex      Remove the existing validation regex
+  --required         Require a value
+  --optional         Allow an empty value
+  --choices <json>   JSON array of 2–20 distinct choices
+  --display <style>  Choice presentation (choices: "menu", "radio")
+  --active           Activate the field
+  --inactive         Deactivate the field
+  -h, --help         display help for command
 ```
 
 ### `assinafy fields delete`

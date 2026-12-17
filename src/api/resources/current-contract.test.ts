@@ -30,7 +30,7 @@ function capture() {
 			data:
 				config.responseType === 'arraybuffer'
 					? Buffer.from('example-bytes')
-					: { status: 200, data: { id: 'example' } },
+					: { status: 200, data: config.url?.endsWith('/templates') ? [] : { id: 'example' } },
 		};
 	};
 	return { client, requests };
@@ -68,6 +68,95 @@ it('rejects duplicate or unplaced collect signers before creation', async () => 
 	expect(requests).toHaveLength(0);
 });
 
+it('validates repeated contacts before sending', async () => {
+	const { client, requests } = capture();
+	const first = { id: 'one', sign_as: 'Witness' as const };
+	const second = { id: 'one', sign_as: 'Party' as const };
+	for (const signers of [
+		[first, first],
+		[first, second, first],
+		[first, { ...second, id: 'ONE' }],
+		[first, { ...second, embedded: true }],
+		[first, { ...second, notification_methods: ['Email'] }],
+	])
+		await expect(client.assignments.create('doc', { signers })).rejects.toThrow(ValidationError);
+	expect(requests).toHaveLength(0);
+});
+
+it('rejects invalid choice fields, MFA policy and scroll declarations before transport', async () => {
+	const { client, requests } = capture();
+	for (const choices of [
+		undefined,
+		['A'],
+		['A', 'A'],
+		['A', ' B'],
+		['A', 'B\nC'],
+		['A', '<B>'],
+		['A', 'B'.repeat(101)],
+	])
+		await expect(client.fields.create({ type: 'choice', name: 'Plan', choices })).rejects.toThrow(
+			ValidationError,
+		);
+	await expect(client.fields.update('field', { display: 'list' as never })).rejects.toThrow(
+		ValidationError,
+	);
+	await expect(client.workspaces.update('account', { require_mfa: 1 as never })).rejects.toThrow(
+		ValidationError,
+	);
+	await expect(
+		client.signerDocuments.signMultiple(['doc'], 'code', { scrolledToEnd: 'true' as never }),
+	).rejects.toThrow(ValidationError);
+	expect(requests).toHaveLength(0);
+});
+
+it('preserves both capacities and scroll requirements on scheduled collect requests', async () => {
+	const { client, requests } = capture();
+	const signers = (['Witness', 'Party'] as const).map((sign_as) => ({ id: 'one', sign_as }));
+	const fields = signers.map(({ sign_as }) => ({ signer_id: 'one', field_id: 'field', sign_as }));
+	const payload = {
+		method: 'collect' as const,
+		signers,
+		entries: [{ page_id: 'page', fields }],
+		require_scroll_to_end: true,
+		send_at: 1893456000,
+	};
+	await client.assignments.schedule('doc', payload);
+	expect(requests[0]?.body).toEqual(payload);
+	await expect(
+		client.assignments.create('doc', {
+			...payload,
+			entries: [{ page_id: 'page', fields: fields.slice(1) }],
+		}),
+	).rejects.toThrow(ValidationError);
+	await expect(
+		client.assignments.create('doc', { ...payload, require_scroll_to_end: 'true' as never }),
+	).rejects.toThrow(ValidationError);
+	expect(requests).toHaveLength(1);
+});
+
+it('forwards scroll declarations only when explicitly supplied', async () => {
+	const { client, requests } = capture();
+	await client.signerDocuments.getAssignment('code', undefined, {
+		expand: 'require_scroll_to_end',
+	});
+	expect(requests[0]?.params.expand).toBe('require_scroll_to_end');
+	await client.signerDocuments.signMultiple(['doc'], 'code');
+	expect(requests[1]?.params).not.toHaveProperty('scrolled_to_end');
+	const options = { scrolledToEnd: true };
+	await client.signerDocuments.signMultiple(['doc'], 'code', options);
+	await client.signerDocuments.startCertificate('code', 'doc', options);
+	await client.signerDocuments.completeCertificate('code', 'token', 'doc', options);
+	for (const request of requests.slice(2))
+		expect(request.params).toEqual({ 'signer-access-code': 'code', scrolled_to_end: true });
+});
+
+it('filters templates by status, tag IDs and update time', async () => {
+	const { client, requests } = capture();
+	const params = { status: 'Ready', tags: 'one,two', sort: '-updated_at' as const };
+	await client.templates.list(params);
+	expect(requests[0]?.params).toEqual(params);
+});
+
 it('rejects invalid team settings before transport', async () => {
 	const { client, requests } = capture();
 	for (const call of [
@@ -83,6 +172,7 @@ it('rejects invalid team settings before transport', async () => {
 		client.teams.updateMemberCredentials('user', {}),
 		client.documents.setTeam('doc', ''),
 		client.envelopes.setTeam('env', ' '),
+		client.templates.setTeam('template', ' '),
 		client.signerDocuments.setLanguage('code', 'fr'),
 		client.workspaces.updateCustomer('account', { address: [] as never }),
 	])
@@ -417,7 +507,10 @@ describe('embedded signing and signer authentication', () => {
 		let writes = 0;
 		client.getAxiosInstance().defaults.adapter = async (config) => {
 			if (config.method === 'get') expect(config.params.document_id).toBe('target');
-			else writes++;
+			else {
+				expect(config.params.scrolled_to_end).toBe(true);
+				writes++;
+			}
 			return {
 				config,
 				status: 200,
@@ -429,7 +522,7 @@ describe('embedded signing and signer authentication', () => {
 				},
 			};
 		};
-		await client.signerDocuments.sign('target', 'assignment', 'code', []);
+		await client.signerDocuments.sign('target', 'assignment', 'code', [], { scrolledToEnd: true });
 		await expect(client.signerDocuments.sign('target', 'other', 'code', [])).rejects.toThrow(
 			/does not match/,
 		);

@@ -7,15 +7,22 @@ import { listParams, tableWithFooter } from '../lib/pagination';
 import { runWithClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
 import { renderKeyValue, renderTable } from '../lib/table';
+import { setTeamCommand } from './teams';
 
 const listCommand = addListOptions(
-	new Command('list').description('List templates in the workspace'),
-	'Sort by name (prefix with - for descending)',
+	new Command('list')
+		.description('List templates in the workspace')
+		.option('--status <csv>', 'Comma-separated template statuses')
+		.option('--tags <csv>', 'Match all listed tag IDs'),
+	'Sort by name or updated_at (prefix with - for descending)',
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
 		const result = await withSpinner('Fetching templates', config, () =>
-			client.templates.list(listParams(opts), accountId),
+			client.templates.list(
+				{ ...listParams(opts), status: opts.status, tags: opts.tags },
+				accountId,
+			),
 		);
 		printPaginatedData(result, config, (rows) => {
 			const table = renderTable(rows, [
@@ -68,7 +75,8 @@ const downloadPageCommand = addDownloadOptions(
 });
 
 export const templatesCommand = new Command('templates')
-	.description('List and inspect document templates')
+	.description('List, inspect and move document templates')
 	.addCommand(listCommand)
+	.addCommand(setTeamCommand('templates'))
 	.addCommand(getCommand)
 	.addCommand(downloadPageCommand);
