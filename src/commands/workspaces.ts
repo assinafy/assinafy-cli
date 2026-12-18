@@ -1,10 +1,12 @@
 import path from 'node:path';
 import { Command, Option } from '@commander-js/extra-typings';
 import type { IDocumentStatsParams, IUpdateWorkspacePayload } from '../api';
+import { DOCUMENT_RETENTION_PERIODS } from '../api';
 import { readBinary, saveDownload } from '../lib/files';
 import { parseJsonObject } from '../lib/json';
-import { addDownloadOptions } from '../lib/options';
+import { addDownloadOptions, addPaginationOptions } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
+import { listParams } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
@@ -221,6 +223,82 @@ const usageCommand = new Command('usage')
 			printData(await client.workspaces.usage(id), config);
 		});
 	});
+
+const retentionCommand = new Command('retention')
+	.description('Manage document retention (workspace owners only)')
+	.addCommand(
+		new Command('get')
+			.description('Read the retention period')
+			.argument('<id>', 'Workspace ID')
+			.action(async (id, _, command) => {
+				await runWithClient(command, async ({ client, config }) =>
+					printData(await client.workspaces.getDocumentRetention(id), config),
+				);
+			}),
+	)
+	.addCommand(
+		new Command('set')
+			.description(
+				'Set retention for all finished documents, including existing ones. Off leaves hidden files scheduled for erasure.',
+			)
+			.argument('<id>', 'Workspace ID')
+			.addOption(
+				new Option('--period <period>', 'Retention in months or off')
+					.choices([...DOCUMENT_RETENTION_PERIODS, 'off'] as const)
+					.makeOptionMandatory(),
+			)
+			.option('-y, --yes', 'Skip confirmation')
+			.action(async (id, opts, command) => {
+				await runWithClient(command, async ({ client, config }) => {
+					const period = opts.period === 'off' ? null : opts.period;
+					const message =
+						period === null
+							? 'Disable future hiding? Hidden documents remain scheduled for erasure.'
+							: `Apply ${period} to all finished documents in ${id}? Eligible documents will be hidden and permanently erased 30 days later.`;
+					if (!(await confirmDestructive(message, Boolean(opts.yes)))) return;
+					printData(await client.workspaces.setDocumentRetention(id, period), config);
+				});
+			}),
+	)
+	.addCommand(
+		addPaginationOptions(
+			new Command('hidden')
+				.description('List hidden documents awaiting erasure')
+				.argument('<id>', 'Workspace ID'),
+		).action(async (id, opts, command) => {
+			await runWithClient(command, async ({ client, config }) => {
+				const result = await client.workspaces.listHiddenDocuments(id, listParams(opts));
+				printPaginatedData(result, config, (rows) =>
+					renderTable(rows, [
+						{ header: 'ID', value: (r) => r.id },
+						{ header: 'NAME', value: (r) => r.name },
+						{ header: 'HIDDEN', value: (r) => r.hidden_on },
+						{ header: 'ERASES', value: (r) => r.erases_on },
+					]),
+				);
+			});
+		}),
+	)
+	.addCommand(
+		new Command('restore')
+			.description('Restore a hidden document and keep it permanently')
+			.argument('<id>', 'Workspace ID')
+			.argument('<documentId>', 'Document ID')
+			.option('-y, --yes', 'Skip confirmation')
+			.action(async (id, documentId, opts, command) => {
+				await runWithClient(command, async ({ client, config }) => {
+					if (
+						!(await confirmDestructive(
+							`Restore ${documentId} and exclude it from retention?`,
+							Boolean(opts.yes),
+						))
+					)
+						return;
+					printData(await client.workspaces.restoreDocument(id, documentId), config);
+				});
+			}),
+	);
+
 const policyCommand = new Command('notification-policy')
 	.description('Workspace-wide notification rules')
 	.addCommand(
@@ -278,6 +356,7 @@ const updateCustomerCommand = new Command('update-customer')
 export const workspacesCommand = new Command('workspaces')
 	.addCommand(usageCommand)
 	.addCommand(policyCommand)
+	.addCommand(retentionCommand)
 	.alias('accounts')
 	.description('Manage workspaces (accounts)')
 	.addCommand(customerCommand)

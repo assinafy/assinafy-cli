@@ -30,6 +30,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 		code?: boolean;
 		scrolled?: boolean;
 		idempotencyKey?: string;
+		query?: string;
 	};
 	const queue: Exchange[] = [];
 	const failures: unknown[] = [];
@@ -40,6 +41,7 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			if (!next) throw new Error('Unexpected request');
 			const url = new URL(request.url!, 'http://localhost');
 			expect(request.method).toBe(next.method);
+			if (next.query) expect(url.search).toBe(next.query);
 			expect(url.pathname).toBe(`/v1${next.path}`);
 			expect(request.headers['x-api-key']).toBe(next.public ? undefined : 'example-owner');
 			expect(request.headers.authorization).toBeUndefined();
@@ -123,6 +125,72 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			expect(process.exitCode, stderr).toBe(failure ? 1 : 0);
 			return stdout ? JSON.parse(stdout) : undefined;
 		}
+
+		const retention = '/accounts/account/document-retention';
+		const visible = { kept: false, deletes_on: null };
+		const kept = { kept: true, deletes_on: null };
+		const hidden = { id: 'document', name: null, hidden_on: '2027-01-08', erases_on: '2027-02-07' };
+		const workspace = ['workspaces', 'retention'];
+		expect(
+			await run(
+				[...workspace, 'get', 'account'],
+				[{ method: 'GET', path: retention, response: { period: null } }],
+			),
+		).toEqual({ period: null });
+		for (const period of ['P6M', null]) {
+			const body = { period };
+			expect(
+				await run(
+					[...workspace, 'set', 'account', '--period', period ?? 'off', '--yes'],
+					[{ method: 'PUT', path: retention, body, response: body }],
+				),
+			).toEqual(body);
+		}
+		expect(
+			await run(
+				['documents', 'retention', 'document'],
+				[{ method: 'GET', path: '/documents/document/retention', response: visible }],
+			),
+		).toEqual(visible);
+		expect(
+			await run(
+				['documents', 'keep', 'document', '--yes'],
+				[{ method: 'PUT', path: '/documents/document/retention/keep', response: kept }],
+			),
+		).toEqual(kept);
+		expect(
+			await run(
+				[...workspace, 'hidden', 'account', '--page', '2', '--per-page', '3'],
+				[
+					{
+						method: 'GET',
+						path: `${retention}/hidden`,
+						query: '?page=2&per-page=3',
+						response: [hidden],
+					},
+				],
+			),
+		).toEqual({ data: [hidden] });
+		expect(
+			await run(
+				[...workspace, 'restore', 'account', 'document', '--yes'],
+				[{ method: 'PUT', path: `${retention}/hidden/document/restore`, response: kept }],
+			),
+		).toEqual(kept);
+		const row = { id: 'document', awaiting_certification: false };
+		expect(
+			await run(
+				['documents', 'search', '--expand', 'awaiting_certification'],
+				[
+					{
+						method: 'GET',
+						path: '/accounts/account/documents/search',
+						query: '?expand=awaiting_certification',
+						response: [row],
+					},
+				],
+			),
+		).toEqual({ data: [row] });
 		await run(
 			['templates', 'set-team', 'template', '--unfile', '--yes'],
 			[

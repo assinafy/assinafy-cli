@@ -8,6 +8,8 @@ Use `oauth.userinfo()` for the consenting user's profile. Production rejects OAu
 
 For team-aware integrations, register `teams:read` for listing and `teams:write` for team and membership changes. Request them explicitly with `--scope` and obtain fresh consent. The official CLI defaults remain unchanged. Owners manage team membership. OAuth applications receive an empty credentials list when adding members and cannot read or change member credential visibility or workspace identity. See [Teams](./sdk-reference.md#teams-clientteams).
 
+Document retention, including hidden documents and restoration, requires owner credentials. OAuth application scopes do not grant access to these operations or to personal plan usage alerts.
+
 ## Register the application
 
 In Assinafy settings, create an OAuth application with its display name, permitted scopes, and exact HTTPS redirect URIs. Redirects cannot contain fragments. Plain HTTP localhost callbacks are not supported; use an HTTPS development endpoint or tunnel. Public clients omit a secret. Confidential clients keep their secret on the server and use `client_secret_post`, never browser code, a distributed binary, or a repository.

@@ -37,6 +37,8 @@ Commands:
   wait [options] <id>                            Poll a document until it is ready (or fails / times out)
   watchers <documentId>                          List document watchers (owner credentials required)
   set-watchers [options] <documentId>            Replace contacts notified when the document ends
+  retention <id>                                 Show the announced hiding date and retention exemption
+  keep [options] <id>                            Exclude a document from retention and cancel its announced hiding
   help [command]                                 display help for command
 ```
 
@@ -103,6 +105,8 @@ Arguments:
   query              Search text (alias for --search)
 
 Options:
+  --expand <field>   Include certification readiness (choices:
+                     "awaiting_certification")
   --status <status>  Filter by document status
   --envelope <id>    Filter by envelope ID
   --page <n>         Page number to fetch
@@ -464,4 +468,33 @@ Arguments:
 Options:
   --watcher-ids <json>  JSON array of contact IDs; [] removes all watchers
   -h, --help            display help for command
+```
+
+### `assinafy documents retention`
+
+```text
+Usage: assinafy documents retention [options] <id>
+
+Show the announced hiding date and retention exemption
+
+Arguments:
+  id          Document ID
+
+Options:
+  -h, --help  display help for command
+```
+
+### `assinafy documents keep`
+
+```text
+Usage: assinafy documents keep [options] <id>
+
+Exclude a document from retention and cancel its announced hiding
+
+Arguments:
+  id          Document ID
+
+Options:
+  -y, --yes   Skip confirmation
+  -h, --help  display help for command
 ```

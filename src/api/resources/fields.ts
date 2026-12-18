@@ -11,6 +11,10 @@ import type {
 import { cleanParams, signerAccessConfig } from '../utils.js';
 import { BaseResource } from './base.js';
 
+// The certificate renders choices in Windows-1252, including its printable 0x80–0x9F mappings.
+const PRINTABLE_CHOICE = /^[ -~\u00a0-\u00ff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]+$/u;
+const MARKUP = /[<>]|&(?:#(?:\d+|x[\da-f]+)|[a-z][a-z\d]+);/i;
+
 function validateChoices(payload: IUpdateFieldPayload, creating = false) {
 	const { choices, display } = payload;
 	if (payload.type !== undefined && payload.type !== 'choice') return;
@@ -28,11 +32,12 @@ function validateChoices(payload: IUpdateFieldPayload, creating = false) {
 				!value ||
 				value.trim() !== value ||
 				[...value].length > 100 ||
-				/[<>\p{Cc}]/u.test(value),
+				!PRINTABLE_CHOICE.test(value) ||
+				MARKUP.test(value),
 		)
 	)
 		throw new ValidationError(
-			'choices must contain 2–20 distinct plain text options of 1–100 characters',
+			'choices must contain 2–20 distinct Windows-1252 labels of 1–100 characters without markup',
 		);
 }
 

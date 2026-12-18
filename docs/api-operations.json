@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "090656035b3bbd508662c6a69355a0e84a3dc48ce7fac185bba2a8a8972638e5",
+  "hash": "601cb7f677c6e4b70ab68601e4936a08cc86a2fc46c8fd57763c2242a50661ca",
   "operations": [
     {
       "method": "GET",
@@ -353,6 +353,54 @@
       "summary": "Move a document to a team",
       "operationId": "a9d65c63ae948e9ad4c5c1d710fadca2",
       "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/document-retention",
+      "tag": "Accounts",
+      "summary": "Get the document retention period",
+      "operationId": "65fc9aecd58cfa13862829269542498f",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/document-retention",
+      "tag": "Accounts",
+      "summary": "Set the document retention period",
+      "operationId": "7ba07009167e7139501cb04fb8e09d09",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/retention",
+      "tag": "Documents",
+      "summary": "Get a document's retention",
+      "operationId": "ed15db9de88aa378b0effa1623f986b2",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/retention/keep",
+      "tag": "Documents",
+      "summary": "Keep a document",
+      "operationId": "7b9f6739631e1513f7ef55046c9476c5",
+      "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/document-retention/hidden",
+      "tag": "Accounts",
+      "summary": "List documents hidden by retention",
+      "operationId": "138fe387d94a986f5e1abf8913892fc1",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore",
+      "tag": "Accounts",
+      "summary": "Restore a document hidden by retention",
+      "operationId": "7cb5ca14632b0bf6ec8eda9d776d3ba4",
+      "hasRequestBody": false
     },
     {
       "method": "GET",

@@ -548,6 +548,8 @@ export interface IDocumentArtifacts {
  * by document status.
  */
 export interface IDocumentListItem {
+	/** Only requested by documents.search with expand: 'awaiting_certification'. */
+	awaiting_certification?: boolean;
 	team_id?: string | null;
 	resource?: string;
 	id: string;
@@ -575,6 +577,26 @@ export interface IDocumentListItem {
 	is_closed?: boolean;
 }
 
+export const DOCUMENT_RETENTION_PERIODS = ['P3M', 'P6M', 'P12M', 'P24M', 'P60M'] as const;
+
+export interface IDocumentRetentionSetting {
+	/** null disables future hiding. Already hidden documents remain scheduled for erasure. */
+	period: (typeof DOCUMENT_RETENTION_PERIODS)[number] | null;
+}
+
+export interface IDocumentRetention {
+	/** Announced hiding date, 30 days before scheduled erasure. */
+	deletes_on: string | null;
+	kept: boolean;
+}
+
+export interface IHiddenDocument {
+	id: string;
+	name: string | null;
+	hidden_on: string;
+	erases_on: string;
+}
+
 export type IDocumentListResponse = PaginatedResult<IDocumentListItem>;
 
 /** Query parameters accepted by `documents.list`. */
@@ -592,6 +614,7 @@ export interface IDocumentListParams extends IPaginationParams {
 
 /** Query parameters accepted by the lightweight document search endpoint. */
 export interface IDocumentSearchParams extends IPaginationParams {
+	expand?: 'awaiting_certification';
 	envelope_id?: string;
 	status?: DocumentStatus | string;
 	search?: string;
@@ -876,7 +899,8 @@ export const PUSH_PREFERENCE_CODES = [
 ] as const;
 export type IPushPreferences = Record<(typeof PUSH_PREFERENCE_CODES)[number], boolean>;
 
-export type INotificationPolicyEvents = INotificationPreferences & IPushPreferences;
+export type INotificationPolicyEvents = Record<(typeof WORKSPACE_EMAIL_CODES)[number], boolean> &
+	IPushPreferences;
 export interface INotificationPolicy {
 	editable: boolean;
 	owners_receive_all: boolean;
@@ -1239,9 +1263,11 @@ export interface IDocumentVerifyResponse {
 	completed_at: string | null;
 	/** First document_ready timestamp, if recorded. */
 	certificated_at?: string | null;
+	/** A retained hash can still verify after file erasure. */
+	erased_at?: string | null;
 	verified_at: string;
 	is_valid: boolean;
-	/** Reason when not valid; empty string on success. */
+	/** Explains invalid hashes or a verified document erased under retention. */
 	message: string;
 }
 
@@ -1387,7 +1413,7 @@ export interface IMfaRecoveryCodes {
  */
 export type IUserSelfResponse = IAuthUser | { user: IAuthUser; accounts: IAuthAccount[] };
 
-export const NOTIFICATION_PREFERENCE_CODES = [
+export const WORKSPACE_EMAIL_CODES = [
 	'DocumentCompleted',
 	'SignerDeclined',
 	'DocumentCancelled',
@@ -1403,6 +1429,11 @@ export const NOTIFICATION_PREFERENCE_CODES = [
 	'ContractRenewed',
 ] as const;
 
+export const NOTIFICATION_PREFERENCE_CODES = [
+	...WORKSPACE_EMAIL_CODES,
+	'PlanLimitNear',
+	'PlanLimitReached',
+] as const;
 export type NotificationPreferenceCode = (typeof NOTIFICATION_PREFERENCE_CODES)[number];
 export type INotificationPreferences = Record<NotificationPreferenceCode, boolean>;
 export type IUpdateNotificationPreferencesPayload = Partial<INotificationPreferences>;

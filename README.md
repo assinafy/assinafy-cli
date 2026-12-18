@@ -2,18 +2,18 @@
 
 _Português · [Read in English](README.en.md)_
 
-CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 164 operações de produção publicadas.
+CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 170 operações de produção publicadas.
 
 ## Instalação
 
 Use Node.js 26 LTS. O pacote mantém compatibilidade com Node `>=22.12.0` e funciona em Linux, macOS e Windows.
 
 ```bash
-npm install -g @assinafy/cli@<versão>
+npm install -g @assinafy/cli
 assinafy --help
 ```
 
-Para usar o SDK: `npm install @assinafy/cli@<versão>` e importe de `@assinafy/cli/api`. Os endereços `example.com` e identificadores abaixo são sintéticos.
+Para usar o SDK: `npm install @assinafy/cli` e importe de `@assinafy/cli/api`. Os endereços `example.com` e identificadores abaixo são sintéticos.
 
 ## Autenticação e configuração
 
@@ -28,8 +28,8 @@ assinafy whoami
 umask 077
 assinafy oauth connect --json > tokens.json
 export ASSINAFY_TOKEN="$(jq -er '.access_token' tokens.json)"
-export ASSINAFY_ACCOUNT_ID=example_workspace
-assinafy workspaces list --json
+unset ASSINAFY_API_KEY
+export ASSINAFY_ACCOUNT_ID="$(assinafy workspaces list --json | jq -er '.data[0].id')"
 ```
 
 `oauth connect` solicita `account:read documents:read documents:write templates:read templates:write webhooks:write offline_access`. Não usa segredo de cliente, não salva tokens no perfil e não renova automaticamente. Serialize cada refresh, salve o novo refresh token atomicamente e nunca repita um refresh depois de uma falha ambígua. Aplicações próprias podem substituir o client ID, callback e escopos. Veja o [guia OAuth](docs/oauth-guide.md).
@@ -134,6 +134,7 @@ Certificados A1 e A3 usam `DigitalCertificate`: `signer certificate-start`, assi
 ### 5. Acompanhar e baixar
 
 ```bash
+unset ASSINAFY_SIGNER_ACCESS_CODE ASSINAFY_VERIFICATION_CODE
 assinafy documents get "$DOCUMENT_ID" --json
 assinafy documents progress "$DOCUMENT_ID" --json
 assinafy documents activities "$DOCUMENT_ID" --json
@@ -142,6 +143,12 @@ assinafy documents download "$DOCUMENT_ID" --artifact bundle -o artefatos.zip
 ```
 
 Confirme a disponibilidade do artefato; `document_ready` significa a última assinatura, não o processamento inicial. Downloads não sobrescrevem sem `--force` e recebem permissão POSIX `0600`.
+
+### 6. Consultar a certificação e a retenção
+
+Use `assinafy documents search --expand awaiting_certification --json` para identificar documentos já assinados por todos que aguardam certificação. Após a exclusão definitiva por retenção, `documents verify <hash>` ainda pode retornar `is_valid: true` e a data `erased_at`. Os arquivos deixam de estar disponíveis.
+
+O proprietário pode consultar o prazo com `workspaces retention get <id>` e a situação de um documento com `documents retention <documentId>`. O prazo também se aplica aos documentos já finalizados. Consulte `workspaces retention hidden <id>` antes da exclusão definitiva, prevista para 30 dias após a ocultação. Desativar a política mantém as exclusões de documentos já ocultos. Veja como [preservar ou restaurar um documento](docs/sdk-reference.md#document-retention).
 
 ## SDK
 
@@ -185,6 +192,8 @@ O proprietário gerencia membros e visibilidade em [teams](docs/teams.md). Aplic
 
 `workspaces usage` informa saldo e plano; `workspaces notification-policy` controla alertas da conta e `users push-preferences` controla push no celular. `signer certified-copy` reenvia a cópia certificada ao contato original; `signer download-copy --artifact pades` baixa a versão PAdES, quando disponível, com `ASSINAFY_DOWNLOAD_TOKEN`.
 
+Cada proprietário configura os avisos de uso do plano gratuito com `users notification-preferences update --set '{"PlanLimitNear":true,"PlanLimitReached":true}'`.
+
 ## Templates, contratos e webhooks
 
 - Filtre templates com `templates list --status Ready --sort=-updated_at`. Use `documents create-from-template` com IDs existentes ou descritores por papel.
@@ -195,7 +204,7 @@ O proprietário gerencia membros e visibilidade em [teams](docs/teams.md). Aplic
 
 ## Referências e desenvolvimento
 
-- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 164 operações publicadas.
+- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 170 operações publicadas.
 - [Referência do SDK](docs/sdk-reference.md): métodos, helpers, compatibilidade e fluxos adicionais.
 - [Comandos](docs/README.md): documentos, signatários, assignments, signer, OAuth, auth, workspaces, usuários, templates, contratos, equipes, tags, fields, webhooks e configuração.
 - [Segurança](SECURITY.md), [contribuição](CONTRIBUTING.md) e [releases](docs/releasing.md).

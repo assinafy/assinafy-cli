@@ -42,6 +42,24 @@ const envelope = {
 	documents: [{ id, signer_ids: [id] }],
 };
 const cases: Case[] = [
+	['GET /v1/accounts/{accountId}/document-retention', (c) => c.workspaces.getDocumentRetention(id)],
+	[
+		'PUT /v1/accounts/{accountId}/document-retention',
+		(c) => c.workspaces.setDocumentRetention(id, null),
+		{ period: null },
+	],
+	[
+		'GET /v1/accounts/{accountId}/document-retention/hidden',
+		(c) => c.workspaces.listHiddenDocuments(id),
+		undefined,
+		'list',
+	],
+	[
+		'PUT /v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore',
+		(c) => c.workspaces.restoreDocument(id, id),
+	],
+	['GET /v1/documents/{documentId}/retention', (c) => c.documents.getRetention(id)],
+	['PUT /v1/documents/{documentId}/retention/keep', (c) => c.documents.keep(id)],
 	['GET /v1/accounts/{accountId}/customer', (c) => c.workspaces.getCustomer(id)],
 	[
 		'PUT /v1/accounts/{accountId}/customer',

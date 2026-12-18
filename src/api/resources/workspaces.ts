@@ -4,10 +4,14 @@ import type {
 	IAccountTheme,
 	IAccountUsage,
 	ICreateWorkspacePayload,
+	IDocumentRetention,
+	IDocumentRetentionSetting,
 	IDocumentStatsParams,
 	IDocumentStatsRow,
 	IEmptyResult,
+	IHiddenDocument,
 	INotificationPolicy,
+	IPaginationParams,
 	IStatusResponse,
 	IUpdateAccountIdentityPayload,
 	IUpdateNotificationPolicyPayload,
@@ -16,9 +20,20 @@ import type {
 	IWorkspaceListItem,
 	IWorkspaceListResponse,
 	IWorkspaceResponse,
+	PaginatedResult,
 } from '../types.js';
-import { NOTIFICATION_PREFERENCE_CODES, PUSH_PREFERENCE_CODES } from '../types.js';
-import { appendFilePart, documentStatsParams, requireEmail, validateBooleanMap } from '../utils.js';
+import {
+	DOCUMENT_RETENTION_PERIODS,
+	PUSH_PREFERENCE_CODES,
+	WORKSPACE_EMAIL_CODES,
+} from '../types.js';
+import {
+	appendFilePart,
+	cleanParams,
+	documentStatsParams,
+	requireEmail,
+	validateBooleanMap,
+} from '../utils.js';
 import { BaseResource } from './base.js';
 
 export class WorkspaceResource extends BaseResource {
@@ -96,6 +111,47 @@ export class WorkspaceResource extends BaseResource {
 		);
 	}
 
+	async getDocumentRetention(accountId: string): Promise<IDocumentRetentionSetting> {
+		const id = this.requireId(accountId, 'Account ID');
+		return this.call('Failed to get document retention', () =>
+			this.http.get(`/accounts/${id}/document-retention`),
+		);
+	}
+
+	/** Applies to previously finished documents too. Pass null to disable future hiding. */
+	async setDocumentRetention(
+		accountId: string,
+		period: IDocumentRetentionSetting['period'],
+	): Promise<IDocumentRetentionSetting> {
+		const id = this.requireId(accountId, 'Account ID');
+		if (period !== null && !DOCUMENT_RETENTION_PERIODS.includes(period))
+			throw new ValidationError(`period must be ${DOCUMENT_RETENTION_PERIODS.join(', ')} or null`);
+		return this.call('Failed to set document retention', () =>
+			this.http.put(`/accounts/${id}/document-retention`, { period }),
+		);
+	}
+
+	async listHiddenDocuments(
+		accountId: string,
+		params: IPaginationParams = {},
+	): Promise<PaginatedResult<IHiddenDocument>> {
+		const id = this.requireId(accountId, 'Account ID');
+		return this.callList('Failed to list hidden documents', () =>
+			this.http.get(`/accounts/${id}/document-retention/hidden`, {
+				params: cleanParams({ ...params }),
+			}),
+		);
+	}
+
+	/** Restoring before erasure also exempts the document from future retention. */
+	async restoreDocument(accountId: string, documentId: string): Promise<IDocumentRetention> {
+		const id = this.requireId(accountId, 'Account ID');
+		const did = this.requireId(documentId, 'Document ID');
+		return this.call('Failed to restore document', () =>
+			this.http.put(`/accounts/${id}/document-retention/hidden/${did}/restore`),
+		);
+	}
+
 	async getNotificationPolicy(accountId: string): Promise<INotificationPolicy> {
 		const id = this.requireId(accountId, 'Account ID');
 		return this.call('Failed to fetch notification policy', () =>
@@ -120,10 +176,7 @@ export class WorkspaceResource extends BaseResource {
 		if (payload.owners_receive_all !== undefined && typeof payload.owners_receive_all !== 'boolean')
 			throw new ValidationError('owners_receive_all must be a boolean');
 		if (payload.events !== undefined)
-			validateBooleanMap(payload.events, [
-				...NOTIFICATION_PREFERENCE_CODES,
-				...PUSH_PREFERENCE_CODES,
-			]);
+			validateBooleanMap(payload.events, [...WORKSPACE_EMAIL_CODES, ...PUSH_PREFERENCE_CODES]);
 		if (payload.events === undefined && payload.owners_receive_all === undefined)
 			throw new ValidationError('At least one notification policy field is required');
 		return this.call('Failed to update notification policy', () =>

@@ -4,7 +4,7 @@ _[Leia em português](README.md) · English_
 
 The official command-line interface and Node.js SDK for the [Assinafy API](https://api.assinafy.com.br/v1/docs), a Brazilian digital-signature platform. Upload PDFs, manage signers, request signatures, track activity history, and download certified documents — from a terminal, a shell script, or an application.
 
-The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api`; the HTTP reference covers all 164 published production operations.
+The CLI is a single self-contained executable. It prints human-readable tables by default and structured JSON with `--json`, so the same commands serve both interactive use and automation. The same package exposes a fully typed SDK at `@assinafy/cli/api`; the HTTP reference covers all 170 published production operations.
 
 This document reads top to bottom: install, authenticate, send your first signature request, then understand the model well enough to automate it. The [command reference](#command-reference) and [SDK](#nodejs-sdk) sections near the end are lookup tables you can jump to once the flow makes sense.
 
@@ -41,7 +41,7 @@ This document reads top to bottom: install, authenticate, send your first signat
 ### From npm
 
 ```bash
-npm install -g @assinafy/cli@<version>
+npm install -g @assinafy/cli
 assinafy --help
 ```
 
@@ -452,7 +452,7 @@ Assinafy runs a **separate sandbox** at `https://sandbox.assinafy.com.br/v1`. It
 
 ## Command reference
 
-Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 164 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
+Run `assinafy <command> --help` for the full flags of any command. Every command's help output is mirrored under [`docs/`](./docs), the [API reference](./docs/api-reference.md) holds the official request/response payloads for all 170 published operations, and the [SDK reference](./docs/sdk-reference.md) maps each SDK method to its operation.
 
 Global flags accepted by every command: `--api-key`, `--token`, `--account-id`, `--base-url`, `-p, --profile`, `--json`, `-q, --quiet`. `assinafy -v` prints the version.
 
@@ -556,9 +556,13 @@ Use `fields create --type choice --name Plan --choices '["Monthly","Annual"]' --
 
 `create --name [--notification-sender] [--primary-color] [--secondary-color]` · `list` · `get <id>` · `theme <id>` · `stats <id> [--granularity] [--month]` · `logo download|upload|delete` · `update <id> [...]` · `delete <id> [--force] [-y]`
 
+Use `documents search --expand awaiting_certification` to find fully signed documents awaiting certification. Owners can use `workspaces retention get|set|hidden|restore` and `documents retention|keep`. The policy covers existing finished documents. Disabling it leaves already hidden documents scheduled for erasure. See [document retention](docs/sdk-reference.md#document-retention) for the recovery window and request examples.
+
 ### `users`
 
-`self` · `stats [--granularity] [--month]` · `notification-preferences get|update`
+`self` · `stats [--granularity] [--month]` · `notification-preferences get|update` · `push-preferences get|update`
+
+Each owner controls Free plan usage emails with `users notification-preferences update --set '{"PlanLimitNear":true,"PlanLimitReached":true}'`. These settings apply across their workspaces.
 
 `--granularity daily` requires `--month YYYY-MM`.
 
@@ -664,9 +668,9 @@ The [release runbook](./docs/releasing.md) covers tags, trusted publishing, and 
 
 ## Contract boundaries
 
-- The production OpenAPI publishes 164 operations. Personal API-key creation is intentionally absent from the SDK; create keys in the Assinafy dashboard. Masked lookup and revocation remain available as compatibility methods.
+- The production OpenAPI publishes 170 operations. Personal API-key creation is intentionally absent from the SDK; create keys in the Assinafy dashboard. Masked lookup and revocation remain available as compatibility methods.
 - The SDK keeps two platform-compatible template routes (`GET /accounts/{id}/templates/{id}` and its page download) that are absent from the published OpenAPI paths.
-- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 164 OpenAPI operations.
+- Certificate start/complete are deployed production extensions of the public signing frontend, exposed as `signerDocuments.startCertificate(accessCode)` and `signerDocuments.completeCertificate(accessCode, token)`. Start posts `{ "signer-access-code": code }` and returns `{ token }`; complete posts `{ "signer-access-code": code, token }` and returns `{ signerName }`. Both also carry the access code in the query string and strip owner credentials. They supplement, but are not part of, the 170 OpenAPI operations.
 - `send-token` sends the email-only body `{ "channel": "email", "recipient": "..." }`; WhatsApp and the older `{ "email" }` body are rejected by the API with `400`.
 - `signer documents` and `signer search` accept the workspace API key or token when `--access-code` is omitted.
 - Webhook signatures follow Standard Webhooks; `WebhookVerifier.verifyDelivery` implements the published scheme. The older `verify(body, signature)` method is deprecated and does not match Assinafy deliveries.

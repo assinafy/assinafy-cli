@@ -12,6 +12,7 @@ import type {
 	IDocumentListItem,
 	IDocumentListParams,
 	IDocumentListResponse,
+	IDocumentRetention,
 	IDocumentSearchParams,
 	IDocumentStatusInfo,
 	IDocumentUploadResponse,
@@ -83,6 +84,21 @@ export class DocumentResource extends BaseResource {
 		const team_id = teamId === null ? null : this.requireId(teamId, 'Team ID');
 		return this.call('Failed to move document', () =>
 			this.http.put(`/documents/${id}/team`, { team_id }),
+		);
+	}
+
+	async getRetention(documentId: string): Promise<IDocumentRetention> {
+		const id = this.requireId(documentId, 'Document ID');
+		return this.call('Failed to get document retention', () =>
+			this.http.get(`/documents/${id}/retention`),
+		);
+	}
+
+	/** Permanently exempt a document from retention and cancel any announced hiding. */
+	async keep(documentId: string): Promise<IDocumentRetention> {
+		const id = this.requireId(documentId, 'Document ID');
+		return this.call('Failed to keep document', () =>
+			this.http.put(`/documents/${id}/retention/keep`),
 		);
 	}
 

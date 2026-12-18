@@ -83,6 +83,26 @@ it('validates repeated contacts before sending', async () => {
 	expect(requests).toHaveLength(0);
 });
 
+it.each(['Plano 🚀', 'A &amp; B', '&#65;', '&#x41;'])(
+	'rejects a nonprintable or encoded choice %s on create and update',
+	async (label) => {
+		const { client, requests } = capture();
+		const choices = ['A', label];
+		await expect(client.fields.create({ type: 'choice', name: 'Plan', choices })).rejects.toThrow(
+			ValidationError,
+		);
+		await expect(client.fields.update('field', { choices })).rejects.toThrow(ValidationError);
+		expect(requests).toHaveLength(0);
+	},
+);
+
+it('preserves printable Windows-1252 choices', async () => {
+	const { client, requests } = capture();
+	const choices = ['A & B', 'Preço – 10 €', '“Opção”'];
+	await client.fields.update('field', { choices });
+	expect(requests[0]?.body).toEqual({ choices });
+});
+
 it('rejects invalid choice fields, MFA policy and scroll declarations before transport', async () => {
 	const { client, requests } = capture();
 	for (const choices of [
@@ -530,7 +550,36 @@ describe('embedded signing and signer authentication', () => {
 	});
 });
 
+it('accepts only explicit retention periods or null and checks both restore IDs', async () => {
+	const { client, requests } = capture();
+	for (const period of [undefined, '', 'P1Y', 12, 'off']) {
+		await expect(
+			client.workspaces.setDocumentRetention('account', period as never),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
+	await expect(client.workspaces.restoreDocument('account', '')).rejects.toBeInstanceOf(
+		ValidationError,
+	);
+	await expect(client.workspaces.restoreDocument('', 'document')).rejects.toBeInstanceOf(
+		ValidationError,
+	);
+	expect(requests).toHaveLength(0);
+	for (const period of ['P3M', 'P6M', 'P12M', 'P24M', 'P60M', null] as const) {
+		await client.workspaces.setDocumentRetention('account', period);
+		expect(requests.at(-1)?.body).toEqual({ period });
+	}
+});
+
 describe('notification controls', () => {
+	it('accepts plan notices only as personal email preferences', async () => {
+		const { client, requests } = capture();
+		const events = { PlanLimitNear: false, PlanLimitReached: true };
+		await client.users.updateNotificationPreferences(events);
+		await expect(
+			client.workspaces.updateNotificationPolicy('account', { events: events as never }),
+		).rejects.toBeInstanceOf(ValidationError);
+		expect(requests.map((r) => r.body)).toEqual([events]);
+	});
 	it('forwards explicit false preferences and secret rotation overlap', async () => {
 		const { client, requests } = capture();
 		await client.users.updatePushPreferences({ SignerViewed: false });

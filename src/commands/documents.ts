@@ -1,6 +1,7 @@
 import { Command, Option } from '@commander-js/extra-typings';
 import type {
 	IDocumentActivityListParams,
+	IDocumentListItem,
 	IDocumentListParams,
 	IDocumentListResponse,
 	IDocumentSearchParams,
@@ -27,7 +28,7 @@ import { listParams, tableWithFooter } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
-import { renderKeyValue, renderTable } from '../lib/table';
+import { type Column, renderKeyValue, renderTable } from '../lib/table';
 import { setTeamCommand } from './teams';
 
 const uploadCommand = new Command('upload')
@@ -73,14 +74,16 @@ const uploadCommand = new Command('upload')
 	});
 
 /** Shared by `list` and `search`: both return the same paginated document-row shape. */
-function renderDocumentListTable(result: IDocumentListResponse): string {
-	const table = renderTable(result.data, [
+function renderDocumentListTable(result: IDocumentListResponse, showCertification = false): string {
+	const columns: Column<IDocumentListItem>[] = [
 		{ header: 'ID', value: (r) => r.id },
 		{ header: 'NAME', value: (r) => r.name },
 		{ header: 'STATUS', value: (r) => r.status },
 		{ header: 'CREATED', value: (r) => r.created_at },
-	]);
-	return tableWithFooter(table, result);
+	];
+	if (showCertification)
+		columns.push({ header: 'AWAITING CERTIFICATION', value: (r) => r.awaiting_certification });
+	return tableWithFooter(renderTable(result.data, columns), result);
 }
 
 const listCommand = addListOptions(
@@ -113,18 +116,27 @@ const searchCommand = addListOptions(
 	new Command('search')
 		.description('Lightweight document search (type-ahead)')
 		.argument('[query]', 'Search text (alias for --search)')
+		.addOption(
+			new Option('--expand <field>', 'Include certification readiness').choices([
+				'awaiting_certification',
+			] as const),
+		)
 		.option('--status <status>', 'Filter by document status')
 		.option('--envelope <id>', 'Filter by envelope ID'),
 ).action(async (query, opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
-		const params: IDocumentSearchParams = { ...listParams(opts), envelope_id: opts.envelope };
+		const params: IDocumentSearchParams = {
+			...listParams(opts),
+			envelope_id: opts.envelope,
+			expand: opts.expand,
+		};
 		if (query) params.search = query;
 		if (opts.status) params.status = opts.status;
 		const result = await withSpinner('Searching documents', config, () =>
 			client.documents.search(params, accountId),
 		);
-		printPaginatedData(result, config, () => renderDocumentListTable(result));
+		printPaginatedData(result, config, () => renderDocumentListTable(result, Boolean(opts.expand)));
 	});
 });
 
@@ -604,6 +616,35 @@ documentsCommand.addCommand(
 					),
 					config,
 				);
+			});
+		}),
+);
+
+documentsCommand.addCommand(
+	new Command('retention')
+		.description('Show the announced hiding date and retention exemption')
+		.argument('<id>', 'Document ID')
+		.action(async (id, _, command) => {
+			await runWithClient(command, async ({ client, config }) =>
+				printData(await client.documents.getRetention(id), config),
+			);
+		}),
+);
+documentsCommand.addCommand(
+	new Command('keep')
+		.description('Exclude a document from retention and cancel its announced hiding')
+		.argument('<id>', 'Document ID')
+		.option('-y, --yes', 'Skip confirmation')
+		.action(async (id, opts, command) => {
+			await runWithClient(command, async ({ client, config }) => {
+				if (
+					!(await confirmDestructive(
+						`Permanently exclude ${id} from retention?`,
+						Boolean(opts.yes),
+					))
+				)
+					return;
+				printData(await client.documents.keep(id), config);
 			});
 		}),
 );

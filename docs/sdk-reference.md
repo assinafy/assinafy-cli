@@ -117,6 +117,8 @@ try {
 
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
+| `getRetention(documentId)` | [`GET /documents/{documentId}/retention`](./api-reference.md#get-a-documents-retention) | `IDocumentRetention` |
+| `keep(documentId)` | [`PUT /documents/{documentId}/retention/keep`](./api-reference.md#keep-a-document) with no body | `IDocumentRetention` |
 | `listWatchers(documentId)` | `GET /documents/{documentId}/watchers` | `ISigner[]` |
 | `setWatchers(documentId, watcherIds)` | `PUT /documents/{documentId}/watchers`; `{ watcher_ids: string[] }` | `ISigner[]` |
 | `setTeam(documentId, teamId)` | [`PUT /documents/{documentId}/team`](./api-reference.md#move-a-document-to-a-team) with `{ team_id }` | `IDocumentListItem` |
@@ -172,7 +174,9 @@ Uploads must be non-empty PDFs up to 25 MiB. `DocumentArtifactName` is `original
 
 Template document creation sends `{ signers, name?, message?, expires_at?, editor_fields?, tags?, team_id?, max_total_credits? }`. Options also accept `idempotencyKey`, sent only in the `Idempotency-Key` header. Each signer is `{ role_id, id?, email?, name?, whatsapp_phone_number?, verification_method?, notification_methods?, step?, embedded?, sign_as? }`; supply an existing ID or an email for creation/reuse (an ID takes precedence); each editor field is `{ field_id, value: string }`. Template cost estimation publishes `{ signers: Array<{ role_id, verification_method?, notification_methods?, sign_as? }> }`. The optional cost-signer `id` and `step` properties remain compatibility extensions for existing integrations. A template with placed signer fields creates a `collect` assignment, so it cannot use a `DigitalCertificate` signer. For certificate-bearing template create and estimate calls, the SDK reads the template details first and rejects placed Signer-role fields with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`.
 
-Document list params are `{ page?, per_page?, status?, method?, tags?, search?, sort?, envelope_id? }`; search params omit `method`/`tags`. Supported sort values are `name`, `-name`, `updated_at`, and `-updated_at`.
+Document list params are `{ page?, per_page?, status?, method?, tags?, search?, sort?, envelope_id? }`; search params omit `method`/`tags` and accept `expand: "awaiting_certification"`. Supported sort values are `name`, `-name`, `updated_at`, and `-updated_at`.
+
+Only `documents.search({ expand: 'awaiting_certification' })` requests the boolean `awaiting_certification`. CLI equivalent is `documents search --expand awaiting_certification`. A true value means everyone has signed and certification has yet to start. Status progresses from `pending_signature` to `certificating` and then `certificated`. Treat an omitted flag as unknown.
 
 In production, `replaceTags` and `addTags` accept tag names, reuse matching tags, and create missing names. Use `replaceTags(documentId, ['Contracts'])` or `addTags(documentId, ['Contracts'])`; an empty replacement removes all associations. Values are sent unchanged. Pass the tag ID from `listTags` to `detachTag`. Document-list tag filters also use IDs.
 
@@ -829,6 +833,10 @@ assinafy documents download example_document --artifact pades -o signed-pades.pd
 | `getCustomer(accountId)` | [`GET /accounts/{accountId}/customer`](./api-reference.md#get-account-identity), no body | `IAccountIdentity` |
 | `updateCustomer(accountId, payload)` | [`PUT /accounts/{accountId}/customer`](./api-reference.md#update-account-identity) with `IUpdateAccountIdentityPayload` | `IAccountIdentity` |
 | `usage(accountId)` | `GET /accounts/{accountId}/usage`, no body | `IAccountUsage` |
+| `getDocumentRetention(accountId)` | [`GET /accounts/{accountId}/document-retention`](./api-reference.md#get-the-document-retention-period) | `IDocumentRetentionSetting` |
+| `setDocumentRetention(accountId, period)` | [`PUT /accounts/{accountId}/document-retention`](./api-reference.md#set-the-document-retention-period) with `{ period }` | `IDocumentRetentionSetting` |
+| `listHiddenDocuments(accountId, params?)` | [`GET /accounts/{accountId}/document-retention/hidden`](./api-reference.md#list-documents-hidden-by-retention) with `page` and `per-page` | `PaginatedResult<IHiddenDocument>` |
+| `restoreDocument(accountId, documentId)` | [`PUT /accounts/{accountId}/document-retention/hidden/{documentId}/restore`](./api-reference.md#restore-a-document-hidden-by-retention) with no body | `IDocumentRetention` |
 | `getNotificationPolicy(accountId)` | `GET /accounts/{accountId}/notification-policy`, no body | `INotificationPolicy` |
 | `updateNotificationPolicy(accountId, payload)` | `PUT /accounts/{accountId}/notification-policy` | `INotificationPolicy` |
 | `getTheme(accountId)` | [`GET /accounts/{accountId}/theme`](./api-reference.md#get-account-theme) | `IAccountTheme` |
@@ -847,7 +855,7 @@ Create/update payloads use `name` and `notification_sender_type?: 'User' | 'Acco
 
 Only an owner using an API key or first-party token can read or update workspace identity. Before the first save, all values including each address field are null. The first write requires `name`, `taxpayer_id` (CPF or CNPJ), `phone_number`, `email` and an `address` with `line1`, `house_number`, `neighborhood` and `postal_code`. Later writes may be partial. Optional fields include `company`, `municipal_inscription`, `state_inscription` and address fields `line2`, `city`, `state`. The response also includes `id`, `created_at` and `updated_at`. See [complete examples](./api-reference.md#update-account-identity).
 
-Notification policy GET returns `{ editable: boolean, owners_receive_all: boolean, events: INotificationPolicyEvents }`. PUT accepts a non-empty partial `{ owners_receive_all?: boolean, events?: Partial<INotificationPolicyEvents> }`; omitted settings stay unchanged and explicit false disables that setting. The 16 event keys are the union of the email and push preference keys below. Only owners may edit. Workspace false overrides a user's preference, while `owners_receive_all` still respects each owner's preferences. Identity review email is always sent; the corresponding policy key affects only push. CLI `workspaces notification-policy update example_account --data '{"owners_receive_all":false,"events":{"SignerViewed":false}}'` sends that exact body.
+Notification policy GET returns `{ editable: boolean, owners_receive_all: boolean, events: INotificationPolicyEvents }`. PUT accepts a non-empty partial `{ owners_receive_all?: boolean, events?: Partial<INotificationPolicyEvents> }`; omitted settings stay unchanged and explicit false disables that setting. The 16 event keys combine `WORKSPACE_EMAIL_CODES` and `PUSH_PREFERENCE_CODES`. Plan usage notices are personal only. Only owners may edit. Workspace false overrides a user's preference, while `owners_receive_all` still respects each owner's preferences. Identity review email is always sent; the corresponding policy key affects only push. CLI `workspaces notification-policy update example_account --data '{"owners_receive_all":false,"events":{"SignerViewed":false}}'` sends that exact body.
 
 OAuth `account:read` permits workspace statistics; user statistics still require an endpoint-supported owner or first-party credential.
 
@@ -872,6 +880,25 @@ interface IDocumentStatsRow {
 
 Notification counters can overlap when a request uses multiple delivery channels. The three verification counters are mutually exclusive and add up to `signature_requests`.
 
+### Document retention
+
+Only workspace owners using an API key or first-party token can manage retention. Reading or changing the period, checking a document and keeping it require an eligible paid plan or Enterprise contract. A restricted plan returns HTTP 403 with `PlanRestricted`. Owners can list and restore hidden documents on any plan.
+
+| CLI command after `assinafy` | Example SDK call | Example SDK result |
+| --- | --- | --- |
+| `workspaces retention get example_account` | `client.workspaces.getDocumentRetention('example_account')` | `{"period":null}` |
+| `workspaces retention set example_account --period P12M` | `client.workspaces.setDocumentRetention('example_account', 'P12M')` | `{"period":"P12M"}` |
+| `documents retention example_document` | `client.documents.getRetention('example_document')` | `{"deletes_on":"2027-01-08","kept":false}` |
+| `documents keep example_document` | `client.documents.keep('example_document')` | `{"deletes_on":null,"kept":true}` |
+| `workspaces retention hidden example_account --page 1 --per-page 20` | `client.workspaces.listHiddenDocuments('example_account', {page:1, per_page:20})` | `{"data":[{"id":"example_hidden","name":null,"hidden_on":"2027-01-08","erases_on":"2027-02-07"}],"meta":{"current_page":1,"per_page":20,"last_page":1,"total":1}}` |
+| `workspaces retention restore example_account example_hidden` | `client.workspaces.restoreDocument('example_account', 'example_hidden')` | `{"deletes_on":null,"kept":true}` |
+
+The period is required. Choose `P3M`, `P6M`, `P12M`, `P24M` or `P60M`. To disable future hiding, use `--period off` or pass `null` to send `{"period":null}`. The CLI asks for confirmation on set, keep and restore unless given `--yes`.
+
+The period applies to existing finished documents too. Owners receive seven days' notice before the hiding date (`deletes_on`). Keeping a document cancels its announced hiding and exempts it from retention. **Disabling retention does not restore hidden documents.** Erasure is scheduled 30 days after hiding. It pauses on an ineligible plan and can resume immediately when eligibility returns.
+
+Restore before erasure starts. Restoration keeps the document in its original team and exempts it from future retention. An already visible document stays unchanged. A member-deleted document returns 404 and erasure in progress returns 410. After erasure, `documents.verify(hash)` can still return `is_valid: true` with `erased_at` and a message, even though the files are gone.
+
 ## Users (`client.users`)
 
 | SDK method | HTTP operation | Resolves to |
@@ -885,7 +912,7 @@ Notification counters can overlap when a request uses multiple delivery channels
 
 `IUserSelfResponse` accepts the published user object and the compatible `{ user, accounts }` envelope. Preference payloads are a non-empty partial mapping of the exported `NOTIFICATION_PREFERENCE_CODES` to booleans. The production OpenAPI publishes these routes; a lagging sandbox deployment may return route-level 404s for statistics/preferences.
 
-Email keys: `DocumentCompleted`, `SignerDeclined`, `DocumentCancelled`, `DocumentAboutToExpire`, `DocumentExpired`, `DocumentExpirationReset`, `DocumentProcessingFailed`, `TemplateProcessingFailed`, `SignerWhatsappFailed`, `ContractRenewalNotice`, `ContractExpiring`, `ContractExpired`, `ContractRenewed`. Push keys (`PUSH_PREFERENCE_CODES`): `SignerViewed`, `SignerSigned`, `DocumentCompleted`, `SignerDeclined`, `DocumentAboutToExpire`, `DocumentExpired`, `SignerIdentityReviewRequired`, `SignerWhatsappFailed`.
+Email keys: `DocumentCompleted`, `SignerDeclined`, `DocumentCancelled`, `DocumentAboutToExpire`, `DocumentExpired`, `DocumentExpirationReset`, `DocumentProcessingFailed`, `TemplateProcessingFailed`, `SignerWhatsappFailed`, `ContractRenewalNotice`, `ContractExpiring`, `ContractExpired`, `ContractRenewed`, `PlanLimitNear`, `PlanLimitReached`. The last two control monthly Free plan usage emails. For example, `client.users.updateNotificationPreferences({ PlanLimitNear: false })` sends `{"PlanLimitNear":false}` and returns all 15 booleans. Push keys (`PUSH_PREFERENCE_CODES`): `SignerViewed`, `SignerSigned`, `DocumentCompleted`, `SignerDeclined`, `DocumentAboutToExpire`, `DocumentExpired`, `SignerIdentityReviewRequired`, `SignerWhatsappFailed`.
 
 Push reads/writes return all eight booleans. Update accepts a non-empty partial map, for example `{ "SignerViewed": false }`; CLI `users push-preferences update --set '{"SignerViewed":false}'` sends that body. These are user phone preferences, separate from email. Delivery also requires the mobile app's device registration; this Node SDK does not manage devices or implement a mobile client. OAuth application tokens cannot access user preferences; use endpoint-supported owner/first-party authentication.
 
@@ -1139,7 +1166,7 @@ Verify the raw bytes before parsing; re-serialized JSON does not match. The enve
 
 ## Contract boundaries
 
-- Production OpenAPI publishes 164 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
-- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 164 OpenAPI operations; the API manifest contains only published paths.
+- Production OpenAPI publishes 170 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
+- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 170 OpenAPI operations; the API manifest contains only published paths.
 - The SDK retains the two template compatibility routes above. Both `sendToken` call forms send the email-only production body.
 - Original signer artifacts require a signer code. Completed copies use private expiring download tokens. Older download call forms remain callable for compatibility; server authorization and lifecycle rules apply.

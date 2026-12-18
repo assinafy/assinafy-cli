@@ -6,6 +6,18 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-18
+
+### Added
+
+- Workspace retention periods, document exemptions, hidden document listings and restoration in the SDK and CLI.
+- Document search expansion for pending certification and the erasure timestamp on hash verification.
+- Personal email preferences for approaching and reaching the Free plan document limit.
+
+### Fixed
+
+- Choice fields reject labels that cannot be printed on the certificate and encoded markup before submission.
+
 ## [2.13.0] - 2026-12-17
 
 ### Added

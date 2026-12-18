@@ -13,6 +13,8 @@ Options:
 Commands:
   usage <id>                      Read plan allowances and balances
   notification-policy             Workspace-wide notification rules
+  retention                       Manage document retention (workspace owners
+                                  only)
   customer <id>                   Read workspace identity (owner only)
   update-customer [options] <id>  Create or update workspace identity (owner
                                   only)
@@ -84,6 +86,91 @@ Arguments:
 Options:
   --data <json>  Partial JSON: events and/or owners_receive_all
   -h, --help     display help for command
+```
+
+### `assinafy workspaces retention`
+
+```text
+Usage: assinafy workspaces retention [options] [command]
+
+Manage document retention (workspace owners only)
+
+Options:
+  -h, --help                           display help for command
+
+Commands:
+  get <id>                             Read the retention period
+  set [options] <id>                   Set retention for all finished documents,
+                                       including existing ones. Off leaves
+                                       hidden files scheduled for erasure.
+  hidden [options] <id>                List hidden documents awaiting erasure
+  restore [options] <id> <documentId>  Restore a hidden document and keep it
+                                       permanently
+  help [command]                       display help for command
+```
+
+#### `assinafy workspaces retention get`
+
+```text
+Usage: assinafy workspaces retention get [options] <id>
+
+Read the retention period
+
+Arguments:
+  id          Workspace ID
+
+Options:
+  -h, --help  display help for command
+```
+
+#### `assinafy workspaces retention set`
+
+```text
+Usage: assinafy workspaces retention set [options] <id>
+
+Set retention for all finished documents, including existing ones. Off leaves
+hidden files scheduled for erasure.
+
+Arguments:
+  id                 Workspace ID
+
+Options:
+  --period <period>  Retention in months or off (choices: "P3M", "P6M", "P12M",
+                     "P24M", "P60M", "off")
+  -y, --yes          Skip confirmation
+  -h, --help         display help for command
+```
+
+#### `assinafy workspaces retention hidden`
+
+```text
+Usage: assinafy workspaces retention hidden [options] <id>
+
+List hidden documents awaiting erasure
+
+Arguments:
+  id              Workspace ID
+
+Options:
+  --page <n>      Page number to fetch
+  --per-page <n>  Items per page
+  -h, --help      display help for command
+```
+
+#### `assinafy workspaces retention restore`
+
+```text
+Usage: assinafy workspaces retention restore [options] <id> <documentId>
+
+Restore a hidden document and keep it permanently
+
+Arguments:
+  id          Workspace ID
+  documentId  Document ID
+
+Options:
+  -y, --yes   Skip confirmation
+  -h, --help  display help for command
 ```
 
 ### `assinafy workspaces customer`
