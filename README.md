@@ -2,7 +2,7 @@
 
 _Português · [Read in English](README.en.md)_
 
-CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 170 operações de produção publicadas.
+CLI e SDK TypeScript para a [API Assinafy](https://api.assinafy.com.br/v1/docs): documentos, signatários, assinaturas, templates, contratos, equipes, envelopes, assinatura incorporada, OAuth, envios agendados e webhooks. A referência HTTP inclui as 175 operações de produção publicadas.
 
 ## Instalação
 
@@ -77,7 +77,7 @@ assinafy assignments create "$DOCUMENT_ID" \
   --reminder weekly --max-total-credits 0 --json
 ```
 
-Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créditos e enviar convites. `notification_methods: []` assume Email em produção; informe o canal para escolhê-lo explicitamente.
+Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créditos e enviar convites. Com `notification_methods: []`, a API deduz o canal pelo método de verificação e usa Email por padrão. A lista vazia também envia convite.
 
 | Verificação                | Notificação válida    | Requisitos adicionais                                         |
 | -------------------------- | --------------------- | ------------------------------------------------------------- |
@@ -89,6 +89,10 @@ Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créd
 Passos explícitos são contíguos a partir de 1. Um signatário com certificado fica sozinho no passo. Assignments `collect` usam as páginas e entradas reais. Sem lista explícita, a CLI identifica os signatários pelos campos de `--entries`. O modo `virtual` assina com `entries: []`. Os formatos completos estão em [assignments](docs/assignments.md).
 
 Para exigir a rolagem até o fim, use `--require-scroll-to-end` em `assignments create` ou `send`. Para uma pessoa assinar em duas qualidades, informe o mesmo ID duas vezes em `--signers` com valores distintos de `sign_as` e os mesmos métodos e passo. Em `collect`, indique também `sign_as` em cada campo dessa pessoa.
+
+Em planos pagos, use `--approvers '[{"id":"example_revisor","verification_method":"Email"}]'` e, se quiser permitir uma transferência, `--allow-handoff`. Use as mesmas opções em `assignments estimate-cost` e `assignments create`. Todos os revisores precisam aprovar antes do primeiro passo. Cada revisor deve ser um contato distinto dos signatários.
+
+O remetente original pode consultar `assignments preview-replacement <documentId> <signerId>` e trocar um signatário pendente com `assignments replace-signer`. Confira a ordem dos documentos, os canais e o custo antes de confirmar. Veja [payloads e exemplos](docs/sdk-reference.md#approvals-and-recipient-changes).
 
 O atalho abaixo combina criação/reutilização do signatário, upload, espera e assignment virtual:
 
@@ -104,8 +108,16 @@ Defina `ASSINAFY_SIGNER_ACCESS_CODE` de forma privada, apresente documento, dado
 
 ```bash
 assinafy signer self --json
-assinafy signer accept-terms --json
 assinafy signer verify-code --json
+assinafy signer workflow --json
+```
+
+Se o papel for `approver`, revise o documento e use `signer approve` ou `signer decline` com o motivo. A aprovação dispensa assinatura. Para o papel `signer`, um `handoff` disponível permite transferir os documentos pendentes com `signer handoff`. A transferência invalida os links antigos e exige nova verificação pelo destinatário.
+
+Para assinar pessoalmente, confirme os termos e os dados antes de enviar a assinatura.
+
+```bash
+assinafy signer accept-terms --json
 assinafy signer confirm-data "$DOCUMENT_ID" --full-name 'Ana Lima' --email ana@example.com
 assinafy signer upload-signature --file assinatura.png
 ASSIGNMENT_ID=$(assinafy signer assignment --document-id "$DOCUMENT_ID" --json | jq -er '.assignment.id')
@@ -204,7 +216,7 @@ Cada proprietário configura os avisos de uso do plano gratuito com `users notif
 
 ## Referências e desenvolvimento
 
-- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 170 operações publicadas.
+- [Referência HTTP](docs/api-reference.md): parâmetros e requisições/respostas de todas as 175 operações publicadas.
 - [Referência do SDK](docs/sdk-reference.md): métodos, helpers, compatibilidade e fluxos adicionais.
 - [Comandos](docs/README.md): documentos, signatários, assignments, signer, OAuth, auth, workspaces, usuários, templates, contratos, equipes, tags, fields, webhooks e configuração.
 - [Segurança](SECURITY.md), [contribuição](CONTRIBUTING.md) e [releases](docs/releasing.md).

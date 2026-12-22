@@ -11,10 +11,24 @@ import type {
 import { cleanParams, requireEmail, requireSort, stripEmpty } from '../utils.js';
 import { BaseResource } from './base.js';
 
+function signerPhone(payload: IUpdateSignerPayload) {
+	return payload.whatsapp_phone_number !== undefined
+		? payload.whatsapp_phone_number
+		: payload.phone;
+}
+
+function validatePhone(phone: string | null): void {
+	if (typeof phone !== 'string' || !/\d/.test(phone))
+		throw new ValidationError('whatsapp_phone_number must be a string containing digits');
+}
+
 /** Validate the locally knowable fields before creating a signer. */
 export function validateCreateSignerPayload(payload: ICreateSignerPayload): void {
-	if (!payload.full_name?.trim()) throw new ValidationError('Signer full name is required');
+	if (typeof payload?.full_name !== 'string' || !payload.full_name.trim())
+		throw new ValidationError('Signer full name is required');
 	if (payload.email !== undefined) requireEmail(payload.email);
+	const phone = signerPhone(payload);
+	if (phone !== undefined) validatePhone(phone);
 }
 
 export class SignerResource extends BaseResource {
@@ -84,10 +98,15 @@ export class SignerResource extends BaseResource {
 	): Promise<ICreateSignerResponse> {
 		const id = this.accountId(accountId);
 		const sid = this.requireId(signerId, 'Signer ID');
-		if (payload.full_name !== undefined && !payload.full_name.trim()) {
+		if (
+			payload.full_name !== undefined &&
+			(typeof payload.full_name !== 'string' || !payload.full_name.trim())
+		) {
 			throw new ValidationError('Signer full name cannot be blank');
 		}
 		if (payload.email != null && payload.email !== '') requireEmail(payload.email);
+		const phone = signerPhone(payload);
+		if (phone != null && phone !== '') validatePhone(phone);
 		return this.call('Failed to update signer', () =>
 			this.http.put(`/accounts/${id}/signers/${sid}`, normaliseSignerPayload(payload, true)),
 		);
@@ -137,8 +156,7 @@ function normaliseSignerPayload(
 	const normalised: Record<string, unknown> = {
 		full_name: payload.full_name,
 		email: payload.email,
-		whatsapp_phone_number:
-			payload.whatsapp_phone_number !== undefined ? payload.whatsapp_phone_number : payload.phone,
+		whatsapp_phone_number: signerPhone(payload),
 	};
 
 	if (payload.government_id !== undefined) {

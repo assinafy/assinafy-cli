@@ -124,7 +124,7 @@ Source: git+https://github.com/alexindigo/asynckit.git
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## axios 1.22.0
+## axios 1.23.0
 
 License: MIT
 

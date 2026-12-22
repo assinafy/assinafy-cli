@@ -7,8 +7,11 @@ import type {
 	ICreateAssignmentPayload,
 	ICreateAssignmentResponse,
 	IdentityVerificationImageName,
+	IEmptyResult,
 	IEstimateCostResponse,
 	IIdentityReviewPayload,
+	IReplacementPreview,
+	IReplaceSignerPayload,
 	IResendCostEstimate,
 	IResendEmailResponse,
 	IScheduledSend,
@@ -23,13 +26,17 @@ import {
 	cleanParams,
 	requireScheduledTime,
 	requireSort,
+	stripEmpty,
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateExpiration,
+	validateMessage,
+	validateRecipientChange,
 	validateScrollRequirement,
 	validateSignerOptions,
 	validateSigningSteps,
+	validateWorkflow,
 } from '../utils.js';
 import { BaseResource } from './base.js';
 
@@ -70,6 +77,8 @@ export function buildAssignmentPayload(
 	}
 	validateExpiration(payload.expires_at);
 	validateScrollRequirement(payload.require_scroll_to_end);
+	validateWorkflow(payload.allow_handoff, payload.approvers);
+	validateMessage(payload.message);
 	const method = payload.method ?? 'virtual';
 	const fields =
 		method === 'collect' && Array.isArray(payload.entries)
@@ -83,6 +92,13 @@ export function buildAssignmentPayload(
 		});
 	}
 	const normalisedSigners = signers.map((ref) => normaliseSignerRef(ref, options));
+	if (payload.approvers?.length) {
+		const signerIds = new Set(normalisedSigners.map((s) => s.id));
+		if (signerIds.has(undefined) || payload.approvers.some((a) => signerIds.has(a.id)))
+			throw new ValidationError(
+				'Use signer IDs distinct from approver IDs when requesting approval',
+			);
+	}
 	validateDigitalCertificateMethod(method, normalisedSigners);
 	if (method === 'collect' && !fields.length) {
 		throw new ValidationError('entries are required for collect assignments');
@@ -96,6 +112,8 @@ export function buildAssignmentPayload(
 		Object.entries({
 			method,
 			signers: normalisedSigners,
+			allow_handoff: payload.allow_handoff,
+			approvers: payload.approvers,
 			message: payload.message,
 			expires_at: payload.expires_at,
 			copy_receiver_ids: copyReceiverIds,
@@ -185,6 +203,32 @@ function normaliseSignerRef(
 }
 
 export class AssignmentResource extends BaseResource {
+	/** Review the ordered pending documents and invitation cost before replacing a signer. */
+	async previewReplacement(documentId: string, signerId: string): Promise<IReplacementPreview> {
+		const did = this.requireId(documentId, 'Document ID');
+		const sid = this.requireId(signerId, 'Signer ID');
+		return this.call('Failed to preview signer replacement', () =>
+			this.http.get(`/documents/${did}/signers/${sid}/replacement`),
+		);
+	}
+
+	/** Replace a pending signer with a different existing workspace contact. */
+	async replaceSigner(
+		documentId: string,
+		signerId: string,
+		payload: IReplaceSignerPayload,
+	): Promise<IEmptyResult> {
+		const did = this.requireId(documentId, 'Document ID');
+		const sid = this.requireId(signerId, 'Signer ID');
+		validateRecipientChange(payload);
+		const next = this.requireId(payload.signer_id, 'Replacement signer ID');
+		if (next === sid) throw new ValidationError('Choose a different signer');
+		validateCreditCeiling(payload.max_total_credits);
+		return this.call('Failed to replace signer', () =>
+			this.http.post(`/documents/${did}/signers/${sid}/replacement`, payload),
+		);
+	}
+
 	/** Keep a request for later; no invitation or charge until the server sends it. */
 	async schedule(
 		documentId: string,
@@ -326,11 +370,8 @@ export class AssignmentResource extends BaseResource {
 			allowSignersWithoutId: true,
 			skipDigitalCertificateStepValidation: true,
 		});
-		const estimateBody = Object.fromEntries(
-			Object.entries({ method: body.method, signers: body.signers, entries: body.entries }).filter(
-				([, value]) => value !== undefined,
-			),
-		);
+		const { method, signers, entries, allow_handoff, approvers } = body;
+		const estimateBody = stripEmpty({ method, signers, entries, allow_handoff, approvers });
 		return this.call('Failed to estimate assignment cost', () =>
 			this.http.post(`/documents/${docId}/assignments/estimate-cost`, estimateBody),
 		);
@@ -349,7 +390,7 @@ export class AssignmentResource extends BaseResource {
 		const docId = this.requireId(documentId, 'Document ID');
 		const asgId = this.requireId(assignmentId, 'Assignment ID');
 		if (expiresAt === undefined) throw new ValidationError('expiresAt is required');
-		if (expiresAt !== '0') validateExpiration(expiresAt, 'expiresAt');
+		validateExpiration(expiresAt, 'expiresAt');
 		// `null` is meaningful here ("no expiration"), so don't strip it.
 		return this.call('Failed to update assignment expiration', () =>
 			this.http.put(`/documents/${docId}/assignments/${asgId}/reset-expiration`, {

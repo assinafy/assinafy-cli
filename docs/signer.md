@@ -22,6 +22,9 @@ Commands:
   search [options] <signerId> <query>                    Search the signer's documents
   download [options] <signerId> <documentId> <artifact>  Download the original with a signer code; use download-copy for certified files
   self [options]                                         Fetch the signer's own profile
+  workflow [options]                                     Read the verified participant role and pending handoff documents
+  approve [options]                                      Record approval as a verified reviewer without signing
+  handoff [options]                                      Transfer all eligible pending documents once to a new recipient
   identity-status [options]                              Fetch biometric verification status and the private capture URL
   identity-start [options]                               Open a biometric verification session with the signer’s explicit consent
   accept-terms [options]                                 Accept the platform terms as the signer
@@ -210,6 +213,52 @@ Fetch the signer's own profile
 Options:
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
   -h, --help            display help for command
+```
+
+### `assinafy signer workflow`
+
+```text
+Usage: assinafy signer workflow [options]
+
+Read the verified participant role and pending handoff documents
+
+Options:
+  --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  -h, --help            display help for command
+```
+
+### `assinafy signer approve`
+
+```text
+Usage: assinafy signer approve [options]
+
+Record approval as a verified reviewer without signing
+
+Options:
+  --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  --scrolled-to-end     Declare the signer scrolled to the end of every selected
+                        document
+  -y, --yes             Skip confirmation
+  -h, --help            display help for command
+```
+
+### `assinafy signer handoff`
+
+```text
+Usage: assinafy signer handoff [options]
+
+Transfer all eligible pending documents once to a new recipient
+
+Options:
+  --access-code <code>              Signer access code (env:
+                                    ASSINAFY_SIGNER_ACCESS_CODE)
+  --document-ids <csv>              Pending IDs in workflow order
+  --full-name <name>                New recipient name
+  --reason <text>                   Reason for the transfer (1–255 characters)
+  --email <email>                   New recipient email for Email invitations
+  --whatsapp-phone-number <number>  New recipient phone for Whatsapp invitations
+  -y, --yes                         Skip confirmation
+  -h, --help                        display help for command
 ```
 
 ### `assinafy signer identity-status`

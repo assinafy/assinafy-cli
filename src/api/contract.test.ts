@@ -12,7 +12,24 @@ type Case = [
 const id = 'example-id';
 const code = 'example-access-code';
 const email = 'signer@example.com';
-const assignment = { method: 'virtual' as const, signers: [{ id }] };
+const assignment = {
+	method: 'virtual' as const,
+	signers: [{ id }],
+	allow_handoff: false,
+	approvers: [{ id: 'reviewer', verification_method: 'Email' as const }],
+};
+const replacement = {
+	document_ids: [id],
+	signer_id: 'new-contact',
+	reason: 'New contact',
+	max_total_credits: 0,
+};
+const handoff = {
+	document_ids: [id],
+	full_name: 'Example Recipient',
+	email,
+	reason: 'New contact',
+};
 const template = { signers: [{ id, role_id: id }] };
 const entries = [{ itemId: id, fieldId: id, pageId: id, value: 'Example' }];
 const passwordChange = { email, password: 'example-secret', new_password: 'example-new-secret' };
@@ -38,10 +55,42 @@ const mfaVerify = { mfa_token: 'example-mfa-token', code: '123456' };
 const image = Buffer.from('example-image');
 const envelope = {
 	name: 'Example envelope',
+	allow_handoff: true,
 	signers: [{ id }],
 	documents: [{ id, signer_ids: [id] }],
 };
 const cases: Case[] = [
+	[
+		'GET /v1/documents/{documentId}/signers/{signerId}/replacement',
+		(c) => c.assignments.previewReplacement(id, id),
+	],
+	[
+		'POST /v1/documents/{documentId}/signers/{signerId}/replacement',
+		(c) => c.assignments.replaceSigner(id, id, replacement),
+		replacement,
+		'array',
+	],
+	[
+		'GET /v1/signers/workflow',
+		(c) => c.signerDocuments.getWorkflow(code),
+		undefined,
+		undefined,
+		'signer',
+	],
+	[
+		'POST /v1/signers/handoff',
+		(c) => c.signerDocuments.handoff(code, handoff),
+		handoff,
+		'array',
+		'signer',
+	],
+	[
+		'POST /v1/signers/approve',
+		(c) => c.signerDocuments.approve(code, { scrolledToEnd: false }),
+		{ scrolled_to_end: false },
+		'array',
+		'signer',
+	],
 	['GET /v1/accounts/{accountId}/document-retention', (c) => c.workspaces.getDocumentRetention(id)],
 	[
 		'PUT /v1/accounts/{accountId}/document-retention',

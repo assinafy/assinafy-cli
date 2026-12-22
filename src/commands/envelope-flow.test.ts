@@ -126,6 +126,105 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			return stdout ? JSON.parse(stdout) : undefined;
 		}
 
+		const approvers = [{ id: 'reviewer', verification_method: 'Whatsapp' }];
+		await run(
+			['assignments', 'create', 'doc', '--signer-ids', 'signer', '--approvers', '{}'],
+			[],
+			true,
+		);
+		expect(JSON.parse(stderr).error.message).toContain('--approvers');
+		const workflowOptions = [
+			'doc',
+			'--signer-ids',
+			'signer',
+			'--allow-handoff',
+			'--approvers',
+			JSON.stringify(approvers),
+		];
+		const assignmentBody = {
+			method: 'virtual',
+			signers: [{ id: 'signer' }],
+			approvers,
+			allow_handoff: true,
+		};
+		for (const action of ['estimate-cost', 'create']) {
+			await run(
+				['assignments', action, ...workflowOptions],
+				[
+					{
+						method: 'POST',
+						path: `/documents/doc/assignments${action === 'create' ? '' : '/estimate-cost'}`,
+						body: assignmentBody,
+						response: { id: 'assignment' },
+					},
+				],
+			);
+		}
+		const preview = {
+			documents: [{ id: 'doc', name: 'Example' }],
+			channels: ['Email'],
+			credits: 0,
+		};
+		const replacement = '/documents/doc/signers/signer/replacement';
+		expect(
+			await run(
+				['assignments', 'preview-replacement', 'doc', 'signer'],
+				[{ method: 'GET', path: replacement, response: preview }],
+			),
+		).toEqual(preview);
+		const change = ['--document-ids', 'doc', '--reason', 'Contact changed', '--yes'];
+		const reviewed = { document_ids: ['doc'], reason: 'Contact changed' };
+		await run(
+			[
+				'assignments',
+				'replace-signer',
+				'doc',
+				'signer',
+				'--new-signer-id',
+				'new',
+				'--max-total-credits',
+				'0',
+				...change,
+			],
+			[
+				{
+					method: 'POST',
+					path: replacement,
+					body: { ...reviewed, signer_id: 'new', max_total_credits: 0 },
+				},
+			],
+		);
+		const participant = { public: true, code: true };
+		const workflow = { role: 'signer', handoff: preview };
+		expect(
+			await run(
+				['signer', 'workflow'],
+				[{ ...participant, method: 'GET', path: '/signers/workflow', response: workflow }],
+			),
+		).toEqual(workflow);
+		await run(
+			['signer', 'handoff', '--full-name', 'Example', '--email', 'new@example.com', ...change],
+			[
+				{
+					...participant,
+					method: 'POST',
+					path: '/signers/handoff',
+					body: { ...reviewed, full_name: 'Example', email: 'new@example.com' },
+				},
+			],
+		);
+		await run(
+			['signer', 'approve', '--scrolled-to-end', '--yes'],
+			[
+				{
+					...participant,
+					method: 'POST',
+					path: '/signers/approve',
+					body: { scrolled_to_end: true },
+				},
+			],
+		);
+
 		const retention = '/accounts/account/document-retention';
 		const visible = { kept: false, deletes_on: null };
 		const kept = { kept: true, deletes_on: null };

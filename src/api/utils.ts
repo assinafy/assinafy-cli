@@ -6,7 +6,10 @@ import type {
 	AssignmentNotificationMethod,
 	AssignmentVerificationMethod,
 	DocumentArtifactName,
+	IAssignmentApprover,
 	IDocumentStatsParams,
+	IHandoffPayload,
+	IReplaceSignerPayload,
 	Logger,
 } from './types.js';
 import { SIGNER_CAPACITIES, type SignerCapacity } from './types.js';
@@ -188,6 +191,7 @@ export function validateExpiration(
 	value: string | number | null | undefined,
 	name = 'expires_at',
 ): void {
+	if (typeof value === 'string' && /^\d+$/.test(value)) value = Number(value);
 	if (value != null && value !== '') requireScheduledTime(value, name);
 }
 
@@ -210,10 +214,57 @@ export function requireScheduledTime(value: string | number, name = 'send_at'): 
 
 /** Reject an invalid email before it reaches an API request body or query. */
 export function requireEmail(value: string | null | undefined): string {
-	if (!value || !EMAIL_RE.test(value)) {
+	if (typeof value !== 'string' || !EMAIL_RE.test(value)) {
 		throw new ValidationError('Invalid email address', { email: value });
 	}
 	return value;
+}
+
+export function validateIds(values: string[], name: string): void {
+	if (
+		!Array.isArray(values) ||
+		!values.length ||
+		values.some((id) => typeof id !== 'string' || !id.trim()) ||
+		new Set(values).size !== values.length
+	)
+		throw new ValidationError(`${name} must contain distinct nonblank IDs`);
+}
+
+export function validateRecipientChange(payload: IHandoffPayload | IReplaceSignerPayload): void {
+	validateIds(payload?.document_ids, 'document_ids');
+	const reason = payload.reason;
+	if (
+		typeof reason !== 'string' ||
+		!reason.trim() ||
+		[...reason].length > 255 ||
+		/<[^>]*>/.test(reason)
+	)
+		throw new ValidationError('reason must contain 1–255 plain text characters');
+}
+
+export function validateOptionalBoolean(value: unknown, name: string): void {
+	if (value !== undefined && typeof value !== 'boolean')
+		throw new ValidationError(`${name} must be a boolean`);
+}
+
+export function validateMessage(value: string | null | undefined): void {
+	if (value != null && typeof value !== 'string')
+		throw new ValidationError('message must be text or null');
+}
+
+export function validateWorkflow(allowHandoff?: boolean, approvers?: IAssignmentApprover[]): void {
+	validateOptionalBoolean(allowHandoff, 'allow_handoff');
+	if (approvers === undefined) return;
+	if (!Array.isArray(approvers)) throw new ValidationError('approvers must be an array');
+	if (!approvers.length) return;
+	validateIds(
+		approvers.map((a) => a?.id),
+		'approvers',
+	);
+	for (const { verification_method } of approvers) {
+		if (verification_method !== undefined && !NOTIFICATION_METHODS.includes(verification_method))
+			throw new ValidationError('Approvers require Email or Whatsapp verification');
+	}
 }
 
 /** Validate the shared verification, notification, and step fields on signer entries. */
@@ -227,9 +278,7 @@ export function validateSignerOptions(input: {
 	if (input.sign_as != null && !SIGNER_CAPACITIES.includes(input.sign_as as SignerCapacity)) {
 		throw new ValidationError('sign_as must be a published signer capacity or null');
 	}
-	if (input.embedded !== undefined && typeof input.embedded !== 'boolean') {
-		throw new ValidationError('embedded must be a boolean');
-	}
+	validateOptionalBoolean(input.embedded, 'embedded');
 	if (
 		input.embedded === true &&
 		input.verification_method !== undefined &&

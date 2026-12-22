@@ -6,6 +6,19 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-22
+
+### Added
+
+- Pre-signing approval for document assignments and one-time signer handoff for documents and envelopes.
+- Participants can check their role and workflow status. Senders can preview and replace a pending signer with an optional invitation credit ceiling.
+
+### Fixed
+
+- Assignment and template expiration accepts Unix seconds supplied as strings.
+- Forced workspace and tag deletion rejects non-boolean values.
+- Invalid signer contacts, invitation messages and tag names are rejected before submission.
+
 ## [2.14.0] - 2026-12-18
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "601cb7f677c6e4b70ab68601e4936a08cc86a2fc46c8fd57763c2242a50661ca",
+  "hash": "6897e521f744f02cedcab55c16e90feae192e2387730dcf1282888bbd477a164",
   "operations": [
     {
       "method": "GET",
@@ -1065,6 +1065,46 @@
       "summary": "Send the certified copy again from an expired link",
       "operationId": "42c416d1645251a04ab906fbb64553ee",
       "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/signers/workflow",
+      "tag": "Signing",
+      "summary": "Read the verified participant's role and hand-off scope",
+      "operationId": "104646a0bee1e6a993311ba080f81272",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/signers/handoff",
+      "tag": "Signing",
+      "summary": "Transfer the pending documents to a new recipient once",
+      "operationId": "142c675d94b4cf3b92e263d7769a24e8",
+      "hasRequestBody": true
+    },
+    {
+      "method": "POST",
+      "path": "/v1/signers/approve",
+      "tag": "Signing",
+      "summary": "Approve the current document without signing",
+      "operationId": "3a13e5e18235fedf1df60772307057bf",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/signers/{signerId}/replacement",
+      "tag": "Assignments",
+      "summary": "Preview a sender replacement and invitation credits",
+      "operationId": "24a7ef771cc3e628471b16ea2c940201",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/documents/{documentId}/signers/{signerId}/replacement",
+      "tag": "Assignments",
+      "summary": "Replace a pending signer with a selected workspace contact",
+      "operationId": "1e1d9368a6f0559aa4e54faa327b24d9",
+      "hasRequestBody": true
     },
     {
       "method": "GET",

@@ -42,8 +42,11 @@ import {
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateExpiration,
+	validateMessage,
+	validateOptionalBoolean,
 } from '../utils.js';
 import { BaseResource } from './base.js';
+import { validateTagName } from './tags.js';
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -379,9 +382,7 @@ export class DocumentResource extends BaseResource {
 		options: { unassignedOnly?: boolean } = {},
 	): Promise<IEmptyResult> {
 		const id = this.requireId(documentId, 'Document ID');
-		if (options.unassignedOnly !== undefined && typeof options.unassignedOnly !== 'boolean') {
-			throw new ValidationError('unassignedOnly must be a boolean');
-		}
+		validateOptionalBoolean(options.unassignedOnly, 'unassignedOnly');
 		return this.call('Failed to delete document', () =>
 			this.http.delete(`/documents/${id}`, {
 				params: cleanParams({ unassigned_only: options.unassignedOnly }),
@@ -412,6 +413,7 @@ export class DocumentResource extends BaseResource {
 		const accId = this.accountId(accountId);
 		const docId = this.requireId(documentId, 'Document ID');
 		if (!Array.isArray(tags)) throw new ValidationError('tags must be an array');
+		tags.forEach(validateTagName);
 		return this.call('Failed to replace document tags', () =>
 			this.http.put(`/accounts/${accId}/documents/${docId}/tags`, { tags }),
 		);
@@ -424,6 +426,7 @@ export class DocumentResource extends BaseResource {
 		if (!Array.isArray(tags) || tags.length === 0) {
 			throw new ValidationError('tags must be a non-empty array');
 		}
+		tags.forEach(validateTagName);
 		return this.call('Failed to add document tags', () =>
 			this.http.post(`/accounts/${accId}/documents/${docId}/tags`, { tags }),
 		);
@@ -467,6 +470,7 @@ export class DocumentResource extends BaseResource {
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
 		validateExpiration(options.expires_at);
+		validateMessage(options.message);
 		if (
 			options.editor_fields !== undefined &&
 			(!Array.isArray(options.editor_fields) ||
@@ -474,11 +478,9 @@ export class DocumentResource extends BaseResource {
 		) {
 			throw new ValidationError('editor_fields must contain field_id and value');
 		}
-		if (
-			options.tags !== undefined &&
-			(!Array.isArray(options.tags) || options.tags.some((tag) => typeof tag !== 'string' || !tag))
-		) {
-			throw new ValidationError('tags must contain non-empty tag names');
+		if (options.tags !== undefined) {
+			if (!Array.isArray(options.tags)) throw new ValidationError('tags must be an array');
+			options.tags.forEach(validateTagName);
 		}
 		await this.validateCertificateTemplateMethod(tmplId, accId, signers);
 		const body: Record<string, unknown> = { ...bodyOptions, signers };

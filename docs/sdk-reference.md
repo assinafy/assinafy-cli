@@ -87,6 +87,8 @@ const publicClient = new AssinafyClient({ allowUnauthenticated: true });
   waitForReady?: boolean;
   expiresAt?: string | number | null;
   requireScrollToEnd?: boolean | null;
+  allowHandoff?: boolean;
+  approvers?: IAssignmentApprover[];
   copyReceivers?: string[];
   reminder?: 'daily' | 'weekly' | null;
   maxTotalCredits?: number;
@@ -213,6 +215,7 @@ Complete creation body (optional controls shown):
 ```ts
 interface ICreateEnvelopePayload {
   name: string; // 1–255 characters, no <
+  allow_handoff?: boolean;
   message?: string | null;
   max_total_credits?: number;
   reminder?: 'daily' | 'weekly' | null;
@@ -234,7 +237,7 @@ interface ICreateEnvelopePayload {
 }
 ```
 
-Signers act in parallel; `step` is not accepted. Every signer must appear on at least one document, and every document signer must be in the envelope's signer list. A certificate signer must be alone on each virtual document they sign. Collect entries use the assignment field format and exactly that document's signers. The server enforces workspace ownership, document readiness, at most 2,000 fields and 100 copy receivers across the envelope. Expiration accepts ISO dates/timestamps or Unix seconds; null, zero or empty text means no expiration. `reminder` schedules `daily` or `weekly` automatic email reminders for the envelope and is checked by estimates without adding reminder cost. Reorder updates must name every current document exactly once; null clears only the message.
+On paid plans, `allow_handoff: true` permits one transfer of all eligible pending documents together. Create, estimate and schedule take the same flag. Envelopes do not accept approvers. Signers act in parallel without `step`. Every signer must appear on at least one document, and every document signer must be in the envelope's signer list. A certificate signer must be alone on each virtual document they sign. Collect entries use the assignment field format and exactly that document's signers. The server enforces workspace ownership, document readiness, at most 2,000 fields and 100 copy receivers across the envelope. Expiration accepts ISO dates/timestamps or Unix seconds; null, zero or empty text means no expiration. `reminder` schedules `daily` or `weekly` automatic email reminders for the envelope and is checked by estimates without adding reminder cost. Reorder updates must name every current document exactly once; null clears only the message.
 
 A complete SDK flow:
 
@@ -486,6 +489,8 @@ The hourly lifecycle uses Brasília calendar days: notice-period alerts, warning
 | `list(params?, accountId?)` | [`GET /assignments?accountId=…`](./api-reference.md#list-assignments) | `PaginatedResult<IAssignment>` |
 | `schedule(documentId, payload)` | `POST /documents/{documentId}/scheduled-sends`; assignment body plus `send_at` | `IScheduledSend` |
 | `signerCapacities(documentId)` | `GET /documents/{documentId}/signer-capacities` | `ISignerCapacity[]` (`{ signer_id, sign_as }`) |
+| `previewReplacement(documentId, signerId)` | [`GET /documents/{documentId}/signers/{signerId}/replacement`](./api-reference.md#preview-a-sender-replacement-and-invitation-credits) | `IReplacementPreview` |
+| `replaceSigner(documentId, signerId, payload)` | [`POST /documents/{documentId}/signers/{signerId}/replacement`](./api-reference.md#replace-a-pending-signer-with-a-selected-workspace-contact) with `IReplaceSignerPayload` | `IEmptyResult` |
 | `notificationHistory(documentId)` | `GET /documents/{documentId}/notification-history` | `ISignerNotificationHistory[]` |
 | `create(documentId, payload)` | [`POST /documents/{documentId}/assignments`](./api-reference.md#create-assignment-request-signatures) | `IAssignment` |
 | `estimateCost(documentId, payload)` | [`POST /documents/{documentId}/assignments/estimate-cost`](./api-reference.md#estimate-assignment-cost) | `IEstimateCostResponse` |
@@ -501,6 +506,8 @@ Assignment payload:
 
 ```ts
 {
+  allow_handoff?: boolean;
+  approvers?: Array<{ id: string; verification_method?: 'Email' | 'Whatsapp' }>;
   method?: 'virtual' | 'collect';
   signers?: Array<string | {
     id?: string;
@@ -524,13 +531,13 @@ Assignment payload:
 }
 ```
 
-For assignments, template sends and expiration updates, `expires_at` accepts an ISO date, timestamp or Unix seconds. Omission, null, zero and an empty string mean no deadline. The deadline must be at least one hour ahead and no later than `2106-02-07T06:28:15Z`. A null assignment credit ceiling removes the cap. A zero ceiling allows only free operations.
+For assignments, template sends and expiration updates, `expires_at` accepts an ISO date, timestamp or Unix seconds (integer or decimal digits in a string). Omission, null, zero and an empty string mean no deadline. The deadline must be at least one hour ahead and no later than `2106-02-07T06:28:15Z`. A null assignment credit ceiling removes the cap. A zero ceiling allows only free operations.
 
 `copy_receiver_ids` is the current request field. The deprecated `copy_receivers` SDK alias remains accepted and is normalized to that wire key; supplying both is rejected locally. `reminder` accepts `daily`, `weekly`, or null and is set only when creating or scheduling the request. Automatic reminders go only by email, can cost credits, and stop after signing, closure, deadline, delivery failure, the server limit, or the signer's `stopReminders` call. `max_total_credits` is a finite non-negative ceiling; `0` allows only a free request. A higher live price returns `409`/`CreditCeilingExceeded` before creation or charging. The high-level helper calls these options `copyReceivers`, `reminder`, and `maxTotalCredits`; CLI `send` and `assignments create` expose `--copy-receivers`, `--reminder`, and `--max-total-credits`. A null balance means unlimited, not zero. `embedded: true` requires Email or Whatsapp verification and the workspace Embed feature; signing links return `url: null`.
 
-Production defaults `notification_methods: []` to `['Email']` and sends an invitation. An empty array is not a way to disable delivery. Choose the intended supported channel explicitly before creating an assignment.
+An omitted or empty `notification_methods` array sends an invitation through the verification method’s default channel. With both options omitted, the default is Email. Choose the intended supported channel explicitly before creating an assignment.
 
-`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id`, and the second bypasses signing-order and certificate-step checks for estimates. Virtual requests require signers. For `collect`, supply at least one field. If signers are omitted, creation, scheduling and estimation use one signer per distinct `entries[].fields[].signer_id`. Include explicit signer descriptors to select verification, notifications, capacity or steps. Each listed signer must own a field. A placement looks like `{"page_id":"example_page","fields":[{"signer_id":"example_signer","field_id":"example_field","display_settings":{"top":10,"left":10,"width":250,"height":90,"fontSize":12}}]}`. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step` and accepts only `method`, `signers`, and `entries`; `estimateCost` skips the create-only step rule and does not send message, expiration, copy receivers, reminders, or a credit ceiling. Assignment lists accept pagination and sort by `created_at` (default), `expires_at` or `id`. Prefix with `-` for descending order. An API key requires the camelCase `accountId` query. An OAuth token identifies the workspace when no ID is configured. Assignment `search` is unsupported and rejected locally.
+`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id`, and the second bypasses signing-order and certificate-step checks for estimates. Virtual requests require signers. For `collect`, supply at least one field. If signers are omitted, creation, scheduling and estimation use one signer per distinct `entries[].fields[].signer_id`. Include explicit signer descriptors to select verification, notifications, capacity or steps. Each listed signer must own a field. A placement looks like `{"page_id":"example_page","fields":[{"signer_id":"example_signer","field_id":"example_field","display_settings":{"top":10,"left":10,"width":250,"height":90,"fontSize":12}}]}`. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step` and accepts `method`, `signers`, `entries`, `approvers` and `allow_handoff`; `estimateCost` skips the create-only step rule and does not send message, expiration, copy receivers, reminders, or a credit ceiling. Assignment lists accept pagination and sort by `created_at` (default), `expires_at` or `id`. Prefix with `-` for descending order. An API key requires the camelCase `accountId` query. An OAuth token identifies the workspace when no ID is configured. Assignment `search` is unsupported and rejected locally.
 
 `estimateResendCost(documentId, assignmentId, signerId)` sends a POST without a body. Its production result is:
 
@@ -611,6 +618,8 @@ Every mutation returns this unwrapped shape (IDs and timestamps shown are synthe
 
 Create payload: `{ full_name: string; email?; whatsapp_phone_number?; government_id?; phone?; cpf?; metadata? }`. Update payload: `{ full_name?; email?; whatsapp_phone_number?; phone?; government_id?; cpf? }`. `government_id` accepts CPF or numeric/alphanumeric CNPJ and is forwarded unchanged for server normalization. `phone`, create-time `cpf`/`metadata`, and update-time `cpf` are compatibility extensions; the `cpf` alias retains its digit-only normalization. New integrations should use the published fields. Creation is idempotent by exact case-insensitive email when email is supplied; full-name-only signers are valid. Existing email matches are reused without updating their government ID; call `update` explicitly when needed. Update `email`, `whatsapp_phone_number` and `government_id` with `null` or `""` to clear them; omitted values stay unchanged. `findByEmail` requests the server maximum of 50 records per page so a capped page cannot end its search early. List params support published `search` and compatible `sort?: 'full_name' | '-full_name'`; ignored sort fields are rejected locally.
 
+For signer creation, handoff and nonempty updates, send WhatsApp numbers as strings containing digits. The API normalizes the number. The upload helper checks the contact before uploading the PDF.
+
 ## Signer-side flows (`client.signerDocuments`)
 
 These methods use the private `signer-access-code` and strip the workspace API key or bearer header. Token-based certified-copy downloads use the private download token instead. `listAsOwner` and `searchAsOwner` call the same routes with the client's API key or bearer token instead; the signer must belong to that workspace. For email or WhatsApp verification, obtain the access code from the verification link and the OTP from the same message. An invitation containing only a document ID and recipient is not an access code. Call `self` and `getAssignment` to confirm the signer and document before submitting a decision; keep each document's verification credentials together.
@@ -625,6 +634,9 @@ These methods use the private `signer-access-code` and strip the workspace API k
 | `download(signerId, documentId, artifact, accessCode?)` | [`GET /signers/{signerId}/documents/{documentId}/download/{artifact}`](./api-reference.md#download-the-document-to-sign) | `Buffer` |
 | `signMultiple(documentIds, accessCode, options?)` | [`PUT /signers/documents/sign-multiple`](./api-reference.md#sign-multiple-documents) | `unknown[]` |
 | `declineMultiple(documentIds, reason, accessCode)` | [`PUT /signers/documents/decline-multiple`](./api-reference.md#decline-multiple-documents) | `unknown[]` |
+| `getWorkflow(accessCode)` | [`GET /signers/workflow`](./api-reference.md#read-the-verified-participants-role-and-hand-off-scope) | `ISignerWorkflow` |
+| `approve(accessCode, options?)` | [`POST /signers/approve`](./api-reference.md#approve-the-current-document-without-signing) with optional `{ scrolled_to_end: boolean }` | `IEmptyResult` |
+| `handoff(accessCode, payload)` | [`POST /signers/handoff`](./api-reference.md#transfer-the-pending-documents-to-a-new-recipient-once) with `IHandoffPayload` | `IEmptyResult` |
 | `self(accessCode)` | [`GET /signers/self`](./api-reference.md#get-current-signer) | `ISignerSelf` |
 | `acceptTerms(accessCode)` | [`PUT /signers/accept-terms`](./api-reference.md#accept-terms-signer) | `ISignerTermsAcceptance \| IStatusResponse` |
 | `setLanguage(accessCode, language)` | [`PUT /signers/language`](./api-reference.md#choose-the-signers-language) with `{ language }` and signer access code | `{ language: 'pt-BR' \| 'en' }` |
@@ -676,6 +688,57 @@ The legacy `download` signature is retained, but the current API permits only `o
 Certified-copy requests deliver to the original signing contact, never an arbitrary recipient. The result is `{ available: boolean, notification_method: "Email" | "Whatsapp", sent_to: string, resends_left: number | null }`. Completion links last seven days and re-sent links last 30 minutes. Use `signer download-copy --artifact pades` for the [PAdES PDF](./api-reference.md#download-the-pades-version-from-a-sent-link) when available. A missing PAdES version returns 404. Email allows one resend every two minutes and ten per 24 hours; WhatsApp allows one resend per signature request. `sent_to` is masked. See the [HTTP reference](./api-reference.md) for refusal payloads. Expired download URLs return 302, surfaced as `ApiError`; the SDK never follows the redirect. CLI `signer certified-copy`, `download-copy`, and `resend-download-link` use `ASSINAFY_SIGNER_ACCESS_CODE` or `ASSINAFY_DOWNLOAD_TOKEN`. Theme and logo need no owner credential. Protect download URLs and the resulting files as private documents.
 
 Before verification, `signer language en-US` saves `en` for the signing page and subsequent messages in this workspace. The signer can also select `pt-BR`. A signer with no saved choice has `language: null` and receives Brazilian Portuguese emails.
+
+### Approvals and recipient changes
+
+On a paid plan, use the same participant list for the estimate and the assignment. Each approver must be a distinct workspace contact, separate from the signers. Supply at least one signer ID even for an estimate with reviewers. Verification defaults to Email and also supports Whatsapp. The sender can allow a one-time handoff independently of approvals.
+
+```ts
+const request = {
+  signers: [{ id: 'example_signer' }],
+  approvers: [{ id: 'example_reviewer', verification_method: 'Email' as const }],
+  allow_handoff: true,
+};
+const estimate = await client.assignments.estimateCost('example_document', request);
+if (!estimate.has_sufficient_resources) throw new Error('Insufficient resources');
+const assignment = await client.assignments.create('example_document', {
+  ...request, max_total_credits: estimate.total_credits,
+});
+```
+
+These calls return the [cost estimate](./api-reference.md#estimate-assignment-cost) and [assignment](./api-reference.md#create-assignment-request-signatures). Scheduling adds `send_at`. The upload helper accepts `approvers` and `allowHandoff`. CLI commands `assignments create`, `assignments estimate-cost` and `send` accept `--approvers` with a JSON array and `--allow-handoff`. A review has no signature field. The separate `sign_as: "Approve"` capacity still requires a signature.
+
+After OTP verification, read `signer workflow` with the participant’s private code. The three participant operations send only the `signer-access-code` query parameter for authentication. Each row shows the full JSON request and the SDK result after unwrapping `data`.
+
+| Action | Request body | Result |
+| --- | --- | --- |
+| `getWorkflow(code)` for a reviewer | None | `{"role":"approver","handoff":null}` |
+| `approve(code, { scrolledToEnd: true })` | `{"scrolled_to_end":true}` | `[]` |
+| `getWorkflow(code)` for an eligible signer | None | `{"role":"signer","handoff":{"documents":[{"id":"example_document","name":"Agreement.pdf"}],"channels":["Email"],"credits":0}}` |
+| `handoff(code, payload)` | `{"document_ids":["example_document"],"full_name":"Example Recipient","reason":"Authorized representative","email":"recipient@example.com"}` | `[]` |
+| `previewReplacement("example_document", "example_signer")` | None | `{"documents":[{"id":"example_document","name":"Agreement.pdf"}],"channels":["Email"],"credits":0}` |
+| `replaceSigner("example_document", "example_signer", payload)` | `{"document_ids":["example_document"],"signer_id":"example_replacement","reason":"New director","max_total_credits":0}` | `[]` |
+
+**Reviewer.** Read the document before deciding. Use `signer approve` to approve without signing. The default body is `{}`. Pass `--scrolled-to-end` only after reaching the end. Approval carries this declaration in JSON. Every reviewer must approve before the first signing step. A rejection with `decline(documentId, assignmentId, code, reason)` stops the request.
+
+**Signer.** A null `handoff` means transfer is unavailable. Only eligible verified Email or Whatsapp signers can transfer. Embedded, certificate and biometric requests are excluded. Supply a new recipient with the contact details required by `channels`. For Whatsapp use `"whatsapp_phone_number":"+5500000000000"`. The original invitation price applies. A zero in the participant view does not guarantee a free invitation. The recipient must verify independently and cannot hand off again.
+
+**Sender.** Use the original sender’s workspace credentials to preview and replace a pending signer. Choose a different existing contact. Review the cost and pass the preview’s `credits` as `max_total_credits` to cap the invitation charge. A future step retains its place and sends no invitation until it opens.
+
+```bash
+# Sender
+assinafy assignments preview-replacement example_document example_signer --json
+assinafy assignments replace-signer example_document example_signer \
+  --new-signer-id example_replacement --document-ids example_document \
+  --reason 'New director' --max-total-credits 0 --json
+
+# Separate participant session with ASSINAFY_SIGNER_ACCESS_CODE
+assinafy signer workflow --json
+assinafy signer handoff --document-ids example_document --full-name 'Example Recipient' \
+  --email recipient@example.com --reason 'Authorized representative' --json
+```
+
+Both transfers require a plain-text reason of 1–255 characters and every pending document ID in the exact order returned. An envelope transfers only outstanding documents. The transfer preserves existing signatures and fields and expires the old pending links. The CLI asks for confirmation before approval or transfer unless given `--yes`. On 409 read the current state and review the new scope before acting. A 403 can indicate plan or role restrictions. A missing pending participant returns 404. A revoked code returns 401 and a closed signing link returns 410.
 
 ### Email and WhatsApp verification
 
@@ -1009,6 +1072,8 @@ Deleting a nonempty team without a destination returns 409. Pass `{ teamId: 'exa
 
 ## Tags (`client.tags`)
 
+Tag names must contain 1–64 characters after trimming and collapsing whitespace. The SDK checks the normalized length and forwards the original text. This also applies to document and template tag names. Forced tag and workspace deletion require the boolean `force: true`. Strings are rejected before any request.
+
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
 | `list({ search? }?, accountId?)` | [`GET /accounts/{accountId}/tags`](./api-reference.md#list-tags) | `ITag[]` |
@@ -1166,7 +1231,7 @@ Verify the raw bytes before parsing; re-serialized JSON does not match. The enve
 
 ## Contract boundaries
 
-- Production OpenAPI publishes 170 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
-- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 170 OpenAPI operations; the API manifest contains only published paths.
+- Production OpenAPI publishes 175 operations. Personal API-key creation is intentionally absent from the SDK; masked lookup and revocation remain available as compatibility methods.
+- Certificate start/complete are deployed production extensions, exposed by `startCertificate` and `completeCertificate` with the signing application's payloads. They supplement the 175 OpenAPI operations; the API manifest contains only published paths.
 - The SDK retains the two template compatibility routes above. Both `sendToken` call forms send the email-only production body.
 - Original signer artifacts require a signer code. Completed copies use private expiring download tokens. Older download call forms remain callable for compatibility; server authorization and lifecycle rules apply.

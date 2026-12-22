@@ -31,6 +31,7 @@ export interface IEnvelopeDocumentPayload {
 
 export interface ICreateEnvelopePayload {
 	name: string;
+	allow_handoff?: boolean;
 	message?: string | null;
 	max_total_credits?: number;
 	reminder?: AutomaticReminder | null;

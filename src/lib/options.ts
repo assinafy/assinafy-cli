@@ -53,6 +53,19 @@ export function addDownloadOptions<
 		.option('--force', 'Overwrite the output file if it already exists');
 }
 
+export function addWorkflowOptions<
+	Args extends unknown[],
+	Opts extends OptionValues,
+	Globals extends OptionValues,
+>(command: Command<Args, Opts, Globals>) {
+	return command
+		.option('--allow-handoff', 'Permit a verified signer to transfer the request once')
+		.option(
+			'--approvers <json>',
+			'JSON array of {id, verification_method?} contacts who must approve before signing',
+		);
+}
+
 /**
  * Attach the mutually-exclusive signer reference flags shared by assignment
  * create/estimate commands. Collect can infer signers from placed fields.
@@ -62,7 +75,7 @@ export function addSignerRefOptions<
 	Opts extends OptionValues,
 	Globals extends OptionValues,
 >(command: Command<Args, Opts, Globals>) {
-	return command
+	return addWorkflowOptions(command)
 		.addOption(
 			new Option(
 				'--signer-ids <csv>',

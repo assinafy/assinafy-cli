@@ -1,7 +1,13 @@
 import { ValidationError } from '../errors.js';
 import type { ICreateTagPayload, IDeleteTagResponse, ITag, IUpdateTagPayload } from '../types.js';
-import { cleanParams, stripEmpty } from '../utils.js';
+import { cleanParams, stripEmpty, validateOptionalBoolean } from '../utils.js';
 import { BaseResource } from './base.js';
+
+export function validateTagName(name: string): void {
+	const normalized = typeof name === 'string' ? name.trim().replace(/\s+/gu, ' ') : '';
+	if (!normalized || [...normalized].length > 64)
+		throw new ValidationError('Tag name must contain 1–64 characters');
+}
 
 /**
  * Workspace-scoped tags used to label documents and templates.
@@ -28,7 +34,7 @@ export class TagResource extends BaseResource {
 
 	/** Create a tag. Throws `ApiError` (409) if the name already exists (case-insensitive). */
 	async create(payload: ICreateTagPayload, accountId?: string): Promise<ITag> {
-		if (!payload.name) throw new ValidationError('Tag name is required');
+		validateTagName(payload.name);
 		const id = this.accountId(accountId);
 		return this.call('Failed to create tag', () =>
 			this.http.post(`/accounts/${id}/tags`, stripEmpty({ ...payload })),
@@ -45,7 +51,10 @@ export class TagResource extends BaseResource {
 		const tid = this.requireId(tagId, 'Tag ID');
 		// Don't strip `color: null` — null is the documented "clear color" signal.
 		const body: Record<string, unknown> = {};
-		if (payload.name !== undefined) body.name = payload.name;
+		if (payload.name !== undefined) {
+			validateTagName(payload.name);
+			body.name = payload.name;
+		}
 		if ('color' in payload) body.color = payload.color;
 		return this.call('Failed to update tag', () =>
 			this.http.put(`/accounts/${id}/tags/${tid}`, body),
@@ -62,6 +71,7 @@ export class TagResource extends BaseResource {
 	): Promise<IDeleteTagResponse> {
 		const id = this.accountId(options.accountId);
 		const tid = this.requireId(tagId, 'Tag ID');
+		validateOptionalBoolean(options.force, 'force');
 		const params = options.force ? { force: 'true' } : undefined;
 		return this.call('Failed to delete tag', () =>
 			this.http.delete(`/accounts/${id}/tags/${tid}`, { params }),

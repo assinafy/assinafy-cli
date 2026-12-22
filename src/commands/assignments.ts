@@ -3,6 +3,7 @@ import type { ICollectAssignmentEntry, ICreateAssignmentPayload, SignerReference
 import { CliError } from '../lib/errors';
 import { saveDownload } from '../lib/files';
 import {
+	parseApprovers,
 	parseCreditCeiling,
 	parseExpiration,
 	parseJsonArray,
@@ -84,6 +85,8 @@ const createCommand = addSignerRefOptions(
 		await runWithClient(command, async ({ client, config }) => {
 			const payload: ICreateAssignmentPayload = {
 				method: opts.method,
+				allow_handoff: opts.allowHandoff,
+				approvers: parseApprovers(opts.approvers),
 				signers: resolveAssignmentSignerRefs(
 					opts.signers,
 					opts.signerIds,
@@ -134,6 +137,8 @@ const estimateCostCommand = addSignerRefOptions(
 			const method = opts.method;
 			const payload: ICreateAssignmentPayload = {
 				method,
+				allow_handoff: opts.allowHandoff,
+				approvers: parseApprovers(opts.approvers),
 				signers: resolveAssignmentSignerRefs(opts.signers, opts.signerIds, method === 'virtual'),
 			};
 			if (opts.entries) {
@@ -312,6 +317,50 @@ export const assignmentsCommand = new Command('assignments')
 	.addCommand(identityVerificationCommand)
 	.addCommand(identityImageCommand)
 	.addCommand(reviewIdentityCommand);
+
+assignmentsCommand.addCommand(
+	new Command('preview-replacement')
+		.description('Review pending documents, required channels and invitation credits')
+		.argument('<documentId>')
+		.argument('<signerId>', 'Current signer')
+		.action(async (documentId, signerId, _opts, command) => {
+			await runWithClient(command, async ({ client, config }) =>
+				printData(await client.assignments.previewReplacement(documentId, signerId), config),
+			);
+		}),
+);
+
+assignmentsCommand.addCommand(
+	new Command('replace-signer')
+		.description('Replace a pending signer with another workspace contact')
+		.argument('<documentId>')
+		.argument('<signerId>', 'Current signer')
+		.requiredOption('--new-signer-id <id>', 'Replacement contact ID')
+		.requiredOption('--document-ids <csv>', 'Pending IDs in preview order')
+		.requiredOption('--reason <text>', 'Reason for the change (1–255 characters)')
+		.option('--max-total-credits <amount>', 'Limit the cost of the invitation')
+		.option('-y, --yes', 'Skip confirmation')
+		.action(async (documentId, signerId, opts, command) => {
+			await runWithClient(command, async ({ client, config }) => {
+				if (
+					!(await confirmDestructive(
+						'Replace the signer, expire old links and allow invitation charges?',
+						Boolean(opts.yes),
+					))
+				)
+					return;
+				printData(
+					await client.assignments.replaceSigner(documentId, signerId, {
+						document_ids: splitList(opts.documentIds)!,
+						signer_id: opts.newSignerId,
+						reason: opts.reason,
+						max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
+					}),
+					config,
+				);
+			});
+		}),
+);
 
 assignmentsCommand.addCommand(
 	new Command('schedule')

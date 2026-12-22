@@ -21,6 +21,8 @@ Commands:
   identity-verification <documentId> <assignmentId> <signerId>      Fetch a signer identity review and its evidence summary
   identity-image [options] <documentId> <assignmentId> <signerId>   Download identity review evidence while the review is open
   review-identity [options] <documentId> <assignmentId> <signerId>  Approve certification or reject and cancel the document after identity review
+  preview-replacement <documentId> <signerId>                       Review pending documents, required channels and invitation credits
+  replace-signer [options] <documentId> <signerId>                  Replace a pending signer with another workspace contact
   schedule [options] <documentId>                                   Schedule an assignment without sending or charging now
   signer-capacities <documentId>                                    Read the capacities signers were assigned
   notification-history <documentId>                                 Read notification delivery/open times
@@ -53,6 +55,10 @@ Arguments:
   documentId                    Document ID
 
 Options:
+  --allow-handoff               Permit a verified signer to transfer the request
+                                once
+  --approvers <json>            JSON array of {id, verification_method?}
+                                contacts who must approve before signing
   --signer-ids <csv>            Comma-separated signer IDs (required for virtual
                                 unless using --signers)
   --signers <json>              JSON array of signer refs, with
@@ -85,6 +91,9 @@ Arguments:
   documentId          Document ID
 
 Options:
+  --allow-handoff     Permit a verified signer to transfer the request once
+  --approvers <json>  JSON array of {id, verification_method?} contacts who must
+                      approve before signing
   --signer-ids <csv>  Comma-separated signer IDs (required for virtual unless
                       using --signers)
   --signers <json>    JSON array of signer refs, with verification_method, step,
@@ -213,6 +222,41 @@ Options:
   --note <note>          Private review note (at most 2000 characters)
   -y, --yes              Skip the confirmation prompt
   -h, --help             display help for command
+```
+
+### `assinafy assignments preview-replacement`
+
+```text
+Usage: assinafy assignments preview-replacement [options] <documentId> <signerId>
+
+Review pending documents, required channels and invitation credits
+
+Arguments:
+  documentId
+  signerId    Current signer
+
+Options:
+  -h, --help  display help for command
+```
+
+### `assinafy assignments replace-signer`
+
+```text
+Usage: assinafy assignments replace-signer [options] <documentId> <signerId>
+
+Replace a pending signer with another workspace contact
+
+Arguments:
+  documentId
+  signerId                      Current signer
+
+Options:
+  --new-signer-id <id>          Replacement contact ID
+  --document-ids <csv>          Pending IDs in preview order
+  --reason <text>               Reason for the change (1–255 characters)
+  --max-total-credits <amount>  Limit the cost of the invitation
+  -y, --yes                     Skip confirmation
+  -h, --help                    display help for command
 ```
 
 ### `assinafy assignments schedule`

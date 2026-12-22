@@ -27,7 +27,10 @@ import {
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
+	validateIds,
+	validateMessage,
 	validateSignerOptions,
+	validateWorkflow,
 } from '../utils.js';
 import { BaseResource } from './base.js';
 
@@ -238,21 +241,6 @@ function validateName(value: string): void {
 		throw new ValidationError('name must contain 1–255 characters without <');
 }
 
-function validateMessage(value: string | null | undefined): void {
-	if (value != null && typeof value !== 'string')
-		throw new ValidationError('message must be text or null');
-}
-
-function validateIds(values: string[], name: string): void {
-	if (
-		!Array.isArray(values) ||
-		!values.length ||
-		values.some((id) => typeof id !== 'string' || !id.trim()) ||
-		new Set(values).size !== values.length
-	)
-		throw new ValidationError(`${name} must contain distinct nonblank IDs`);
-}
-
 function validateDocument(payload: IEnvelopeDocumentPayload): void {
 	if (!payload || typeof payload.id !== 'string' || !payload.id.trim())
 		throw new ValidationError('Document ID is required');
@@ -281,6 +269,7 @@ function validateCreate(payload: ICreateEnvelopePayload): void {
 	validateMessage(payload.message);
 	validateCreditCeiling(payload.max_total_credits);
 	validateAutomaticReminder(payload.reminder);
+	validateWorkflow(payload.allow_handoff);
 	if (
 		!Array.isArray(payload.signers) ||
 		!payload.signers.length ||

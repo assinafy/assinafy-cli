@@ -44,6 +44,7 @@ describe('parseSignerSpec', () => {
 	});
 
 	it('rejects a bare contact mixing letters and digits', () => {
+		expect(() => parseSignerSpec('Example <ana123>')).toThrow(CliError);
 		expect(() => parseSignerSpec('ana123')).toThrow(/Name <email-or-phone>/);
 	});
 

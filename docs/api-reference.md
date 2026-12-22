@@ -6,8 +6,8 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
-- Operations: 170
-- Contract SHA-256: `601cb7f677c6e4b70ab68601e4936a08cc86a2fc46c8fd57763c2242a50661ca`
+- Operations: 175
+- Contract SHA-256: `6897e521f744f02cedcab55c16e90feae192e2387730dcf1282888bbd477a164`
 
 ## Accounts
 
@@ -216,6 +216,16 @@ Example:
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -374,6 +384,16 @@ Retrieve account theme information (branding name, colors, and logo URL).
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -952,6 +972,16 @@ Retrieve the workspace's identity: the person or company behind it (CPF or CNPJ,
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -1083,6 +1113,16 @@ Example:
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 
@@ -1476,6 +1516,16 @@ Which document alerts this workspace sends, set by its owners. Every member can 
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -1603,6 +1653,16 @@ Example:
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -1690,6 +1750,16 @@ Precomputed per-account document-funnel KPIs. `granularity=monthly` (default) re
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 
@@ -1859,7 +1929,7 @@ List documents of the workspace, most recently updated first. Every row includes
 }
 ```
 
-##### 400 — `envelope_id` refused as sent: not text, an entry of `errors`.
+##### 400 — A filter refused as sent, an entry of `errors`: `envelope_id` not text, or another filter sent as a list or an object (such as `search[]=`: `Search must be a string.`).
 
 ```json
 {
@@ -2034,6 +2104,16 @@ Example:
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -2119,7 +2199,7 @@ Search documents of the workspace, returning a compact representation (no expand
 }
 ```
 
-##### 400 — `envelope_id` refused as sent: not text, an entry of `errors`.
+##### 400 — A filter refused as sent, an entry of `errors`: `envelope_id` not text, or another filter sent as a list or an object (such as `search[]=`: `Search must be a string.`).
 
 ```json
 {
@@ -3125,6 +3205,23 @@ Example:
 }
 ```
 
+##### 400 — A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space), in `errors` naming `name`; nothing is attached.
+
+```json
+{
+    "status": 400,
+    "data": null,
+    "message": "Full Name cannot be blank.",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 404 — The document is not found: not in the workspace, or of a team the member does not see.
 
 ```json
@@ -3216,6 +3313,23 @@ Example:
             "documents_count": 0,
             "templates_count": 0,
             "default_for_templates_count": 0
+        }
+    ]
+}
+```
+
+##### 400 — A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space), in `errors` naming `name`; nothing is attached.
+
+```json
+{
+    "status": 400,
+    "data": null,
+    "message": "Full Name cannot be blank.",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
         }
     ]
 }
@@ -3809,7 +3923,7 @@ Example:
 }
 ```
 
-##### 400 — The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
+##### 400 — The roles, signers, methods or editor fields sent cannot make a document, `team_id` names no team of the workspace, one the member does not belong to, or another team than the template's (`A document from a template filed under a team goes under that team.`), the template's team is not one the member belongs to, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `Signer id or email is required.`). A field refused by name, such as an attribute it doesn't take, a `name` or `message` that is not text, a signer's `name` or `whatsapp_phone_number` sent with an `email` that is not text (a list or an object), `tags` or `team_id`, comes with `errors`; a refused signer, role or editor field (`Invalid email.`, `Name is required.`) carries `message` only, and a refused CPF is named in `message`. A `Signer` role's `sign_as` that isn't one of the codes answers `sign_as must be one of: …`, and an `id` sent with it that is empty or neither text nor a number `Signer ID must be a string.`, as any `id` that is a list or an object; a copy receiver's `sign_as` is ignored. One signer on two roles answers `The same signer cannot be assigned to more than one role.`, named by `id` or by an `email` a signer holds; an `email` no signer holds yet answers it when sent on two `Signer` roles (letter case aside), unless they are its two capacities: two different `sign_as`, after every other check. The one exception: a signer may also be the copy receiver. On a template with placed signer fields, whose fields carry no `sign_as`, that `email` is refused on two `Signer` roles whatever their `sign_as`.
 
 ```json
 {
@@ -4161,12 +4275,14 @@ For **virtual**, the document may be in `uploaded`, `metadata_processing` or `me
 
 Fields (`application/json`):
 
+- `allow_handoff` (boolean) — Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.
+- `approvers` (array) — Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.
 - `method` (string) — `virtual` (the default) signs without input fields; `collect` places input fields on pages. Signers with `DigitalCertificate` verification need `virtual` (`collect` returns `400`).
 - `signers` (array) — Required for `virtual`, with at least one signer. For `collect` it may be left out: the signers are the ones on the placed fields, and one listed here, to set its methods, step, capacity or `embedded`, must own a field (`400` otherwise).
 - `entries` (array) — Required for `collect`: field placements per page, at least one field in all (`400` otherwise). In `collect`, every signer listed in `signers` must appear once (a contact listed twice, once per capacity, as `signers[].id` says) and own at least one field here; otherwise `400`.
 - `message` (string) — Text included in the invitation, by e-mail or WhatsApp.
 - `expires_at` (string or integer or null) — An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.
-- `copy_receiver_ids` (array) — IDs of the workspace's signers who receive a copy of the signed document. An empty or unknown ID answers `400`.
+- `copy_receiver_ids` (array) — IDs of the workspace contacts selected to receive a copy of the signed document. A copy recipient without an email address is accepted by ID but receives no copy by email. An empty or unknown ID answers `400`.
 - `reminder` (string or null) — Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification methods include `Email` and who have an e-mail address (an invitation that lists no notification method, as older ones may, counts as `Email`), and are charged as a manual e-mail reminder (one the balance can't pay is skipped, and tried again the next hour). Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and while the last e-mail of their request bounced for good or was reported as spam (a later e-mail sent, as a manual reminder to a corrected address, lets them go on). Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.
 - `require_scroll_to_end` (boolean or null) — `true`: each signer must scroll the document to its end on the signing page before signing. The page holds its signing action until then and signs with `?scrolled_to_end=true`, its statement that the signer did; every signing route, signing several documents at once and with a digital certificate included, refuses this document's signature without it, with `400` and code `ScrollToEndRequired`. The signer's row of the certificate page reads "O signatário declarou ter percorrido o documento até o fim": the page's statement, not a proof. `false`, `null` or left out, signing as before; anything but a JSON boolean (text such as `"true"` included) answers `400`. Set on creation only; the signing page reads it with `GET /v1/sign?expand=require_scroll_to_end`.
 - `max_total_credits` (number or null) — Optional ceiling on what this request may spend (`null` or left out, none): refused with `409` and code `CreditCeilingExceeded`, nothing charged, when its `total_credits` is above this. Send the `total_credits` of the last estimate. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it.
@@ -4736,7 +4852,7 @@ Example — Create with input fields, one contact signing in two capacities (met
 }
 ```
 
-##### 400 — The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
+##### 400 — The body cannot make an assignment: a signer, copy receiver, method, step, page, field, expiration or reminder is missing or invalid, `message` is not text (`Message must be a string.`), a `page_id` or `field_id` is a list or an object (`The field_id must be a single value.`), a `display_settings` is text that holds no JSON object (`Give display_settings as an object.`), `require_scroll_to_end` is not a JSON boolean, the document is not ready or already has one, or the workspace lacks the documents (`InsufficientDocuments`) or credits (`InsufficientCredits`) it needs (e.g. `At least one signer is required.`).
 
 ```json
 {
@@ -4868,7 +4984,9 @@ Identity document verification, per plan:
 
 Fields (`application/json`):
 
-- `method` (string) — Send the method you will create the assignment with. With `collect`, a `DigitalCertificate` signer returns `400`, because certificate signing works only on `virtual` assignments.
+- `allow_handoff` (boolean) — Paid plans only. A verified Email or Whatsapp signer can transfer once, without further approval. The original channels and invitation prices apply.
+- `approvers` (array) — Paid plans only. Distinct workspace contacts who review before the first signing step. Everyone must approve. A rejection stops the document. At least one signer remains required.
+- `method` (string) — Send the method you will create the assignment with. Defaults to `virtual`, as on Create assignment. With `collect`, a `DigitalCertificate` signer returns `400`, because certificate signing works only on `virtual` assignments.
 - `signers` (array) — Required for `virtual`; each entry may be `{}` to default to Email.
 - `entries` (array) — Required for `collect`.
 
@@ -4876,6 +4994,13 @@ Example:
 
 ```json
 {
+    "allow_handoff": true,
+    "approvers": [
+        {
+            "id": "example_id_8",
+            "verification_method": "Email"
+        }
+    ],
     "method": "virtual",
     "signers": [
         {
@@ -4927,7 +5052,7 @@ Example:
 }
 ```
 
-##### 400 — The body cannot make an assignment: the same checks of signers, methods and steps as creating it (and, for a contact listed twice, once per capacity, of their fields with `collect`), and the document must be able to take one (e.g. `At least one signer is required.`).
+##### 400 — The body cannot make an assignment: the same checks of signers, methods and steps as creating it (and, for a contact listed twice, once per capacity, of their fields with `collect`), with `collect` each field's `display_settings` text as creating it checks it (`Give display_settings as an object.`), and the document must be able to take one (e.g. `At least one signer is required.`).
 
 ```json
 {
@@ -5836,7 +5961,7 @@ Example:
 }
 ```
 
-##### 400 — `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; or the request refused as **Estimate assignment cost** refuses it.
+##### 400 — `send_at` missing, unreadable, less than an hour or more than 90 days ahead; an `expires_at` less than two hours after it; the document already has an assignment, or a scheduled send pending or being sent; a `reminder` other than `daily`, `weekly` or `null`; a `require_scroll_to_end` other than `true`, `false` or `null`; a `message` that is not text, in `errors`; or the request refused as **Estimate assignment cost** refuses it.
 
 ```json
 {
@@ -6188,6 +6313,126 @@ Makes a `pending` scheduled send's request now rather than at `send_at`: as **Cr
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
+### Preview a sender replacement and invitation credits
+
+`GET /v1/documents/{documentId}/signers/{signerId}/replacement`
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+| `signerId` | path | string | yes |  |
+
+#### Responses
+
+##### 200 — Pending documents in order, required channels and credits.
+
+##### 404 — Pending participant not found.
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "data": null,
+    "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+```json
+{
+    "status": 403,
+    "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
+### Replace a pending signer with a selected workspace contact
+
+`POST /v1/documents/{documentId}/signers/{signerId}/replacement`
+
+**Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
+
+#### Parameters
+
+| Name | In | Type | Required | Description |
+|---|---|---|---|---|
+| `documentId` | path | string | yes | Document ID. |
+| `signerId` | path | string | yes |  |
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `document_ids` (array, required)
+- `signer_id` (string, required)
+- `reason` (string, required)
+- `max_total_credits` (number)
+
+Example:
+
+```json
+{
+    "document_ids": [
+        "example_id_8"
+    ],
+    "signer_id": "example_id_8",
+    "reason": "string",
+    "max_total_credits": 0
+}
+```
+
+#### Responses
+
+##### 200 — Replaced. Existing signatures and fields are preserved.
+
+##### 409 — The pending document list or recipient changed.
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "data": null,
+    "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 403 — Authenticated but not allowed to perform this action: for example, the member's role does not reach it (an owner's route, or most changes for a `read_only` member), the membership is deactivated, or an OAuth app's token lacks the scope (`InsufficientScope`) or may not reach the route.
+
+```json
+{
+    "status": 403,
+    "message": "You are not allowed to perform this action.",
+    "data": null
 }
 ```
 
@@ -6796,6 +7041,16 @@ List the contract terms tracked on the workspace's documents, most recently upda
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -8034,6 +8289,16 @@ The workspace's teams, by name. A document or envelope filed under a team is see
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -8130,6 +8395,16 @@ Example:
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 
@@ -9047,6 +9322,16 @@ List the origins allowed to embed the workspace's signing pages, oldest first. R
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -9135,6 +9420,16 @@ Example:
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 
@@ -9609,6 +9904,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string or null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `allow_handoff` (boolean) — Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.
 - `reminder` (string or null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
@@ -9620,6 +9916,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "allow_handoff": true,
     "reminder": "weekly",
     "signers": [
         {
@@ -9720,7 +10017,7 @@ Example:
 }
 ```
 
-##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, a balance too low for the envelope, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors` (a list refused as a whole is not read item by item), an item of a list named by its index (`documents[1].signer_ids`): `name`; `message` (not text); `reminder` (other than `daily`, `weekly` or `null`); `signers` and `documents` (missing, empty, not a list, or more than 20 signers or 20 documents; `documents` also when its documents hold more than 2,000 fields between them, a virtual document's being one per signer, or more than 100 copy receivers); `signers[i].id` (missing, listed twice, not a signer of the workspace, or on no document); `signers[i].verification_method` (not a code); `signers[i].notification_methods` (not a list of codes); `signers[i].step` (sent at all); `signers[i].sign_as` (not one of the codes, matched exactly as on an assignment); `documents[i].id` (missing, listed twice, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `documents[i].method` (other than `virtual` or `collect`); `documents[i].entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `documents[i].entries[j].fields[k].display_settings` (text that holds no JSON object); `documents[i].expires_at` (not text, a number or null); `documents[i].signer_ids` (missing, not a list of ids, a signer not listed once in `signers`, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer). A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a method code the platform doesn't know, a verification and notification that don't pair, a signer without the e-mail or WhatsApp number their method needs, an `embedded` other than `true`, `false`, `1` or `0` (`null` reads as left out, as on an assignment) or set for a signer verified other than by Email or WhatsApp, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment; a balance too low for the envelope also with its `code`, `InsufficientDocuments` or `InsufficientCredits`.
 
 ```json
 {
@@ -9832,6 +10129,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string or null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `allow_handoff` (boolean) — Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.
 - `reminder` (string or null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
@@ -9843,6 +10141,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "allow_handoff": true,
     "reminder": "weekly",
     "signers": [
         {
@@ -10816,7 +11115,7 @@ Example:
 }
 ```
 
-##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
+##### 400 — Refused as sent; nothing was created or charged. Each field at fault is an entry of `errors`: `id` (missing, or a document that can't take the assignment: not found, not `metadata_ready`, or already assigned); `method` (other than `virtual` or `collect`); `entries` (missing for `collect`, or not a list of pages with fields naming their `signer_id`); `entries[j].fields[k].display_settings` (text that holds no JSON object); `signer_ids` (missing, not a list of ids, listed twice, not a signer of the envelope's documents, for `collect` not exactly the signers on its fields, or a digital-certificate signer on a `collect` document or with another signer); `expires_at` (not text, a number or null); a null `field` when the envelope already has 20 documents or has had 60 in all, ones taken out included, or would hold more than 2,000 fields (a virtual document's being one per signer) or more than 100 copy receivers with this one. A page or field the assignment doesn't find on a `collect` document (or a `page_id` or `field_id` that is a list or an object), a balance too low, an `expires_at` or `copy_receiver_ids` the assignment refuses, and a document another request assigned or put back into processing meanwhile answer `400` with `message` only, as on an assignment.
 
 ```json
 {
@@ -11048,6 +11347,7 @@ Fields (`application/json`):
 - `name` (string, required) — What the invitation calls what is being signed, in place of a document's name. `<` is refused (`400`).
 - `message` (string or null) — Optional message sent to every signer; their invitation adds the names of the documents they are on.
 - `max_total_credits` (number) — Optional ceiling on what this request may spend, as on an assignment: refused with `409` and code `CreditCeilingExceeded`, nothing created or charged, when the envelope's total credits are above it. A value that is not a number of credits, zero or more, answers `400`; numeric text counts, as a form-encoded body sends it. The estimate ignores it.
+- `allow_handoff` (boolean) — Paid plans only. A verified Email or Whatsapp signer can transfer all remaining eligible documents in the envelope once. One invitation is charged at the original channel price.
 - `reminder` (string or null) — Automatic e-mail reminders, as on an assignment, for the whole envelope: each signer gets one for all their documents of it still to sign, from their invitation, and stopping them stops the envelope's. A document added later takes the envelope's. Left out or `null`, none; anything else answers `400`, and any on the free plan `403` (`PlanRestricted`). The estimate checks it and prices nothing for it.
 - `signers` (array, required) — Every signer of the envelope, once, by id: up to 20. They all sign at once: an envelope takes no `step`.
 - `documents` (array, required) — The documents, in the order the envelope lists them: up to 20.
@@ -11060,6 +11360,7 @@ Example:
     "name": "Contrato de prestação de serviços",
     "message": "Segue o contrato e seus anexos.",
     "max_total_credits": 1.5,
+    "allow_handoff": true,
     "reminder": "weekly",
     "signers": [
         {
@@ -11351,7 +11652,7 @@ Example:
 }
 ```
 
-##### 400 — A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
+##### 400 — A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` that is not text or is over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
 
 ```json
 {
@@ -14538,7 +14839,7 @@ List the documents a signer is party to. Accepts either the signer access code o
 }
 ```
 
-##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 ```json
 {
@@ -14667,7 +14968,7 @@ Search the documents a signer is party to (compact representation). Accepts eith
 }
 ```
 
-##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, an entry of `errors`.
+##### 400 — With a signer access code, the signer's step has not started yet (sequential signing), the signer's code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not yet confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`); or `envelope_id` is not text, or another filter is sent as a list or an object (such as `search[]=`), an entry of `errors`.
 
 ```json
 {
@@ -15044,6 +15345,162 @@ Used by the page an expired download link leads to. Works with the link's token 
 }
 ```
 
+### Read the verified participant's role and hand-off scope
+
+`GET /v1/signers/workflow`
+
+**Authentication:** signer access code (`signer-access-code` query or body parameter).
+
+#### Responses
+
+##### 410 — With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+```json
+{
+    "status": 410,
+    "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+    "data": null
+}
+```
+
+##### 200 — Role signer or approver. A null handoff means transfer is unavailable.
+
+##### 401 — Missing or revoked signing code.
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
+### Transfer the pending documents to a new recipient once
+
+`POST /v1/signers/handoff`
+
+**Authentication:** signer access code (`signer-access-code` query or body parameter).
+
+#### Request Body (required)
+
+Fields (`application/json`):
+
+- `document_ids` (array, required)
+- `full_name` (string, required)
+- `reason` (string, required)
+- `email` (string)
+- `whatsapp_phone_number` (string)
+
+Example:
+
+```json
+{
+    "document_ids": [
+        "example_id_8"
+    ],
+    "full_name": "Example User",
+    "reason": "string",
+    "email": "user12@example.com",
+    "whatsapp_phone_number": "+5500000000000"
+}
+```
+
+#### Responses
+
+##### 410 — With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+```json
+{
+    "status": 410,
+    "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+    "data": null
+}
+```
+
+##### 200 — Transferred. The old pending links have expired.
+
+##### 409 — The pending document list changed.
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "data": null,
+    "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
+### Approve the current document without signing
+
+`POST /v1/signers/approve`
+
+For verified approvers only. To reject, use the existing assignment rejection with decline_reason.
+
+**Authentication:** signer access code (`signer-access-code` query or body parameter).
+
+#### Request Body
+
+Fields (`application/json`):
+
+- `scrolled_to_end` (boolean)
+
+Example:
+
+```json
+{
+    "scrolled_to_end": true
+}
+```
+
+#### Responses
+
+##### 410 — With a signer access code: the code is closed, because its signer finished (for a document of an envelope, every document of it they are on) more than 30 minutes ago. It still shows the signer's status and asks for the certified copy (`GET /v1/sign`).
+
+```json
+{
+    "status": 410,
+    "message": "This signing link is closed. The signed document can be sent again from the signing page.",
+    "data": null
+}
+```
+
+##### 200 — The review is recorded.
+
+##### 409 — Review is no longer pending.
+
+##### 401 — Missing or invalid credentials.
+
+```json
+{
+    "status": 401,
+    "data": null,
+    "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 500 — Unexpected server error.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
 ## Signers
 
 ### List signers
@@ -15086,6 +15543,23 @@ List the signers of a workspace.
 }
 ```
 
+##### 400 — A filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
+
+```json
+{
+    "status": 400,
+    "data": null,
+    "message": "Full Name cannot be blank.",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -15102,6 +15576,16 @@ List the signers of a workspace.
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -15204,6 +15688,16 @@ Example:
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -15523,6 +16017,23 @@ List the tags of a workspace.
 }
 ```
 
+##### 400 — A filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
+
+```json
+{
+    "status": 400,
+    "data": null,
+    "message": "Full Name cannot be blank.",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -15539,6 +16050,16 @@ List the tags of a workspace.
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -15649,6 +16170,16 @@ Example:
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -15946,7 +16477,7 @@ In a workspace with teams, a template filed under a team the member does not bel
 }
 ```
 
-##### 400 — A `status` that does not exist.
+##### 400 — A `status` that does not exist; or a filter sent as a list or an object (such as `search[]=`), in `errors` (`Search must be a string.`).
 
 ```json
 {
@@ -15972,6 +16503,16 @@ In a workspace with teams, a template filed under a team the member does not bel
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -16041,6 +16582,16 @@ Retrieve the account's oldest webhook endpoint — which events it is subscribed
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -16152,6 +16703,16 @@ Example:
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -16215,6 +16776,16 @@ Deactivate the account's oldest webhook endpoint. While inactive, no events are 
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
+    "data": null
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
     "data": null
 }
 ```
@@ -16348,6 +16919,23 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
 }
 ```
 
+##### 400 — `endpoint_id`, `event` or `delivered` sent as a list or an object (such as `event[]=`), in `errors` (`Event must be a string.`); `from` or `to` sent as a list or an object (`From must be an integer.`).
+
+```json
+{
+    "status": 400,
+    "data": null,
+    "message": "Full Name cannot be blank.",
+    "errors": [
+        {
+            "field": "full_name",
+            "code": "Required",
+            "message": "Full Name cannot be blank."
+        }
+    ]
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -16355,6 +16943,16 @@ Retrieve the delivery history for webhooks sent to the account's endpoints — u
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 
@@ -16536,6 +17134,16 @@ List the account's webhook endpoints, oldest first. Requires the `account:read` 
 }
 ```
 
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
+}
+```
+
 ##### 500 — Unexpected server error.
 
 ```json
@@ -16650,6 +17258,16 @@ Example:
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
+}
+```
+
+##### 404 — The workspace does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "Account not found.",
+    "data": null
 }
 ```
 

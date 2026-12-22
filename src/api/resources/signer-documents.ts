@@ -8,6 +8,7 @@ import type {
 	IDocumentListItem,
 	IDocumentListResponse,
 	IEmptyResult,
+	IHandoffPayload,
 	IIdentityVerificationSession,
 	IIdentityVerificationState,
 	ISigner,
@@ -15,6 +16,7 @@ import type {
 	ISignerDocumentListParams,
 	ISignerSelf,
 	ISignerTermsAcceptance,
+	ISignerWorkflow,
 	ISignFieldEntry,
 	ISigningDocument,
 	IStartIdentityVerificationPayload,
@@ -27,17 +29,23 @@ import {
 	requireDocumentArtifactName,
 	requireSignerImageType,
 	signerAccessConfig,
+	validateOptionalBoolean,
+	validateRecipientChange,
 } from '../utils.js';
 import { BaseResource } from './base.js';
+import { validateCreateSignerPayload } from './signers.js';
 
 interface SigningOptions {
 	scrolledToEnd?: boolean;
 }
 
+function scrollDeclaration(options: SigningOptions) {
+	validateOptionalBoolean(options.scrolledToEnd, 'scrolledToEnd');
+	return { scrolled_to_end: options.scrolledToEnd };
+}
+
 function signingConfig(code: string, options: SigningOptions) {
-	if (options.scrolledToEnd !== undefined && typeof options.scrolledToEnd !== 'boolean')
-		throw new ValidationError('scrolledToEnd must be a boolean');
-	return signerAccessConfig(code, { scrolled_to_end: options.scrolledToEnd });
+	return signerAccessConfig(code, scrollDeclaration(options));
 }
 
 /**
@@ -46,6 +54,34 @@ function signingConfig(code: string, options: SigningOptions) {
  * downloads strip owner headers; the current API requires a signer code for originals.
  */
 export class SignerDocumentsResource extends BaseResource {
+	/** Read the verified participant's role and current transfer scope. */
+	async getWorkflow(signerAccessCode: string): Promise<ISignerWorkflow> {
+		const code = this.requireId(signerAccessCode, 'signer-access-code');
+		return this.call('Failed to read signer workflow', () =>
+			this.http.get('/signers/workflow', signerAccessConfig(code)),
+		);
+	}
+
+	/** Transfer all eligible pending documents once, invalidating the old links. */
+	async handoff(signerAccessCode: string, payload: IHandoffPayload): Promise<IEmptyResult> {
+		const code = this.requireId(signerAccessCode, 'signer-access-code');
+		validateRecipientChange(payload);
+		validateCreateSignerPayload(payload);
+		if (!payload.email && !payload.whatsapp_phone_number)
+			throw new ValidationError('Provide the new recipient’s email or whatsapp_phone_number');
+		return this.call('Failed to transfer signing request', () =>
+			this.http.post('/signers/handoff', payload, signerAccessConfig(code)),
+		);
+	}
+
+	/** Approve without signing. This endpoint takes the declaration in the JSON body. */
+	async approve(signerAccessCode: string, options: SigningOptions = {}): Promise<IEmptyResult> {
+		const code = this.requireId(signerAccessCode, 'signer-access-code');
+		return this.call('Failed to approve document', () =>
+			this.http.post('/signers/approve', scrollDeclaration(options), signerAccessConfig(code)),
+		);
+	}
+
 	/** `GET /signers/{signer_id}/document?signer-access-code=…` */
 	async getCurrent(
 		signerId: string,

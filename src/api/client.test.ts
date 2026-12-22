@@ -272,12 +272,16 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 			source: { buffer: Buffer.from('%PDF-1.7'), fileName: 'contract.pdf' },
 			waitForReady: false,
 			teamId: 'legal',
+			allowHandoff: true,
+			approvers: [{ id: 'reviewer' }],
 			signers: [{ name: 'Ana Lima', whatsapp_phone_number: '+5500000000000' }],
 		});
 
 		expect(client.documents.upload).toHaveBeenCalledWith(expect.anything(), { teamId: 'legal' });
 		expect(createAssignment).toHaveBeenCalledWith('document1', {
 			method: 'virtual',
+			allow_handoff: true,
+			approvers: [{ id: 'reviewer' }],
 			signers: [
 				{
 					id: 'signer1',

@@ -4,12 +4,14 @@ import { requireAccountId } from '../lib/client';
 import { CliError } from '../lib/errors';
 import {
 	collect,
+	parseApprovers,
 	parseCreditCeiling,
 	parseExpiration,
 	parseJsonArray,
 	parseJsonObject,
 	splitList,
 } from '../lib/json';
+import { addWorkflowOptions } from '../lib/options';
 import { printData, printSuccess } from '../lib/output';
 import { runWithClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
@@ -28,13 +30,10 @@ export function parseSignerSpec(spec: string): IUploadAndRequestSignaturesSigner
 	const match = spec.match(/^\s*(.*?)\s*<\s*([^>]*)\s*>\s*$/);
 	const name = match?.[1]?.trim();
 	const contact = (match?.[2] ?? spec).trim();
-	if (!contact) {
-		throw new CliError(`Invalid --signer "${spec}". Use "Name <email-or-phone>".`);
-	}
 	const isEmail = contact.includes('@');
-	if (!match && !isEmail && !phonePattern.test(contact)) {
+	if (!isEmail && !phonePattern.test(contact)) {
 		throw new CliError(
-			`Invalid --signer "${spec}". A bare contact must be an email or a phone number. Use "Name <email-or-phone>".`,
+			'Invalid --signer. Use an email, a phone number or "Name <email-or-phone>".',
 		);
 	}
 	const signer: IUploadAndRequestSignaturesSigner = { name: name || contact };
@@ -59,7 +58,7 @@ export function resolveSigners(
 	return signerSpecs.map(parseSignerSpec);
 }
 
-export const sendCommand = new Command('send')
+export const sendCommand = addWorkflowOptions(new Command('send'))
 	.description('Upload a PDF, create signers, and request signatures in one step')
 	.argument('<file>', 'Path to the PDF file')
 	.addOption(
@@ -97,6 +96,8 @@ export const sendCommand = new Command('send')
 				accountId,
 				waitForReady: opts.wait,
 				teamId: opts.teamId,
+				allowHandoff: opts.allowHandoff,
+				approvers: parseApprovers(opts.approvers),
 			};
 			if (opts.message) params.message = opts.message;
 			params.maxTotalCredits = parseCreditCeiling(opts.maxTotalCredits);

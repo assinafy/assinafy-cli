@@ -33,6 +33,7 @@ import {
 	documentStatsParams,
 	requireEmail,
 	validateBooleanMap,
+	validateOptionalBoolean,
 } from '../utils.js';
 import { BaseResource } from './base.js';
 
@@ -242,8 +243,7 @@ export class WorkspaceResource extends BaseResource {
 	async update(accountId: string, payload: IUpdateWorkspacePayload): Promise<IWorkspaceResponse> {
 		const id = this.requireId(accountId, 'Account ID');
 		validateNotificationSender(payload.notification_sender_type);
-		if (payload.require_mfa !== undefined && typeof payload.require_mfa !== 'boolean')
-			throw new ValidationError('require_mfa must be a boolean');
+		validateOptionalBoolean(payload.require_mfa, 'require_mfa');
 		return this.call('Failed to update workspace', () => this.http.put(`/accounts/${id}`, payload));
 	}
 
@@ -255,6 +255,7 @@ export class WorkspaceResource extends BaseResource {
 	 */
 	async delete(accountId: string, options: { force?: boolean } = {}): Promise<IEmptyResult> {
 		const id = this.requireId(accountId, 'Account ID');
+		validateOptionalBoolean(options.force, 'force');
 		return this.call('Failed to delete workspace', () =>
 			this.http.delete(`/accounts/${id}`, options.force ? { data: { force: true } } : undefined),
 		);

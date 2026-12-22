@@ -283,15 +283,50 @@ export type SignerReference =
 			signer_id?: string;
 			sign_as?: SignerCapacity | null;
 			verification_method?: AssignmentVerificationMethod;
-			/** Production defaults an empty array to Email; it does not disable invitations. */
+			/** Empty means infer the channel from verification, with Email as the default. */
 			notification_methods?: AssignmentNotificationMethod[];
 			embedded?: boolean;
 			/** Integer signing-order value forwarded to the assignment API. */
 			step?: number;
 	  };
 
+export interface IAssignmentApprover {
+	id: string;
+	verification_method?: 'Email' | 'Whatsapp';
+}
+
+export interface IReplacementPreview {
+	documents: Array<{ id: string; name: string | null }>;
+	channels: Array<'Email' | 'Whatsapp'>;
+	credits: number;
+}
+
+export interface ISignerWorkflow {
+	role: 'signer' | 'approver';
+	handoff: IReplacementPreview | null;
+}
+
+interface IRecipientChange {
+	/** All pending document IDs in the exact order reviewed. */
+	document_ids: string[];
+	reason: string;
+}
+
+export interface IReplaceSignerPayload extends IRecipientChange {
+	signer_id: string;
+	max_total_credits?: number;
+}
+
+export interface IHandoffPayload extends IRecipientChange {
+	full_name: string;
+	email?: string;
+	whatsapp_phone_number?: string;
+}
+
 /** Payload for creating an assignment. */
 export interface ICreateAssignmentPayload {
+	allow_handoff?: boolean;
+	approvers?: IAssignmentApprover[];
 	require_scroll_to_end?: boolean | null;
 	method?: AssignmentMethod;
 	/** Reject the send if its total credit cost exceeds this ceiling. */

@@ -169,6 +169,8 @@ describe('document expiry formats', () => {
 	it.each([
 		0,
 		1893456000,
+		'1893456000',
+		'0',
 		'',
 		null,
 		'2028-02-29',
@@ -208,6 +210,98 @@ it('validates derived workflow notification defaults before uploading', async ()
 			signers: [{ name: 'Example Signer', phone: '+5500000000000', verification_method: 'Email' }],
 		}),
 	).rejects.toBeInstanceOf(ValidationError);
+	expect(adapter).not.toHaveBeenCalled();
+});
+
+it('rejects invalid workflow options before creating resources', async () => {
+	const { client, adapter } = clientWithResponse({});
+	for (const approvers of [
+		[{ id: 'review' }, { id: 'review' }],
+		[{ id: ' ' }],
+		[{ id: 'review', verification_method: 'DigitalCertificate' as never }],
+	]) {
+		await expect(
+			client.uploadAndRequestSignatures({
+				source: { buffer: Buffer.from('%PDF-1.7'), fileName: 'example.pdf' },
+				signers: [{ name: 'Example User', email: 'user@example.com' }],
+				approvers,
+			}),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
+	for (const extra of [
+		{ approvers: [{ id: 'signer' }] },
+		{ allow_handoff: 'false' },
+		{ message: [] },
+	]) {
+		await expect(
+			client.assignments.estimateCost('doc', { signers: ['signer'], ...extra } as never),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
+	await expect(
+		client.assignments.estimateCost('doc', { signers: [{}], approvers: [{ id: 'review' }] }),
+	).rejects.toBeInstanceOf(ValidationError);
+	expect(adapter).not.toHaveBeenCalled();
+});
+
+it('keeps participant codes separate from owner credentials and preserves the reviewed order', async () => {
+	const preview = {
+		documents: [
+			{ id: 'b', name: 'B' },
+			{ id: 'a', name: 'A' },
+		],
+		channels: ['Email'],
+		credits: 0,
+	};
+	const { client, adapter } = clientWithResponse({ role: 'signer', handoff: preview });
+	const workflow = await client.signerDocuments.getWorkflow('code');
+	expect(workflow.handoff).toEqual(preview);
+	const payload = {
+		document_ids: workflow.handoff!.documents.map((d) => d.id),
+		full_name: 'Example',
+		email: 'user@example.com',
+		reason: 'ö'.repeat(255),
+	};
+	await client.signerDocuments.handoff('code', payload);
+	await client.signerDocuments.approve('code');
+	for (const [config] of adapter.mock.calls) {
+		expect(config.headers.get('X-Api-Key')).toBeUndefined();
+		expect(config.params).toEqual({ 'signer-access-code': 'code' });
+	}
+	expect(JSON.parse(adapter.mock.calls[1]![0].data)).toEqual(payload);
+	expect(JSON.parse(adapter.mock.calls[2]![0].data)).toEqual({});
+});
+
+it('never submits invalid recipient changes or inferred approval declarations', async () => {
+	const { client, adapter } = clientWithResponse([]);
+	const change = { document_ids: ['doc'], reason: 'Change' };
+	for (const extra of [
+		{ document_ids: [] },
+		{ document_ids: ['doc', 'doc'] },
+		{ document_ids: [''] },
+		{ reason: ' ' },
+		{ reason: 'ö'.repeat(256) },
+		{ whatsapp_phone_number: '  ' },
+	]) {
+		await expect(
+			client.signerDocuments.handoff('code', {
+				...change,
+				full_name: 'Example',
+				email: 'user@example.com',
+				...extra,
+			}),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
+	await expect(
+		client.signerDocuments.handoff('code', { ...change, full_name: 'Example' }),
+	).rejects.toBeInstanceOf(ValidationError);
+	await expect(
+		client.signerDocuments.approve('code', { scrolledToEnd: 'false' as never }),
+	).rejects.toBeInstanceOf(ValidationError);
+	for (const extra of [{ signer_id: 'old' }, { signer_id: ' ' }, { max_total_credits: -1 }]) {
+		await expect(
+			client.assignments.replaceSigner('doc', 'old', { ...change, signer_id: 'new', ...extra }),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
 	expect(adapter).not.toHaveBeenCalled();
 });
 
@@ -297,4 +391,53 @@ it('preserves nullable and additional published response fields in public types'
 		} satisfies IResendCostEstimate,
 	};
 	expect(response.estimate.credit_balance).toBeNull();
+});
+
+it('requires a boolean before sending either forced deletion', async () => {
+	const { client, adapter } = clientWithResponse([]);
+	const options = { force: 'false' as never };
+	await expect(client.workspaces.delete('workspace', options)).rejects.toBeInstanceOf(
+		ValidationError,
+	);
+	await expect(client.tags.delete('tag', options)).rejects.toBeInstanceOf(ValidationError);
+	expect(adapter).not.toHaveBeenCalled();
+});
+
+it('enforces tag length after whitespace folding without rewriting valid values', async () => {
+	const { client, adapter } = clientWithResponse([]);
+	const name = `   ${'a'.repeat(62)}    b  `;
+	await client.documents.replaceTags('doc', [name]);
+	expect(JSON.parse(adapter.mock.calls[0]![0].data)).toEqual({ tags: [name] });
+	const long = 'a'.repeat(65);
+	await expect(client.documents.addTags('doc', [long])).rejects.toBeInstanceOf(ValidationError);
+	await expect(
+		client.documents.createFromTemplate('template', [{ role_id: 'role', id: 's' }], {
+			tags: [long],
+		}),
+	).rejects.toBeInstanceOf(ValidationError);
+	await expect(client.tags.update('tag', { name: long })).rejects.toBeInstanceOf(ValidationError);
+	await expect(client.tags.create({ name: '  ' })).rejects.toBeInstanceOf(ValidationError);
+	expect(adapter).toHaveBeenCalledTimes(1);
+});
+
+it('refuses malformed contacts and messages before uploading', async () => {
+	const { client, adapter } = clientWithResponse({});
+	for (const extra of [
+		{ message: [] },
+		{ signers: [{ name: 1 }] },
+		{ signers: [{ name: 'Example', email: ['user@example.com'] }] },
+		{ signers: [{ name: 'Example', whatsapp_phone_number: ['+5500000000000'] }] },
+		{ signers: [{ name: 'Example', phone: 'not a number' }] },
+	]) {
+		await expect(
+			client.uploadAndRequestSignatures({
+				source: { buffer: Buffer.from('%PDF-1.7'), fileName: 'sample.pdf' },
+				signers: [{ name: 'Example' }],
+				waitForReady: false,
+				...extra,
+			} as never),
+		).rejects.toBeInstanceOf(ValidationError);
+	}
+	await expect(client.signers.update('s', { phone: '  ' })).rejects.toBeInstanceOf(ValidationError);
+	expect(adapter).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import type { IAssignmentApprover } from '../api';
 import { validateCreditCeiling } from '../api/utils';
 import { CliError } from './errors';
 
@@ -51,6 +52,10 @@ export function parseJsonArray(raw: string | undefined, flag: string): unknown[]
 		throw new CliError(`${flag} must be a JSON array.`);
 	}
 	return parsed;
+}
+
+export function parseApprovers(raw: string | undefined): IAssignmentApprover[] | undefined {
+	return parseJsonArray(raw, '--approvers') as IAssignmentApprover[] | undefined;
 }
 
 /** Split a comma-separated flag value into a trimmed, non-empty string array. */

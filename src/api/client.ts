@@ -38,9 +38,11 @@ import {
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateExpiration,
+	validateMessage,
 	validateScrollRequirement,
 	validateSignerOptions,
 	validateSigningSteps,
+	validateWorkflow,
 } from './utils.js';
 
 /** Flexible input accepted by {@link AssinafyClient.fromConfig} (snake_case or camelCase). */
@@ -257,6 +259,8 @@ export class AssinafyClient {
 		waitForReady?: boolean;
 		expiresAt?: string | number | null;
 		requireScrollToEnd?: boolean | null;
+		allowHandoff?: boolean;
+		approvers?: ICreateAssignmentPayload['approvers'];
 		maxTotalCredits?: number;
 		copyReceivers?: string[];
 		reminder?: AutomaticReminder | null;
@@ -267,6 +271,8 @@ export class AssinafyClient {
 		}
 		validateExpiration(options.expiresAt, 'expiresAt');
 		validateScrollRequirement(options.requireScrollToEnd);
+		validateWorkflow(options.allowHandoff, options.approvers);
+		validateMessage(options.message);
 		validateCreditCeiling(options.maxTotalCredits);
 		validateAutomaticReminder(options.reminder);
 		if (
@@ -337,6 +343,8 @@ export class AssinafyClient {
 				signers: assignmentSigners,
 				max_total_credits: options.maxTotalCredits,
 				require_scroll_to_end: options.requireScrollToEnd,
+				allow_handoff: options.allowHandoff,
+				approvers: options.approvers,
 			};
 			if (options.message !== undefined) assignmentPayload.message = options.message;
 			if (options.expiresAt !== undefined) assignmentPayload.expires_at = options.expiresAt;

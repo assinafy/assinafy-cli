@@ -11,6 +11,10 @@ Arguments:
   file                          Path to the PDF file
 
 Options:
+  --allow-handoff               Permit a verified signer to transfer the request
+                                once
+  --approvers <json>            JSON array of {id, verification_method?}
+                                contacts who must approve before signing
   --signer <spec>               Signer as "Name <email-or-phone>" (repeatable)
                                 (default: [])
   --signers <json>              JSON array of signer objects

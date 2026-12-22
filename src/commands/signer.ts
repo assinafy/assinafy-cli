@@ -7,6 +7,7 @@ import { parseJsonArray, splitList } from '../lib/json';
 import { addDownloadOptions, addListOptions } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { listParams } from '../lib/pagination';
+import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
 import { renderKeyValue, renderTable } from '../lib/table';
@@ -135,6 +136,69 @@ const selfCommand = new Command('self')
 				client.signerDocuments.self(opts.accessCode),
 			);
 			printData(profile, config);
+		});
+	});
+
+const workflowCommand = new Command('workflow')
+	.description('Read the verified participant role and pending handoff documents')
+	.addOption(accessCodeOption())
+	.action(async (opts, command) => {
+		await runWithPublicClient(command, async ({ client, config }) =>
+			printData(await client.signerDocuments.getWorkflow(opts.accessCode), config),
+		);
+	});
+
+const approveCommand = new Command('approve')
+	.description('Record approval as a verified reviewer without signing')
+	.addOption(accessCodeOption())
+	.addOption(scrolledOption())
+	.option('-y, --yes', 'Skip confirmation')
+	.action(async (opts, command) => {
+		await runWithPublicClient(command, async ({ client, config }) => {
+			if (
+				!(await confirmDestructive(
+					'Approve this document and allow signing to proceed?',
+					Boolean(opts.yes),
+				))
+			)
+				return;
+			printData(
+				await client.signerDocuments.approve(opts.accessCode, {
+					scrolledToEnd: opts.scrolledToEnd,
+				}),
+				config,
+			);
+		});
+	});
+
+const handoffCommand = new Command('handoff')
+	.description('Transfer all eligible pending documents once to a new recipient')
+	.addOption(accessCodeOption())
+	.requiredOption('--document-ids <csv>', 'Pending IDs in workflow order')
+	.requiredOption('--full-name <name>', 'New recipient name')
+	.requiredOption('--reason <text>', 'Reason for the transfer (1–255 characters)')
+	.option('--email <email>', 'New recipient email for Email invitations')
+	.option('--whatsapp-phone-number <number>', 'New recipient phone for Whatsapp invitations')
+	.option('-y, --yes', 'Skip confirmation')
+	.action(async (opts, command) => {
+		await runWithPublicClient(command, async ({ client, config }) => {
+			if (
+				!(await confirmDestructive(
+					'Transfer these documents, expire your links and invite the new recipient?',
+					Boolean(opts.yes),
+				))
+			)
+				return;
+			printData(
+				await client.signerDocuments.handoff(opts.accessCode, {
+					document_ids: splitList(opts.documentIds)!,
+					full_name: opts.fullName,
+					reason: opts.reason,
+					email: opts.email,
+					whatsapp_phone_number: opts.whatsappPhoneNumber,
+				}),
+				config,
+			);
 		});
 	});
 
@@ -512,6 +576,9 @@ export const signerCommand = new Command('signer')
 	.addCommand(searchCommand)
 	.addCommand(downloadCommand)
 	.addCommand(selfCommand)
+	.addCommand(workflowCommand)
+	.addCommand(approveCommand)
+	.addCommand(handoffCommand)
 	.addCommand(identityStatusCommand)
 	.addCommand(identityStartCommand)
 	.addCommand(acceptTermsCommand)
