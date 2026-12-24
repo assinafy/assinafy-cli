@@ -195,9 +195,9 @@ export function validateExpiration(
 	if (value != null && value !== '') requireScheduledTime(value, name);
 }
 
-export function validateScrollRequirement(value: boolean | null | undefined): void {
+export function validateNullableBoolean(value: unknown, name: string): void {
 	if (value != null && typeof value !== 'boolean')
-		throw new ValidationError('require_scroll_to_end must be a boolean or null');
+		throw new ValidationError(`${name} must be a boolean or null`);
 }
 
 /** Validate absolute scheduled times; the server checks its clock and scheduling window. */

@@ -11,7 +11,7 @@ Options:
   -h, --help                                     display help for command
 
 Commands:
-  upload [options] <file>                        Upload a PDF to the workspace
+  upload [options] <file>                        Upload a PDF, DOC, DOCX or ODT file to the workspace
   set-team [options] <id>                        Move to a team or make visible to the entire workspace
   list [options]                                 List workspace documents
   search [options] [query]                       Lightweight document search (type-ahead)
@@ -47,10 +47,10 @@ Commands:
 ```text
 Usage: assinafy documents upload [options] <file>
 
-Upload a PDF to the workspace
+Upload a PDF, DOC, DOCX or ODT file to the workspace
 
 Arguments:
-  file               Path to the PDF file
+  file               Path to the file; Word and ODT are converted to PDF
 
 Options:
   --name <name>      Override the document name (defaults to the file name)
@@ -82,7 +82,7 @@ Usage: assinafy documents list [options]
 List workspace documents
 
 Options:
-  --status <status>  Filter by document status
+  --status <status>  Filter by status; separate several with commas
   --method <method>  Filter by signature method (virtual or collect) (choices:
                      "virtual", "collect")
   --tags <ids>       Comma-separated tag IDs (AND semantics)
@@ -107,7 +107,10 @@ Arguments:
 Options:
   --expand <field>   Include certification readiness (choices:
                      "awaiting_certification")
-  --status <status>  Filter by document status
+  --status <status>  Filter by status; separate several with commas
+  --method <method>  Filter by signature method (virtual or collect) (choices:
+                     "virtual", "collect")
+  --tags <ids>       Comma-separated tag IDs (AND semantics)
   --envelope <id>    Filter by envelope ID
   --page <n>         Page number to fetch
   --per-page <n>     Items per page
@@ -163,7 +166,8 @@ Options:
   --access-code <code>  Read as a signer instead of the owner (env:
                         ASSINAFY_SIGNER_ACCESS_CODE)
   --artifact <name>     original | certificated | certificate-page | pades |
-                        bundle (default: "certificated")
+                        bundle (default: certificated, or original with
+                        --access-code)
   -o, --output <path>   Output file path
   --force               Overwrite the output file if it already exists
   -h, --help            display help for command
@@ -330,6 +334,7 @@ Options:
   --idempotency-key <key>       Creation key for recovering a lost response
   --max-total-credits <amount>  Reject creation if its credit cost exceeds this
                                 amount
+  --require-signature-image     Require a stored signature image before signing
   --signers <json>              JSON array of signers, e.g.
                                 '[{"role_id":"r","id":"s","verification_method":"Email","notification_methods":["Email"]}]'
   --name <name>                 Document name

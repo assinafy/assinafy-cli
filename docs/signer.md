@@ -154,9 +154,13 @@ Arguments:
   signerId              Signer ID
 
 Options:
-  --envelope <id>       Filter by envelope ID
   --access-code <code>  Signer access code (omit to use your API key or token)
                         (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  --status <status>     Filter by status; separate several with commas
+  --method <method>     Filter by signature method (virtual or collect)
+                        (choices: "virtual", "collect")
+  --tags <ids>          Comma-separated tag IDs (AND semantics)
+  --envelope <id>       Filter by envelope ID
   --page <n>            Page number to fetch
   --per-page <n>        Items per page
   --search <query>      Filter by a search query
@@ -176,9 +180,17 @@ Arguments:
   query                 Search text
 
 Options:
-  --envelope <id>       Filter by envelope ID
   --access-code <code>  Signer access code (omit to use your API key or token)
                         (env: ASSINAFY_SIGNER_ACCESS_CODE)
+  --status <status>     Filter by status; separate several with commas
+  --method <method>     Filter by signature method (virtual or collect)
+                        (choices: "virtual", "collect")
+  --tags <ids>          Comma-separated tag IDs (AND semantics)
+  --envelope <id>       Filter by envelope ID
+  --page <n>            Page number to fetch
+  --per-page <n>        Items per page
+  --sort <field>        Sort by name or updated_at (prefix with - for
+                        descending)
   -h, --help            display help for command
 ```
 
@@ -368,10 +380,10 @@ Arguments:
 
 Options:
   --access-code <code>  Signer access code (env: ASSINAFY_SIGNER_ACCESS_CODE)
-  --full-name <name>    Full name to confirm
+  --full-name <name>    Compatibility field; the API keeps the stored name
   --email <email>       Email to confirm
   --phone <number>      WhatsApp phone number to confirm
-  --government-id <id>  Government ID (e.g. CPF) to confirm
+  --government-id <id>  Compatibility field; the API keeps the stored ID
   --accept-terms        Also accept the platform terms
   -h, --help            display help for command
 ```

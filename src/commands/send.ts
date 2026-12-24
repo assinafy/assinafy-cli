@@ -59,8 +59,8 @@ export function resolveSigners(
 }
 
 export const sendCommand = addWorkflowOptions(new Command('send'))
-	.description('Upload a PDF, create signers, and request signatures in one step')
-	.argument('<file>', 'Path to the PDF file')
+	.description('Upload a document, create signers, and request signatures in one step')
+	.argument('<file>', 'Path to the PDF, DOC, DOCX or ODT file')
 	.addOption(
 		new Option('--signer <spec>', 'Signer as "Name <email-or-phone>" (repeatable)')
 			.argParser(collect)
@@ -73,6 +73,7 @@ export const sendCommand = addWorkflowOptions(new Command('send'))
 		'Reject the assignment if its credit cost exceeds this amount',
 	)
 	.option('--require-scroll-to-end', 'Require signers to scroll to the end before signing')
+	.option('--require-signature-image', 'Require a stored signature image before signing')
 	.option('--message <message>', 'Message shown to signers')
 	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
@@ -102,6 +103,7 @@ export const sendCommand = addWorkflowOptions(new Command('send'))
 			if (opts.message) params.message = opts.message;
 			params.maxTotalCredits = parseCreditCeiling(opts.maxTotalCredits);
 			if (opts.requireScrollToEnd) params.requireScrollToEnd = true;
+			if (opts.requireSignatureImage) params.requireSignatureImage = true;
 			if (opts.expiresAt !== undefined) params.expiresAt = opts.expiresAt;
 			const cc = splitList(opts.copyReceivers);
 			if (cc) params.copyReceivers = cc;

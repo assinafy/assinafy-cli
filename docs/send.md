@@ -5,10 +5,10 @@
 ```text
 Usage: assinafy send [options] <file>
 
-Upload a PDF, create signers, and request signatures in one step
+Upload a document, create signers, and request signatures in one step
 
 Arguments:
-  file                          Path to the PDF file
+  file                          Path to the PDF, DOC, DOCX or ODT file
 
 Options:
   --allow-handoff               Permit a verified signer to transfer the request
@@ -22,6 +22,7 @@ Options:
                                 this amount
   --require-scroll-to-end       Require signers to scroll to the end before
                                 signing
+  --require-signature-image     Require a stored signature image before signing
   --message <message>           Message shown to signers
   --expires-at <time>           ISO date or timestamp, or Unix seconds
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of

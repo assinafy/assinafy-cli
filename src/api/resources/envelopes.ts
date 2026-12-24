@@ -29,6 +29,7 @@ import {
 	validateDigitalCertificateMethod,
 	validateIds,
 	validateMessage,
+	validateNullableBoolean,
 	validateSignerOptions,
 	validateWorkflow,
 } from '../utils.js';
@@ -270,6 +271,7 @@ function validateCreate(payload: ICreateEnvelopePayload): void {
 	validateCreditCeiling(payload.max_total_credits);
 	validateAutomaticReminder(payload.reminder);
 	validateWorkflow(payload.allow_handoff);
+	validateNullableBoolean(payload.require_signature_image, 'require_signature_image');
 	if (
 		!Array.isArray(payload.signers) ||
 		!payload.signers.length ||

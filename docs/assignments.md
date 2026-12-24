@@ -70,6 +70,8 @@ Options:
                                 amount
   --require-scroll-to-end       Require signers to scroll to the end before
                                 signing
+  --require-signature-image     Require a stored signature image before signing
+  --idempotency-key <key>       Creation key for recovering a lost response
   --expires-at <time>           ISO date or timestamp, or Unix seconds
   --copy-receivers <csv>        Comma-separated signer IDs to receive a copy of
                                 the document

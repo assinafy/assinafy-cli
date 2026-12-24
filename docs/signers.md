@@ -32,7 +32,7 @@ Options:
   --name <name>         Signer full name
   --email <email>       Email address
   --phone <number>      WhatsApp phone number (E.164)
-  --cpf <cpf>           Brazilian tax ID (CPF); non-digits are stripped
+  --cpf <cpf>           Brazilian tax ID (CPF/CNPJ), sent as government_id
   --government-id <id>  CPF or numeric/alphanumeric CNPJ
   --metadata <json>     JSON object of metadata
   -h, --help            display help for command

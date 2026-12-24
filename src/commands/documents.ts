@@ -2,7 +2,6 @@ import { Command, Option } from '@commander-js/extra-typings';
 import type {
 	IDocumentActivityListParams,
 	IDocumentListItem,
-	IDocumentListParams,
 	IDocumentListResponse,
 	IDocumentSearchParams,
 	ITemplateCostSigner,
@@ -22,9 +21,14 @@ import {
 	parseJsonObject,
 	splitList,
 } from '../lib/json';
-import { addDownloadOptions, addListOptions, addSortableListOptions } from '../lib/options';
+import {
+	addDocumentFilterOptions,
+	addDownloadOptions,
+	addListOptions,
+	addSortableListOptions,
+} from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
-import { listParams, tableWithFooter } from '../lib/pagination';
+import { documentListParams, listParams, tableWithFooter } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
@@ -32,8 +36,8 @@ import { type Column, renderKeyValue, renderTable } from '../lib/table';
 import { setTeamCommand } from './teams';
 
 const uploadCommand = new Command('upload')
-	.description('Upload a PDF to the workspace')
-	.argument('<file>', 'Path to the PDF file')
+	.description('Upload a PDF, DOC, DOCX or ODT file to the workspace')
+	.argument('<file>', 'Path to the file; Word and ODT are converted to PDF')
 	.option('--name <name>', 'Override the document name (defaults to the file name)')
 	.option('--team-id <id>', 'File the upload under this team')
 	.option('--metadata <json>', 'JSON object of metadata to attach')
@@ -87,52 +91,33 @@ function renderDocumentListTable(result: IDocumentListResponse, showCertificatio
 }
 
 const listCommand = addListOptions(
-	new Command('list')
-		.description('List workspace documents')
-		.option('--status <status>', 'Filter by document status')
-		.addOption(
-			new Option('--method <method>', 'Filter by signature method (virtual or collect)').choices([
-				'virtual',
-				'collect',
-			] as const),
-		)
-		.option('--tags <ids>', 'Comma-separated tag IDs (AND semantics)')
-		.option('--envelope <id>', 'Filter by envelope ID'),
+	addDocumentFilterOptions(new Command('list').description('List workspace documents')),
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
-		const params: IDocumentListParams = { ...listParams(opts), envelope_id: opts.envelope };
-		if (opts.status) params.status = opts.status;
-		if (opts.method) params.method = opts.method;
-		if (opts.tags) params.tags = opts.tags;
 		const result = await withSpinner('Fetching documents', config, () =>
-			client.documents.list(params, accountId),
+			client.documents.list(documentListParams(opts), accountId),
 		);
 		printPaginatedData(result, config, () => renderDocumentListTable(result));
 	});
 });
 
 const searchCommand = addListOptions(
-	new Command('search')
-		.description('Lightweight document search (type-ahead)')
-		.argument('[query]', 'Search text (alias for --search)')
-		.addOption(
-			new Option('--expand <field>', 'Include certification readiness').choices([
-				'awaiting_certification',
-			] as const),
-		)
-		.option('--status <status>', 'Filter by document status')
-		.option('--envelope <id>', 'Filter by envelope ID'),
+	addDocumentFilterOptions(
+		new Command('search')
+			.description('Lightweight document search (type-ahead)')
+			.argument('[query]', 'Search text (alias for --search)')
+			.addOption(
+				new Option('--expand <field>', 'Include certification readiness').choices([
+					'awaiting_certification',
+				] as const),
+			),
+	),
 ).action(async (query, opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
-		const params: IDocumentSearchParams = {
-			...listParams(opts),
-			envelope_id: opts.envelope,
-			expand: opts.expand,
-		};
+		const params: IDocumentSearchParams = { ...documentListParams(opts), expand: opts.expand };
 		if (query) params.search = query;
-		if (opts.status) params.status = opts.status;
 		const result = await withSpinner('Searching documents', config, () =>
 			client.documents.search(params, accountId),
 		);
@@ -204,14 +189,15 @@ const downloadCommand = addDownloadOptions(
 		)
 		.option(
 			'--artifact <name>',
-			'original | certificated | certificate-page | pades | bundle',
-			'certificated',
+			'original | certificated | certificate-page | pades | bundle (default: certificated, or original with --access-code)',
 		),
 ).action(async (id, opts, command) => {
 	await (opts.accessCode === undefined ? runWithClient : runWithPublicClient)(
 		command,
 		async ({ client, config }) => {
-			const artifact = requireDocumentArtifactName(opts.artifact);
+			const artifact = requireDocumentArtifactName(
+				opts.artifact ?? (opts.accessCode === undefined ? 'certificated' : 'original'),
+			);
 			await saveDownload(config, {
 				message: 'Downloading document',
 				download: () =>
@@ -410,6 +396,7 @@ const createFromTemplateCommand = new Command('create-from-template')
 	.option('--team-id <id>', 'File the new document under this team')
 	.option('--idempotency-key <key>', 'Creation key for recovering a lost response')
 	.option('--max-total-credits <amount>', 'Reject creation if its credit cost exceeds this amount')
+	.option('--require-signature-image', 'Require a stored signature image before signing')
 	.description('Create a document from a template')
 	.argument('<templateId>', 'Template ID')
 	.requiredOption(
@@ -432,6 +419,7 @@ const createFromTemplateCommand = new Command('create-from-template')
 				idempotencyKey: opts.idempotencyKey,
 				team_id: opts.teamId,
 				max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
+				require_signature_image: opts.requireSignatureImage,
 				name: opts.name,
 				message: opts.message,
 				expires_at: opts.expiresAt,

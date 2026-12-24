@@ -67,7 +67,8 @@ if [[ "$*" == *git/refs* && "$GH_TEST_REF_FAILURE" == 1 ]]; then exit 1; fi
 	};
 }
 
-describe.skipIf(process.platform === 'win32')('automatic release tags', () => {
+// Every case runs a chain of Git processes, which can exceed the default on a busy runner.
+describe.skipIf(process.platform === 'win32')('automatic release tags', { timeout: 60_000 }, () => {
 	it('creates an annotated tag for the tested commit and explicitly dispatches publication', () => {
 		const f = fixture();
 		expect(f.run().status).toBe(0);

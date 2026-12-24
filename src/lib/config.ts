@@ -15,11 +15,7 @@ import { normalizeBaseUrl } from '../api';
 import { CliError } from './errors';
 import { sanitizeTerminalText } from './terminal';
 
-/**
- * The default production base URL. The sandbox lives at a different host
- * (`https://sandbox.assinafy.com.br/v1`); point `--base-url` / `ASSINAFY_BASE_URL`
- * there while testing.
- */
+/** Default API base URL; `--base-url` and `ASSINAFY_BASE_URL` override it. */
 export const DEFAULT_BASE_URL = 'https://api.assinafy.com.br/v1';
 
 /** Credentials + settings stored for a single named profile. */

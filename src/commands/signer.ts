@@ -4,9 +4,14 @@ import { requireDocumentArtifactName, requireSignerImageType } from '../api/util
 import { CliError } from '../lib/errors';
 import { defaultArtifactFilename, readBinary, saveDownload } from '../lib/files';
 import { parseJsonArray, splitList } from '../lib/json';
-import { addDownloadOptions, addListOptions } from '../lib/options';
+import {
+	addDocumentFilterOptions,
+	addDownloadOptions,
+	addListOptions,
+	addSortableListOptions,
+} from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
-import { listParams } from '../lib/pagination';
+import { documentListParams } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
@@ -49,23 +54,19 @@ const documentCommand = new Command('document')
 	});
 
 const documentsCommand = addListOptions(
-	new Command('documents')
-		.description("List the signer's documents")
-		.option('--envelope <id>', 'Filter by envelope ID')
-		.argument('<signerId>', 'Signer ID')
-		.addOption(optionalAccessCodeOption()),
+	addDocumentFilterOptions(
+		new Command('documents')
+			.description("List the signer's documents")
+			.argument('<signerId>', 'Signer ID')
+			.addOption(optionalAccessCodeOption()),
+	),
 ).action(async (signerId, opts, command) => {
 	await runSignerOrOwner(opts.accessCode)(command, async ({ client, config }) => {
+		const params = documentListParams(opts);
 		const result = await withSpinner('Fetching documents', config, () =>
 			opts.accessCode === undefined
-				? client.signerDocuments.listAsOwner(signerId, {
-						...listParams(opts),
-						envelope_id: opts.envelope,
-					})
-				: client.signerDocuments.list(signerId, opts.accessCode, {
-						...listParams(opts),
-						envelope_id: opts.envelope,
-					}),
+				? client.signerDocuments.listAsOwner(signerId, params)
+				: client.signerDocuments.list(signerId, opts.accessCode, params),
 		);
 		printPaginatedData(result, config, (rows) =>
 			renderTable(rows, [
@@ -77,30 +78,32 @@ const documentsCommand = addListOptions(
 	});
 });
 
-const searchCommand = new Command('search')
-	.description("Search the signer's documents")
-	.option('--envelope <id>', 'Filter by envelope ID')
-	.argument('<signerId>', 'Signer ID')
-	.argument('<query>', 'Search text')
-	.addOption(optionalAccessCodeOption())
-	.action(async (signerId, query, opts, command) => {
-		await runSignerOrOwner(opts.accessCode)(command, async ({ client, config }) => {
-			const result = await withSpinner('Searching documents', config, () =>
-				opts.accessCode === undefined
-					? client.signerDocuments.searchAsOwner(signerId, query, { envelope_id: opts.envelope })
-					: client.signerDocuments.search(signerId, query, opts.accessCode, {
-							envelope_id: opts.envelope,
-						}),
-			);
-			printPaginatedData(result, config, (rows) =>
-				renderTable(rows, [
-					{ header: 'ID', value: (r) => r.id },
-					{ header: 'NAME', value: (r) => r.name },
-					{ header: 'STATUS', value: (r) => r.status },
-				]),
-			);
-		});
+const searchCommand = addSortableListOptions(
+	addDocumentFilterOptions(
+		new Command('search')
+			.description("Search the signer's documents")
+			.argument('<signerId>', 'Signer ID')
+			.argument('<query>', 'Search text')
+			.addOption(optionalAccessCodeOption()),
+	),
+	'Sort by name or updated_at (prefix with - for descending)',
+).action(async (signerId, query, opts, command) => {
+	await runSignerOrOwner(opts.accessCode)(command, async ({ client, config }) => {
+		const params = documentListParams(opts);
+		const result = await withSpinner('Searching documents', config, () =>
+			opts.accessCode === undefined
+				? client.signerDocuments.searchAsOwner(signerId, query, params)
+				: client.signerDocuments.search(signerId, query, opts.accessCode, params),
+		);
+		printPaginatedData(result, config, (rows) =>
+			renderTable(rows, [
+				{ header: 'ID', value: (r) => r.id },
+				{ header: 'NAME', value: (r) => r.name },
+				{ header: 'STATUS', value: (r) => r.status },
+			]),
+		);
 	});
+});
 
 const downloadCommand = addDownloadOptions(
 	new Command('download')
@@ -317,10 +320,10 @@ const confirmDataCommand = new Command('confirm-data')
 	.description("Confirm a signer's contact data")
 	.argument('<documentId>', 'Document ID')
 	.addOption(accessCodeOption())
-	.option('--full-name <name>', 'Full name to confirm')
+	.option('--full-name <name>', 'Compatibility field; the API keeps the stored name')
 	.option('--email <email>', 'Email to confirm')
 	.option('--phone <number>', 'WhatsApp phone number to confirm')
-	.option('--government-id <id>', 'Government ID (e.g. CPF) to confirm')
+	.option('--government-id <id>', 'Compatibility field; the API keeps the stored ID')
 	.option('--accept-terms', 'Also accept the platform terms')
 	.action(async (documentId, opts, command) => {
 		await runWithPublicClient(command, async ({ client, config }) => {

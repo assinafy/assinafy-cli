@@ -610,12 +610,16 @@ describe('SignerResource', () => {
 
 	it('strips non-digits from CPF before sending', async () => {
 		await signers.create({ full_name: 'Ana', email: 'ana@example.com', cpf: '390.533.447-05' });
-		expect(calls.at(-1)?.body).toMatchObject({ cpf: '39053344705' });
+		expect(calls.at(-1)?.body).toEqual({
+			full_name: 'Ana',
+			email: 'ana@example.com',
+			government_id: '39053344705',
+		});
 	});
 
 	it('omits an all-punctuation CPF instead of sending an empty string', async () => {
 		await signers.create({ full_name: 'Ana', whatsapp_phone_number: '+5548999990000', cpf: '---' });
-		expect(calls.at(-1)?.body).not.toHaveProperty('cpf');
+		expect(calls.at(-1)?.body).not.toHaveProperty('government_id');
 	});
 
 	it('normalises the legacy CPF update alias to the official government_id key', async () => {

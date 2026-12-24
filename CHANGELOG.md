@@ -6,6 +6,25 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-24
+
+### Added
+
+- Signature image requirement for assignments, scheduled sends, templates, envelopes and `send`.
+- Idempotency key on assignment creation in the SDK and CLI.
+- Status, method, tag, sort and pagination filters on document search and signer document listings.
+- DOC, DOCX and ODT uploads.
+- `SignerEmailFailed` email preference and workspace alert.
+- Token column in `config list`.
+
+### Fixed
+
+- `cpf` on signer creation and `send` is stored as the signer's government ID.
+- Empty `ASSINAFY_*` environment variables are treated as unset by every command.
+- Document downloads with a signer code default to the original file.
+- Help shown for an incomplete command keeps its line breaks.
+- Workspace logo upload and deletion types match the API responses.
+
 ## [2.15.0] - 2026-12-22
 
 ### Added

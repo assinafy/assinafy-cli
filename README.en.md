@@ -161,7 +161,7 @@ If a signer needs chasing, `assignments resend <documentId> <assignmentId> <sign
 
 Keep the certified PDF, the certificate page, the bundle, and the `documents activities` output together as the document record. Delete only disposable documents, and only once their retention obligations are satisfied.
 
-PDF uploads must be nonempty and at most 25 MiB. For placed fields, use `--method collect` and supply real page and field IDs in `--entries` after processing. The API can derive signers from those fields. A virtual assignment has no placed fields. See [assignment payloads](docs/sdk-reference.md#assignments-clientassignments).
+Uploads must be nonempty and at most 25 MiB. The API converts DOC, DOCX and ODT files to PDF. For placed fields, use `--method collect` and supply real page and field IDs in `--entries` after processing. The API can derive signers from those fields. A virtual assignment has no placed fields. See [assignment payloads](docs/sdk-reference.md#assignments-clientassignments).
 
 Use `documents search --expand awaiting_certification` to distinguish completed signatures from available artifacts. Owners can list hidden files, keep or restore documents and set a [retention period](docs/sdk-reference.md#document-retention). Downloads are private and require `--force` to replace existing files.
 
@@ -175,7 +175,7 @@ assinafy signer verify-code
 assinafy signer workflow                          # continue below for the signer role
 assinafy signer assignment                        # the document as the signer sees it
 assinafy signer accept-terms
-assinafy signer confirm-data "$DOCUMENT_ID" --full-name 'Ana Lima' --email ana@example.com
+assinafy signer confirm-data "$DOCUMENT_ID" --email ana@example.com
 assinafy signer upload-signature --file signature.png
 ASSIGNMENT_ID=$(assinafy signer assignment --document-id "$DOCUMENT_ID" --json | jq -er '.assignment.id')
 assinafy signer sign "$DOCUMENT_ID" "$ASSIGNMENT_ID" --entries '[]'
@@ -201,7 +201,7 @@ Verification, data confirmation, and signature upload may return `[]` on success
 
 Single-document confirmation, signing, and decline commands verify that the access code matches the requested document and assignment before writing.
 
-Use `--require-scroll-to-end` on `send` or `assignments create` to require scrolling. Read `signer assignment --expand require_scroll_to_end` and pass `--scrolled-to-end` only after the signer reaches the end of each selected document. For a contact signing twice, provide two distinct `sign_as` values on the same ID and label that contact's collect fields by capacity.
+Pass the same `--idempotency-key` to `assignments create` after a lost response to recover the original request without sending or charging again. Use `--require-signature-image` to require a stored signature image before signing. Use `--require-scroll-to-end` on `send` or `assignments create` to require scrolling. Read `signer assignment --expand require_scroll_to_end` and pass `--scrolled-to-end` only after the signer reaches the end of each selected document. For a contact signing twice, provide two distinct `sign_as` values on the same ID and label that contact's collect fields by capacity.
 
 Owner API credentials are stripped from every public and signer-side request, so an access-code flow can never leak your workspace key. Original signer downloads require `--access-code`; completed copies use `signer download-copy` with `ASSINAFY_DOWNLOAD_TOKEN`. Add `--artifact pades` for PAdES when available. Legacy artifact call forms remain available, subject to server restrictions.
 

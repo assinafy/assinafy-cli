@@ -364,9 +364,8 @@ export class SignerDocumentsResource extends BaseResource {
 	/**
 	 * `PUT /documents/{documentId}/signers/confirm-data?signer-access-code=…`
 	 *
-	 * The documented body fields are `full_name`, `email` and `government_id`;
-	 * `whatsapp_phone_number` / `has_accepted_terms` are also accepted for the
-	 * WhatsApp confirmation flow.
+	 * The API reads `email`, `whatsapp_phone_number` and `has_accepted_terms`.
+	 * `full_name` and `government_id` are accepted for compatibility and ignored.
 	 */
 	async confirmData(
 		documentId: string,

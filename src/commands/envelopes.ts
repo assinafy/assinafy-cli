@@ -51,7 +51,7 @@ for (const action of ['create', 'estimate-cost'] as const) {
 		)
 		.requiredOption(
 			'--data <json>',
-			'Envelope JSON: name, signers, documents, optional allow_handoff, reminder and max_total_credits',
+			'Envelope JSON: name, signers, documents, optional allow_handoff, require_signature_image, reminder and max_total_credits',
 		);
 	if (action === 'create')
 		cmd.option('--idempotency-key <key>', 'Creation key for recovering a lost response');

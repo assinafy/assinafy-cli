@@ -1,5 +1,5 @@
 import pc from 'picocolors';
-import type { PaginatedResult } from '../api';
+import type { IDocumentListParams, PaginatedResult } from '../api';
 import { parseInteger } from './json';
 
 /** Common pagination/search flags accepted by `list` commands. */
@@ -19,6 +19,22 @@ export function listParams(flags: ListFlags): Record<string, string | number> {
 	if (perPage !== undefined) params['per-page'] = perPage;
 	if (flags.search) params.search = flags.search;
 	if (flags.sort) params.sort = flags.sort;
+	return params;
+}
+
+/** Build the document list params, including the shared document filters. */
+export function documentListParams(
+	flags: ListFlags & {
+		status?: string;
+		method?: IDocumentListParams['method'];
+		tags?: string;
+		envelope?: string;
+	},
+): IDocumentListParams {
+	const params: IDocumentListParams = { ...listParams(flags), envelope_id: flags.envelope };
+	if (flags.status) params.status = flags.status;
+	if (flags.method) params.method = flags.method;
+	if (flags.tags) params.tags = flags.tags;
 	return params;
 }
 

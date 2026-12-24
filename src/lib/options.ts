@@ -42,6 +42,24 @@ export function addListOptions<
 	return addSearchListOptions(command).option('--sort <field>', sortDescription);
 }
 
+/** Attach the filters shared by workspace and signer document listings. */
+export function addDocumentFilterOptions<
+	Args extends unknown[],
+	Opts extends OptionValues,
+	Globals extends OptionValues,
+>(command: Command<Args, Opts, Globals>) {
+	return command
+		.option('--status <status>', 'Filter by status; separate several with commas')
+		.addOption(
+			new Option('--method <method>', 'Filter by signature method (virtual or collect)').choices([
+				'virtual',
+				'collect',
+			] as const),
+		)
+		.option('--tags <ids>', 'Comma-separated tag IDs (AND semantics)')
+		.option('--envelope <id>', 'Filter by envelope ID');
+}
+
 /** Attach the shared download flags: an explicit output path and an overwrite opt-in. */
 export function addDownloadOptions<
 	Args extends unknown[],

@@ -79,7 +79,7 @@ export class SignerResource extends BaseResource {
 		);
 	}
 
-	/** List signers (`sort` accepts the live-verified `full_name` / `-full_name`). */
+	/** List signers (`sort` accepts `full_name` / `-full_name`). */
 	async list(params: ISignerListParams = {}, accountId?: string): Promise<ISignerListResponse> {
 		const id = this.accountId(accountId);
 		requireSort(params.sort, ['full_name', '-full_name']);
@@ -151,7 +151,7 @@ const MAX_SEARCH_PAGES = 100;
 
 function normaliseSignerPayload(
 	payload: ICreateSignerPayload | IUpdateSignerPayload,
-	useGovernmentId = false,
+	keepNulls = false,
 ): Record<string, unknown> {
 	const normalised: Record<string, unknown> = {
 		full_name: payload.full_name,
@@ -165,14 +165,14 @@ function normaliseSignerPayload(
 		// Strip formatting; only forward a CPF when digits actually remain so a
 		// value like "---" doesn't get sent as an empty string.
 		const digits = payload.cpf.replace(/\D/g, '');
-		if (digits) normalised[useGovernmentId ? 'government_id' : 'cpf'] = digits;
+		if (digits) normalised.government_id = digits;
 	}
 
 	if ('metadata' in payload && payload.metadata !== undefined) {
 		normalised.metadata = payload.metadata;
 	}
 
-	return useGovernmentId
+	return keepNulls
 		? Object.fromEntries(Object.entries(normalised).filter(([, value]) => value !== undefined))
 		: stripEmpty(normalised);
 }

@@ -717,3 +717,78 @@ it.each([' ', { id: ' ' }])('rejects blank assignment signer IDs %s', async (sig
 	);
 	expect(requests).toHaveLength(0);
 });
+
+it('forwards signature image requirements, including explicit false, on every creation route', async () => {
+	const { client, requests } = capture();
+	const payload = { signers: [{ id: 'signer' }], require_signature_image: false };
+	await client.assignments.create('doc', payload);
+	await client.assignments.schedule('doc', {
+		...payload,
+		require_signature_image: true,
+		send_at: 1893456000,
+	});
+	await client.documents.createFromTemplate('template', [{ id: 'signer', role_id: 'role' }], {
+		require_signature_image: true,
+	});
+	await client.envelopes.create({ ...envelope, require_signature_image: true });
+	expect(requests.map((r) => (r.body as Record<string, unknown>).require_signature_image)).toEqual([
+		false,
+		true,
+		true,
+		true,
+	]);
+	const invalid = { require_signature_image: 'true' as never };
+	await expect(client.assignments.create('doc', { ...payload, ...invalid })).rejects.toThrow(
+		ValidationError,
+	);
+	await expect(client.envelopes.create({ ...envelope, ...invalid })).rejects.toThrow(
+		ValidationError,
+	);
+	await expect(
+		client.documents.createFromTemplate('template', [{ id: 'signer', role_id: 'role' }], invalid),
+	).rejects.toThrow(ValidationError);
+	expect(requests).toHaveLength(4);
+});
+
+it('sends the assignment idempotency key only as a header', async () => {
+	const { client, requests } = capture();
+	const payload = { signers: ['signer'] };
+	await client.assignments.create('doc', payload, { idempotencyKey: 'assignment-key' });
+	await client.assignments.create('doc', payload);
+	expect(requests[0]?.headers.get('Idempotency-Key')).toBe('assignment-key');
+	expect(requests[0]?.body).toEqual({ method: 'virtual', signers: [{ id: 'signer' }] });
+	expect(requests[1]?.headers.get('Idempotency-Key')).toBeUndefined();
+	await expect(
+		client.assignments.create('doc', payload, { idempotencyKey: 'key\r\nX-Injected: value' }),
+	).rejects.toThrow(ValidationError);
+	expect(requests).toHaveLength(2);
+});
+
+it.each([
+	['contract.pdf', 'application/pdf'],
+	['contract.doc', 'application/msword'],
+	['CONTRACT.DOCX', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+	['contract.odt', 'application/vnd.oasis.opendocument.text'],
+])('uploads %s with its content type', async (fileName, type) => {
+	const { client } = capture();
+	let form: FormData | undefined;
+	client.getAxiosInstance().defaults.adapter = async (config) => {
+		form = config.data;
+		return { config, status: 200, statusText: 'OK', headers: {}, data: { id: 'document' } };
+	};
+	await client.documents.upload({ buffer: Buffer.from('example'), fileName });
+	expect(form?.get('file')).toMatchObject({ type });
+	await expect(
+		client.documents.upload({ buffer: Buffer.from('example'), fileName: 'contract.txt' }),
+	).rejects.toThrow(ValidationError);
+});
+
+it('downloads the original by default with a signer code and the certified copy as owner', async () => {
+	const { client, requests } = capture();
+	await client.documents.download('doc');
+	await client.documents.download('doc', undefined, { signerAccessCode: 'code' });
+	await client.documents.download('doc', 'pades', { signerAccessCode: 'code' });
+	expect(requests.map((r) => r.url)).toEqual(
+		['certificated', 'original', 'pades'].map((name) => `/documents/doc/download/${name}`),
+	);
+});

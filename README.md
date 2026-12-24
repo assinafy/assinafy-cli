@@ -66,7 +66,7 @@ DOCUMENT_ID=$(assinafy documents upload contrato.pdf \
 assinafy documents wait "$DOCUMENT_ID" --json
 ```
 
-O PDF deve ser não vazio e ter no máximo 25 MiB. Persista o ID antes de aguardar. `wait` confirma o processamento inicial, não a conclusão das assinaturas.
+O arquivo deve ser não vazio e ter no máximo 25 MiB. A API converte DOC, DOCX e ODT em PDF. Persista o ID antes de aguardar. `wait` confirma o processamento inicial, não a conclusão das assinaturas.
 
 ### 3. Estimar e solicitar assinaturas
 
@@ -88,7 +88,7 @@ Leia custo, saldo e bloqueios antes da escrita. A operação pode consumir créd
 
 Passos explícitos são contíguos a partir de 1. Um signatário com certificado fica sozinho no passo. Assignments `collect` usam as páginas e entradas reais. Sem lista explícita, a CLI identifica os signatários pelos campos de `--entries`. O modo `virtual` assina com `entries: []`. Os formatos completos estão em [assignments](docs/assignments.md).
 
-Para exigir a rolagem até o fim, use `--require-scroll-to-end` em `assignments create` ou `send`. Para uma pessoa assinar em duas qualidades, informe o mesmo ID duas vezes em `--signers` com valores distintos de `sign_as` e os mesmos métodos e passo. Em `collect`, indique também `sign_as` em cada campo dessa pessoa.
+Se a resposta de `assignments create` se perder, repita o comando com a mesma `--idempotency-key` para recuperar a solicitação original sem novo envio ou cobrança. Para exigir a imagem da assinatura, use `--require-signature-image`. Para exigir a rolagem até o fim, use `--require-scroll-to-end` em `assignments create` ou `send`. Para uma pessoa assinar em duas qualidades, informe o mesmo ID duas vezes em `--signers` com valores distintos de `sign_as` e os mesmos métodos e passo. Em `collect`, indique também `sign_as` em cada campo dessa pessoa.
 
 Em planos pagos, use `--approvers '[{"id":"example_revisor","verification_method":"Email"}]'` e, se quiser permitir uma transferência, `--allow-handoff`. Use as mesmas opções em `assignments estimate-cost` e `assignments create`. Todos os revisores precisam aprovar antes do primeiro passo. Cada revisor deve ser um contato distinto dos signatários.
 
@@ -118,7 +118,7 @@ Para assinar pessoalmente, confirme os termos e os dados antes de enviar a assin
 
 ```bash
 assinafy signer accept-terms --json
-assinafy signer confirm-data "$DOCUMENT_ID" --full-name 'Ana Lima' --email ana@example.com
+assinafy signer confirm-data "$DOCUMENT_ID" --email ana@example.com
 assinafy signer upload-signature --file assinatura.png
 ASSIGNMENT_ID=$(assinafy signer assignment --document-id "$DOCUMENT_ID" --json | jq -er '.assignment.id')
 assinafy signer sign "$DOCUMENT_ID" "$ASSIGNMENT_ID" --entries '[]' --json

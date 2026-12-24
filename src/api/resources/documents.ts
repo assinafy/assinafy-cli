@@ -43,12 +43,20 @@ import {
 	validateDigitalCertificateMethod,
 	validateExpiration,
 	validateMessage,
+	validateNullableBoolean,
 	validateOptionalBoolean,
 } from '../utils.js';
 import { BaseResource } from './base.js';
 import { validateTagName } from './tags.js';
 
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+const UPLOAD_CONTENT_TYPES: Readonly<Record<string, string>> = {
+	'.pdf': 'application/pdf',
+	'.doc': 'application/msword',
+	'.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+	'.odt': 'application/vnd.oasis.opendocument.text',
+};
 
 const DOCUMENT_SORTS = ['name', '-name', 'updated_at', '-updated_at'] as const;
 
@@ -72,7 +80,7 @@ export type DocumentUploadSource =
 
 export interface IDocumentUploadOptions {
 	teamId?: string | null;
-	/** Document display name. Defaults to the source PDF file name. */
+	/** Document display name. Defaults to the source file name. */
 	name?: string;
 	/** Optional metadata sent alongside the file (JSON-encoded). */
 	metadata?: Record<string, unknown>;
@@ -129,7 +137,7 @@ export class DocumentResource extends BaseResource {
 	}
 
 	/**
-	 * Upload a PDF to the workspace.
+	 * Upload a PDF, or a DOC, DOCX or ODT file that the API converts to PDF.
 	 *
 	 * @example
 	 * ```ts
@@ -303,14 +311,16 @@ export class DocumentResource extends BaseResource {
 		);
 	}
 
-	/** Download a document artifact. Defaults to the certificated (signed) PDF. */
+	/** Download an artifact: the certificated PDF by default, or the original with a signer code. */
 	async download(
 		documentId: string,
-		artifactName: DocumentArtifactName = 'certificated',
+		artifactName?: DocumentArtifactName,
 		options: { signerAccessCode?: string } = {},
 	): Promise<Buffer> {
 		const id = this.requireId(documentId, 'Document ID');
-		const artifact = requireDocumentArtifactName(artifactName);
+		const artifact = requireDocumentArtifactName(
+			artifactName ?? (options.signerAccessCode === undefined ? 'certificated' : 'original'),
+		);
 		const config = this.artifactConfig(options);
 		return this.callBinary('Failed to download document', () =>
 			this.http.get<ArrayBuffer>(`/documents/${id}/download/${artifact}`, {
@@ -470,6 +480,7 @@ export class DocumentResource extends BaseResource {
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
 		validateExpiration(options.expires_at);
+		validateNullableBoolean(options.require_signature_image, 'require_signature_image');
 		validateMessage(options.message);
 		if (
 			options.editor_fields !== undefined &&
@@ -672,12 +683,16 @@ async function loadSource(
 	return { buffer, fileName: source.fileName ?? path.basename(source.filePath) };
 }
 
+function uploadContentType(fileName: string): string | undefined {
+	return UPLOAD_CONTENT_TYPES[path.extname(fileName).toLowerCase()];
+}
+
 function validateUpload(buffer: Buffer, fileName: string): void {
 	if (!buffer || buffer.byteLength === 0) {
 		throw new ValidationError('File buffer is empty', { fileName });
 	}
-	if (!fileName.toLowerCase().endsWith('.pdf')) {
-		throw new ValidationError('Only PDF files are supported', { fileName });
+	if (!uploadContentType(fileName)) {
+		throw new ValidationError('Only PDF, DOC, DOCX and ODT files are supported', { fileName });
 	}
 	if (buffer.byteLength > MAX_UPLOAD_BYTES) {
 		throw new ValidationError('File size exceeds maximum allowed (25MB)', {
@@ -694,7 +709,7 @@ function buildUploadForm(
 	metadata: Record<string, unknown> | undefined,
 ): FormData {
 	const form = new FormData();
-	appendFilePart(form, buffer, 'application/pdf', fileName);
+	appendFilePart(form, buffer, uploadContentType(fileName)!, fileName);
 	form.append('name', name);
 	if (metadata) {
 		form.append('metadata', JSON.stringify(metadata));

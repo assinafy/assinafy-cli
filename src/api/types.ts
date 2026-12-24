@@ -328,6 +328,8 @@ export interface ICreateAssignmentPayload {
 	allow_handoff?: boolean;
 	approvers?: IAssignmentApprover[];
 	require_scroll_to_end?: boolean | null;
+	/** Refuse signatures without a stored signature image; certificate signers are exempt. */
+	require_signature_image?: boolean | null;
 	method?: AssignmentMethod;
 	/** Reject the send if its total credit cost exceeds this ceiling. */
 	max_total_credits?: number | null;
@@ -578,13 +580,14 @@ export interface IDocumentArtifacts {
  *
  * The list endpoint auto-expands `assignment` and `pages`, so live list items
  * carry the full document shape — `artifacts`, `pages`, `assignment`,
- * `signing_url`, `decline_reason` and `declined_by` are all present (verified
- * against the sandbox). They are optional here because the exact set can vary
- * by document status.
+ * `signing_url`, `decline_reason` and `declined_by` are all present. They are
+ * optional here because the exact set can vary by document status.
  */
 export interface IDocumentListItem {
 	/** Only requested by documents.search with expand: 'awaiting_certification'. */
 	awaiting_certification?: boolean;
+	/** Only on a signer's own document listings. */
+	is_readable?: boolean;
 	team_id?: string | null;
 	resource?: string;
 	id: string;
@@ -637,7 +640,7 @@ export type IDocumentListResponse = PaginatedResult<IDocumentListItem>;
 /** Query parameters accepted by `documents.list`. */
 export interface IDocumentListParams extends IPaginationParams {
 	envelope_id?: string;
-	/** Filter by document status, e.g. `pending_signature`. */
+	/** Filter by document status; separate several with commas to match any. */
 	status?: DocumentStatus | string;
 	/** Filter by signature method (`virtual` or `collect`). */
 	method?: AssignmentMethod;
@@ -648,12 +651,8 @@ export interface IDocumentListParams extends IPaginationParams {
 }
 
 /** Query parameters accepted by the lightweight document search endpoint. */
-export interface IDocumentSearchParams extends IPaginationParams {
+export interface IDocumentSearchParams extends IDocumentListParams {
 	expand?: 'awaiting_certification';
-	envelope_id?: string;
-	status?: DocumentStatus | string;
-	search?: string;
-	sort?: 'name' | '-name' | 'updated_at' | '-updated_at';
 }
 
 /** Document upload response. */
@@ -768,16 +767,15 @@ export interface ITemplateListParams extends IPaginationParams {
 	sort?: 'name' | '-name' | 'updated_at' | '-updated_at';
 }
 
-/** Published signer filters plus a live-verified full-name sort extension. */
+/** Published signer filters plus the full-name sort extension. */
 export interface ISignerListParams extends IPaginationParams {
 	search?: string;
 	sort?: 'full_name' | '-full_name';
 }
 
-/** Signer-side document list compatibility filters. */
-export interface ISignerDocumentListParams extends IPaginationParams {
-	envelope_id?: string;
-	search?: string;
+/** Signer document filters; `tags` applies only with owner credentials. */
+export interface ISignerDocumentListParams extends Omit<IDocumentListParams, 'sort'> {
+	/** Published keys are `name` and `updated_at`, with `-` for descending. */
 	sort?: string;
 }
 
@@ -785,19 +783,26 @@ export interface ISignerDocumentListParams extends IPaginationParams {
 export interface ICreateWorkspacePayload {
 	name: string;
 	notification_sender_type?: NotificationSenderType;
-	/** Undocumented compatibility field retained until sandbox support is disproved. */
+	/** Compatibility field, absent from the published request. */
 	primary_color?: string;
-	/** Undocumented compatibility field retained until sandbox support is disproved. */
+	/** Compatibility field, absent from the published request. */
 	secondary_color?: string;
+}
+
+/** Stored logo returned after an upload. */
+export interface IAccountLogo {
+	mime_type: string;
+	version: number;
+	updated_at: string;
 }
 
 export interface IUpdateWorkspacePayload {
 	require_mfa?: boolean;
 	name?: string;
 	notification_sender_type?: NotificationSenderType;
-	/** Undocumented compatibility field retained until sandbox support is disproved. */
+	/** Compatibility field, absent from the published request. */
 	primary_color?: string | null;
-	/** Undocumented compatibility field retained until sandbox support is disproved. */
+	/** Compatibility field, absent from the published request. */
 	secondary_color?: string | null;
 }
 
@@ -1113,9 +1118,9 @@ export interface IWebhookDispatch {
 	http_status: number | null;
 	response_body: string | null;
 	error: string | null;
-	/** ISO 8601 timestamp (verified against the sandbox — not a unix epoch number). */
+	/** ISO 8601 timestamp, not a Unix epoch number. */
 	created_at: string;
-	/** ISO 8601 timestamp (verified against the sandbox — not a unix epoch number). */
+	/** ISO 8601 timestamp, not a Unix epoch number. */
 	updated_at?: string;
 }
 
@@ -1126,7 +1131,7 @@ export interface IWebhookDispatchListParams extends IPaginationParams {
 	delivered?: boolean | 'true' | 'false';
 	from?: number;
 	to?: number;
-	/** Live-verified extension; absent from the published OpenAPI. */
+	/** Extension absent from the published OpenAPI. */
 	sort?: 'created_at' | '-created_at';
 }
 
@@ -1257,6 +1262,8 @@ export interface ICreateDocumentFromTemplateOptions {
 	/** Sent as an Idempotency-Key header, never in the request body. */
 	idempotencyKey?: string;
 	max_total_credits?: number;
+	/** Refuse signatures without a stored signature image; certificate signers are exempt. */
+	require_signature_image?: boolean | null;
 	name?: string;
 	message?: string;
 	expires_at?: string | number | null;
@@ -1281,8 +1288,7 @@ export interface IDocumentStatusInfo {
 }
 
 /**
- * Response from `GET /documents/{signatureHash}/verify` (live-verified against
- * the sandbox). Always a `200`: an unknown/unsigned hash comes back with
+ * Response from `GET /documents/{signatureHash}/verify` . Always a `200`: an unknown/unsigned hash comes back with
  * `is_valid: false`, every other field `null` (except `hash`/`verified_at`),
  * and `message` explaining why.
  */
@@ -1326,7 +1332,7 @@ export interface IPublicDocumentInfo {
 	pages: IDocumentPage[];
 	created_at: string;
 	updated_at: string;
-	/** Live-compatible fields returned by older sandbox deployments. */
+	/** Compatibility fields returned by older deployments. */
 	page_count?: string | number;
 	created_by?: string;
 }
@@ -1336,7 +1342,7 @@ export type SendTokenChannel = 'email';
 
 /** `data` of `PUT /public/documents/{id}/send-token`. */
 export interface ISendTokenResponse {
-	/** Compact document; sandbox returns `page_count` as a numeric string. */
+	/** Compact document; `page_count` can arrive as a numeric string. */
 	document: {
 		resource: 'document';
 		id: string;
@@ -1443,8 +1449,8 @@ export interface IMfaRecoveryCodes {
 }
 
 /**
- * `GET /users/self` is documented as a direct user, while the sandbox has also
- * returned the login-style `{ user, accounts }` object. Preserve either shape.
+ * `GET /users/self` is documented as a direct user, while some responses use
+ * the login-style `{ user, accounts }` object. Preserve either shape.
  */
 export type IUserSelfResponse = IAuthUser | { user: IAuthUser; accounts: IAuthAccount[] };
 
@@ -1458,6 +1464,7 @@ export const WORKSPACE_EMAIL_CODES = [
 	'DocumentProcessingFailed',
 	'TemplateProcessingFailed',
 	'SignerWhatsappFailed',
+	'SignerEmailFailed',
 	'ContractRenewalNotice',
 	'ContractExpiring',
 	'ContractExpired',
@@ -1681,6 +1688,8 @@ export interface IOAuthTokenResponse {
 	refresh_token?: string | null;
 	/** Present only with openid. Must be verified by an OIDC library before use as identity. */
 	id_token?: string | null;
+	/** Present only for the token-exchange grant. */
+	issued_token_type?: string;
 }
 
 /** Form fields for `POST /oauth/revoke`; failed client authentication still returns 401. */

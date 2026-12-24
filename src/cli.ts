@@ -29,6 +29,11 @@ import { PACKAGE_NAME, VERSION } from './lib/version';
 
 setupCliExitHandler();
 
+// An exported but empty variable, as in .env.example, means "not set".
+for (const [name, value] of Object.entries(process.env)) {
+	if (name.startsWith('ASSINAFY_') && value === '') delete process.env[name];
+}
+
 const program = new Command()
 	.name('assinafy')
 	.description('Assinafy CLI — the command-line interface for the Assinafy digital-signature API')
@@ -36,7 +41,11 @@ const program = new Command()
 	.configureOutput({
 		writeErr: (str) =>
 			process.stderr.write(
-				`${sanitizeTerminalText(str).replace(/^error:/, () => pc.red('error:'))}\n`,
+				str
+					.split('\n')
+					.map(sanitizeTerminalText)
+					.join('\n')
+					.replace(/^error:/, () => pc.red('error:')),
 			),
 	})
 	.version(`${PACKAGE_NAME} v${VERSION}`, '-v, --version', 'Output the current version')

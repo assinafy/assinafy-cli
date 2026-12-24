@@ -126,6 +126,68 @@ it('runs envelope, embedded signing, delivery and notification CLI flows over lo
 			return stdout ? JSON.parse(stdout) : undefined;
 		}
 
+		await run(
+			[
+				'assignments',
+				'create',
+				'doc',
+				'--signer-ids',
+				'signer',
+				'--require-signature-image',
+				'--idempotency-key',
+				'assignment-key',
+			],
+			[
+				{
+					method: 'POST',
+					path: '/documents/doc/assignments',
+					idempotencyKey: 'assignment-key',
+					body: {
+						method: 'virtual',
+						signers: [{ id: 'signer' }],
+						require_signature_image: true,
+					},
+					response: { id: 'assignment' },
+				},
+			],
+		);
+		const filters = ['--status', 'expired,certificated', '--method', 'virtual', '--tags', 'a,b'];
+		const filterQuery = 'status=expired,certificated&method=virtual&tags=a,b';
+		await run(
+			['documents', 'search', 'Contract', ...filters],
+			[
+				{
+					method: 'GET',
+					path: '/accounts/account/documents/search',
+					query: `?${filterQuery}&search=Contract`,
+				},
+			],
+		);
+		await run(
+			['signer', 'search', 'signer', 'Contract', ...filters, '--sort=-updated_at', '--page', '2'],
+			[
+				{
+					method: 'GET',
+					path: '/signers/signer/documents/search',
+					public: true,
+					code: true,
+					query: `?page=2&sort=-updated_at&${filterQuery}&search=Contract&signer-access-code=example-code`,
+				},
+			],
+		);
+		await run(
+			['signer', 'documents', 'signer', ...filters],
+			[
+				{
+					method: 'GET',
+					path: '/signers/signer/documents',
+					public: true,
+					code: true,
+					query: `?${filterQuery}&signer-access-code=example-code`,
+				},
+			],
+		);
+
 		const approvers = [{ id: 'reviewer', verification_method: 'Whatsapp' }];
 		await run(
 			['assignments', 'create', 'doc', '--signer-ids', 'signer', '--approvers', '{}'],

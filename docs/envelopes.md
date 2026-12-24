@@ -67,7 +67,8 @@ Create an envelope and send invitations
 
 Options:
   --data <json>            Envelope JSON: name, signers, documents, optional
-                           allow_handoff, reminder and max_total_credits
+                           allow_handoff, require_signature_image, reminder and
+                           max_total_credits
   --idempotency-key <key>  Creation key for recovering a lost response
   -h, --help               display help for command
 ```
@@ -81,7 +82,8 @@ Estimate without sending or charging
 
 Options:
   --data <json>  Envelope JSON: name, signers, documents, optional
-                 allow_handoff, reminder and max_total_credits
+                 allow_handoff, require_signature_image, reminder and
+                 max_total_credits
   -h, --help     display help for command
 ```
 

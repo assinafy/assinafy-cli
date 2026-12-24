@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
 	existsSync,
 	mkdirSync,
@@ -61,6 +61,24 @@ if (version !== expectedVersion) {
 const help = run(['--help']);
 if (!help.includes('Usage: assinafy')) fail('help output is missing usage text');
 if (!help.includes('Commands:')) fail('help output is missing command list');
+
+const bare = spawnSync('node', [bin], { cwd: root, encoding: 'utf8' });
+if (bare.status !== 1 || !bare.stderr.includes('\nCommands:\n'))
+	fail('help without a command must keep its line breaks on stderr');
+
+const emptyCode = spawnSync('node', [bin, '--json', 'documents', 'get', 'example'], {
+	cwd: root,
+	encoding: 'utf8',
+	env: {
+		...process.env,
+		ASSINAFY_CONFIG_DIR: path.join(tmpdir(), 'assinafy-missing-config'),
+		ASSINAFY_API_KEY: '',
+		ASSINAFY_TOKEN: '',
+		ASSINAFY_SIGNER_ACCESS_CODE: '',
+	},
+});
+if (emptyCode.status !== 1 || emptyCode.stderr.includes('signer-access-code'))
+	fail('an empty signer code variable must select owner authentication');
 
 const cjsApi = createRequire(import.meta.url)(`${pkg.name}/api`);
 const esmApi = await import(`${pkg.name}/api`);

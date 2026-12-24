@@ -69,6 +69,8 @@ const createCommand = addSignerRefOptions(
 	.option('--message <message>', 'Message shown to signers')
 	.option('--max-total-credits <amount>', 'Reject the send if its credit cost exceeds this amount')
 	.option('--require-scroll-to-end', 'Require signers to scroll to the end before signing')
+	.option('--require-signature-image', 'Require a stored signature image before signing')
+	.option('--idempotency-key <key>', 'Creation key for recovering a lost response')
 	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
 	.addOption(
@@ -99,12 +101,15 @@ const createCommand = addSignerRefOptions(
 			const cc = splitList(opts.copyReceivers);
 			if (cc) payload.copy_receiver_ids = cc;
 			if (opts.requireScrollToEnd) payload.require_scroll_to_end = true;
+			if (opts.requireSignatureImage) payload.require_signature_image = true;
 			if (opts.reminder) payload.reminder = opts.reminder;
 			if (opts.entries) {
 				payload.entries = parseJsonArray(opts.entries, '--entries') as ICollectAssignmentEntry[];
 			}
 			const assignment = await withSpinner('Creating assignment', config, () =>
-				client.assignments.create(documentId, payload),
+				client.assignments.create(documentId, payload, {
+					idempotencyKey: opts.idempotencyKey,
+				}),
 			);
 			printSuccess(`Assignment ${assignment.id}`, config);
 			printData(assignment, config, (a) =>

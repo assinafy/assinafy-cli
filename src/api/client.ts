@@ -39,7 +39,7 @@ import {
 	validateCreditCeiling,
 	validateExpiration,
 	validateMessage,
-	validateScrollRequirement,
+	validateNullableBoolean,
 	validateSignerOptions,
 	validateSigningSteps,
 	validateWorkflow,
@@ -259,6 +259,7 @@ export class AssinafyClient {
 		waitForReady?: boolean;
 		expiresAt?: string | number | null;
 		requireScrollToEnd?: boolean | null;
+		requireSignatureImage?: boolean | null;
 		allowHandoff?: boolean;
 		approvers?: ICreateAssignmentPayload['approvers'];
 		maxTotalCredits?: number;
@@ -270,7 +271,8 @@ export class AssinafyClient {
 			throw new ValidationError('At least one signer is required');
 		}
 		validateExpiration(options.expiresAt, 'expiresAt');
-		validateScrollRequirement(options.requireScrollToEnd);
+		validateNullableBoolean(options.requireScrollToEnd, 'requireScrollToEnd');
+		validateNullableBoolean(options.requireSignatureImage, 'requireSignatureImage');
 		validateWorkflow(options.allowHandoff, options.approvers);
 		validateMessage(options.message);
 		validateCreditCeiling(options.maxTotalCredits);
@@ -343,6 +345,7 @@ export class AssinafyClient {
 				signers: assignmentSigners,
 				max_total_credits: options.maxTotalCredits,
 				require_scroll_to_end: options.requireScrollToEnd,
+				require_signature_image: options.requireSignatureImage,
 				allow_handoff: options.allowHandoff,
 				approvers: options.approvers,
 			};

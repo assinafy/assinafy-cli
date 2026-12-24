@@ -111,6 +111,7 @@ const listCommand = new Command('list')
 				account_id: profiles[name]?.account_id,
 				base_url: profiles[name]?.base_url,
 				has_api_key: Boolean(profiles[name]?.api_key),
+				has_token: Boolean(profiles[name]?.token),
 			}));
 			printData(rows, config, (data) =>
 				renderTable(data, [
@@ -121,6 +122,7 @@ const listCommand = new Command('list')
 					{ header: 'ACCOUNT', value: (r) => r.account_id },
 					{ header: 'BASE URL', value: (r) => r.base_url },
 					{ header: 'API KEY', value: (r) => r.has_api_key },
+					{ header: 'TOKEN', value: (r) => r.has_token },
 				]),
 			);
 		});

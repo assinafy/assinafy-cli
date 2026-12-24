@@ -184,6 +184,7 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 				],
 				copyReceivers: ['copy1'],
 				requireScrollToEnd: true,
+				requireSignatureImage: true,
 				reminder: 'weekly',
 			});
 			expect(createSigner).toHaveBeenCalledWith(
@@ -204,6 +205,7 @@ describe('AssinafyClient.uploadAndRequestSignatures', () => {
 				],
 				copy_receiver_ids: ['copy1'],
 				require_scroll_to_end: true,
+				require_signature_image: true,
 				reminder: 'weekly',
 			});
 		},

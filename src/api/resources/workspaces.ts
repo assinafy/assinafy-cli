@@ -1,6 +1,7 @@
 import { ValidationError } from '../errors.js';
 import type {
 	IAccountIdentity,
+	IAccountLogo,
 	IAccountTheme,
 	IAccountUsage,
 	ICreateWorkspacePayload,
@@ -12,7 +13,6 @@ import type {
 	IHiddenDocument,
 	INotificationPolicy,
 	IPaginationParams,
-	IStatusResponse,
 	IUpdateAccountIdentityPayload,
 	IUpdateNotificationPolicyPayload,
 	IUpdateWorkspacePayload,
@@ -206,7 +206,7 @@ export class WorkspaceResource extends BaseResource {
 		accountId: string,
 		logo: Buffer,
 		options: IUploadAccountLogoOptions = {},
-	): Promise<IStatusResponse> {
+	): Promise<IAccountLogo> {
 		const id = this.requireId(accountId, 'Account ID');
 		if (!Buffer.isBuffer(logo) || logo.byteLength === 0) {
 			throw new ValidationError('Logo buffer is required');
@@ -224,7 +224,7 @@ export class WorkspaceResource extends BaseResource {
 	}
 
 	/** Delete the workspace logo. */
-	async deleteLogo(accountId: string): Promise<IStatusResponse> {
+	async deleteLogo(accountId: string): Promise<IEmptyResult> {
 		const id = this.requireId(accountId, 'Account ID');
 		return this.call('Failed to delete workspace logo', () =>
 			this.http.delete(`/accounts/${id}/logo`),

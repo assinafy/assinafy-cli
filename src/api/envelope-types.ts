@@ -32,6 +32,8 @@ export interface IEnvelopeDocumentPayload {
 export interface ICreateEnvelopePayload {
 	name: string;
 	allow_handoff?: boolean;
+	/** Applies to every document, including those added later. */
+	require_signature_image?: boolean | null;
 	message?: string | null;
 	max_total_credits?: number;
 	reminder?: AutomaticReminder | null;

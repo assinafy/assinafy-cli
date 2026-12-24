@@ -25,7 +25,7 @@ const createCommand = new Command('create')
 	.requiredOption('--name <name>', 'Signer full name')
 	.option('--email <email>', 'Email address')
 	.option('--phone <number>', 'WhatsApp phone number (E.164)')
-	.option('--cpf <cpf>', 'Brazilian tax ID (CPF); non-digits are stripped')
+	.option('--cpf <cpf>', 'Brazilian tax ID (CPF/CNPJ), sent as government_id')
 	.addOption(
 		new Option('--government-id <id>', 'CPF or numeric/alphanumeric CNPJ').conflicts('cpf'),
 	)

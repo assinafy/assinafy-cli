@@ -24,6 +24,7 @@ import type {
 } from '../types.js';
 import {
 	cleanParams,
+	idempotencyHeaders,
 	requireScheduledTime,
 	requireSort,
 	stripEmpty,
@@ -32,8 +33,8 @@ import {
 	validateDigitalCertificateMethod,
 	validateExpiration,
 	validateMessage,
+	validateNullableBoolean,
 	validateRecipientChange,
-	validateScrollRequirement,
 	validateSignerOptions,
 	validateSigningSteps,
 	validateWorkflow,
@@ -76,7 +77,8 @@ export function buildAssignmentPayload(
 		throw new ValidationError('copy_receiver_ids must contain nonblank IDs');
 	}
 	validateExpiration(payload.expires_at);
-	validateScrollRequirement(payload.require_scroll_to_end);
+	validateNullableBoolean(payload.require_scroll_to_end, 'require_scroll_to_end');
+	validateNullableBoolean(payload.require_signature_image, 'require_signature_image');
 	validateWorkflow(payload.allow_handoff, payload.approvers);
 	validateMessage(payload.message);
 	const method = payload.method ?? 'virtual';
@@ -119,6 +121,7 @@ export function buildAssignmentPayload(
 			copy_receiver_ids: copyReceiverIds,
 			reminder: payload.reminder,
 			require_scroll_to_end: payload.require_scroll_to_end,
+			require_signature_image: payload.require_signature_image,
 			entries: payload.entries,
 			max_total_credits: payload.max_total_credits,
 		}).filter(([, value]) => value !== undefined),
@@ -344,19 +347,24 @@ export class AssignmentResource extends BaseResource {
 		);
 	}
 
-	/** Create a signing assignment for a document. */
+	/**
+	 * Create a signing assignment for a document. After a lost response, repeat the
+	 * call with the same `idempotencyKey` to read the original assignment.
+	 */
 	async create(
 		documentId: string,
 		payload: ICreateAssignmentPayload,
+		options: { idempotencyKey?: string } = {},
 	): Promise<ICreateAssignmentResponse> {
 		const docId = this.requireId(documentId, 'Document ID');
 		const body = buildAssignmentPayload(payload);
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		this.logger.info('Creating assignment', {
 			documentId: docId,
 			signers: (body.signers as unknown[]).length,
 		});
 		return this.call('Failed to create assignment', () =>
-			this.http.post(`/documents/${docId}/assignments`, body),
+			this.http.post(`/documents/${docId}/assignments`, body, { headers }),
 		);
 	}
 
