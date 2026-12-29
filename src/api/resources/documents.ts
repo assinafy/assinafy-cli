@@ -496,7 +496,7 @@ export class DocumentResource extends BaseResource {
 		const accId = this.accountId(accountId);
 		validateTemplateSigners(signers, { requireIdentity: true });
 		validateCreditCeiling(options.max_total_credits);
-		if (options.team_id) this.requireId(options.team_id, 'Team ID');
+		if (options.team_id != null) this.requireId(options.team_id, 'Team ID');
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
 		validateExpiration(options.expires_at);

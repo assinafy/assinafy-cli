@@ -6,6 +6,12 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.1] - 2026-12-29
+
+### Security
+
+- A blank `team_id` on template documents is rejected again. Use null or omit it for workspace-wide visibility.
+
 ## [2.17.0] - 2026-12-29
 
 ### Added

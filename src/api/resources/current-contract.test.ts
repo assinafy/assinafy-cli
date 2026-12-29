@@ -970,10 +970,13 @@ it('estimates collect without entries but still requires them to create', async 
 	expect(requests).toHaveLength(1);
 });
 
-it('forwards an empty template team as workspace-wide', async () => {
+it('rejects a blank template team instead of filing the document workspace-wide', async () => {
 	const { client, requests } = capture();
-	await client.documents.createFromTemplate('template', [{ role_id: 'role', id: 'signer' }], {
-		team_id: '',
-	});
-	expect(requests.at(-1)?.body).toMatchObject({ team_id: '' });
+	const signers = [{ role_id: 'role', id: 'signer' }];
+	await expect(
+		client.documents.createFromTemplate('template', signers, { team_id: '' }),
+	).rejects.toBeInstanceOf(ValidationError);
+	expect(requests).toHaveLength(0);
+	await client.documents.createFromTemplate('template', signers, { team_id: null });
+	expect(requests.at(-1)?.body).toMatchObject({ team_id: null });
 });
