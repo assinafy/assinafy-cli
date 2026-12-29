@@ -1,10 +1,12 @@
 import { ValidationError } from '../errors.js';
 import type {
 	ICreateTeamPayload,
+	ICreationOptions,
 	ITeam,
 	ITeamCredentialReach,
 	IUpdateTeamCredentialsPayload,
 } from '../types.js';
+import { idempotencyHeaders } from '../utils.js';
 import { BaseResource } from './base.js';
 
 function validateTeam(payload: Partial<ICreateTeamPayload>, create = false) {
@@ -17,6 +19,7 @@ function validateTeam(payload: Partial<ICreateTeamPayload>, create = false) {
 		throw new ValidationError('Team name must contain 1–64 characters');
 	if (
 		payload.visibility !== undefined &&
+		!(create && payload.visibility === null) &&
 		payload.visibility !== 'team' &&
 		payload.visibility !== 'sender'
 	)
@@ -29,11 +32,16 @@ export class TeamResource extends BaseResource {
 		return this.call('Failed to list teams', () => this.http.get(`/accounts/${id}/teams`));
 	}
 
-	async create(payload: ICreateTeamPayload, accountId?: string): Promise<ITeam> {
+	async create(
+		payload: ICreateTeamPayload,
+		accountId?: string,
+		options: ICreationOptions = {},
+	): Promise<ITeam> {
 		const id = this.accountId(accountId);
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		validateTeam(payload, true);
 		return this.call('Failed to create team', () =>
-			this.http.post(`/accounts/${id}/teams`, payload),
+			this.http.post(`/accounts/${id}/teams`, payload, { headers }),
 		);
 	}
 

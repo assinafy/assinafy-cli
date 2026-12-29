@@ -5,6 +5,7 @@ import type {
 	IAccountTheme,
 	IAccountUsage,
 	ICreateWorkspacePayload,
+	ICreationOptions,
 	IDocumentRetention,
 	IDocumentRetentionSetting,
 	IDocumentStatsParams,
@@ -31,6 +32,7 @@ import {
 	appendFilePart,
 	cleanParams,
 	documentStatsParams,
+	idempotencyHeaders,
 	requireEmail,
 	validateBooleanMap,
 	validateOptionalBoolean,
@@ -39,12 +41,18 @@ import { BaseResource } from './base.js';
 
 export class WorkspaceResource extends BaseResource {
 	/** Create a new workspace. */
-	async create(payload: ICreateWorkspacePayload): Promise<IWorkspaceResponse> {
+	async create(
+		payload: ICreateWorkspacePayload,
+		options: ICreationOptions = {},
+	): Promise<IWorkspaceResponse> {
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		if (!payload.name?.trim()) {
 			throw new ValidationError('Workspace name is required');
 		}
 		validateNotificationSender(payload.notification_sender_type);
-		return this.call('Failed to create workspace', () => this.http.post('/accounts', payload));
+		return this.call('Failed to create workspace', () =>
+			this.http.post('/accounts', payload, { headers }),
+		);
 	}
 
 	/** List workspaces the authenticated user can access. */

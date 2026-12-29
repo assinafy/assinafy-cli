@@ -95,7 +95,7 @@ const dispatchesCommand = addSortableListOptions(
 		.option('--delivered <bool>', 'Filter by delivery status (true/false)')
 		.option('--from <unix>', 'Start of time range (unix seconds)')
 		.option('--to <unix>', 'End of time range (unix seconds)'),
-	'Sort by created_at (prefix with - for descending)',
+	'Sort by created_at or delivered (prefix with - for descending)',
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);

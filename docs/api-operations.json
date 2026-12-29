@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "d9c0dddbbae6d6b81ad4e7caec26de024daaba2a9c79d5dbf809ae3604b859a0",
+  "hash": "28981a5d45ae81772f2cbf1b4b1dddd5297b290318b7533ed61096c516fd265c",
   "operations": [
     {
       "method": "GET",
@@ -1078,7 +1078,7 @@
       "method": "POST",
       "path": "/v1/signers/handoff",
       "tag": "Signing",
-      "summary": "Transfer the pending documents to a new recipient once",
+      "summary": "Transfer the pending documents to a new recipient",
       "operationId": "142c675d94b4cf3b92e263d7769a24e8",
       "hasRequestBody": true
     },

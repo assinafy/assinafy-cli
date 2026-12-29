@@ -81,12 +81,12 @@ export interface AssinafyClientOptions {
  */
 export interface ICreateSignerPayload {
 	full_name: string;
-	email?: string;
-	whatsapp_phone_number?: string;
+	email?: string | null;
+	whatsapp_phone_number?: string | null;
 	/** PHP SDK compatibility alias for `whatsapp_phone_number`. */
 	phone?: string;
 	/** CPF or numeric/alphanumeric CNPJ; forwarded unchanged for server normalization. */
-	government_id?: string;
+	government_id?: string | null;
 	/** Compatibility extension for a Brazilian CPF; non-digits are stripped. */
 	cpf?: string;
 	/** Compatibility extension for integration-defined signer metadata. */
@@ -104,6 +104,11 @@ export interface IUpdateSignerPayload {
 	government_id?: string | null;
 	/** Backwards-compatible alias for `government_id`. */
 	cpf?: string;
+	/**
+	 * With a changed email or WhatsApp number, stop signing links already sent there
+	 * that open without a code. Nothing is sent; resend to deliver the new link.
+	 */
+	cancel_previous_links?: boolean | null;
 }
 
 /** Signer object as returned by the API. */
@@ -314,7 +319,7 @@ interface IRecipientChange {
 
 export interface IReplaceSignerPayload extends IRecipientChange {
 	signer_id: string;
-	max_total_credits?: number;
+	max_total_credits?: number | null;
 }
 
 export interface IHandoffPayload extends IRecipientChange {
@@ -323,9 +328,23 @@ export interface IHandoffPayload extends IRecipientChange {
 	whatsapp_phone_number?: string;
 }
 
+/** Options shared by creations that accept an `Idempotency-Key` header. */
+export interface ICreationOptions {
+	/** Reuse it only to recover a lost response; the original result is returned unchanged. */
+	idempotencyKey?: string;
+}
+
+/** Paid-plan privacy options; incompatible with DigitalCertificate signers. */
+export interface IHiddenSignerOptions {
+	/** Hide the signers from each other in messages, signer reads and certified copies. */
+	hide_signers?: boolean | null;
+	/** Also hide how many signers there are. Requires `hide_signers: true`. */
+	hide_signer_count?: boolean | null;
+}
+
 /** Payload for creating an assignment. */
-export interface ICreateAssignmentPayload {
-	allow_handoff?: boolean;
+export interface ICreateAssignmentPayload extends IHiddenSignerOptions {
+	allow_handoff?: boolean | null;
 	approvers?: IAssignmentApprover[];
 	require_scroll_to_end?: boolean | null;
 	/** Refuse signatures without a stored signature image; certificate signers are exempt. */
@@ -377,6 +396,10 @@ export interface ICollectAssignmentEntry {
 		signer_id: string;
 		sign_as?: SignerCapacity;
 		field_id: string;
+		/** Label shown on this document in place of the field definition's name. */
+		field_name?: string | null;
+		/** Overrides the field definition's `is_required` on this document. */
+		field_required?: boolean | null;
 		display_settings?: IDisplaySettings;
 	}>;
 }
@@ -426,7 +449,10 @@ export interface IAssignmentSigner extends ISigner {
 export interface IAssignmentItem {
 	id: string;
 	page: { id: string; number: number; height: number; width: number; download_url: string } | null;
-	signer: Partial<ISigner> & Record<string, unknown>;
+	signer: (Partial<ISigner> & Record<string, unknown>) | null;
+	/** Per-document overrides of the field definition, when set. */
+	field_name?: string | null;
+	field_required?: boolean | null;
 	field: (Partial<IFieldDefinition> & Record<string, unknown>) | null;
 	display_settings: unknown;
 	value: unknown;
@@ -440,6 +466,10 @@ export interface IAssignmentSummarySigner extends ISigner {
 
 /** Assignment object as returned by the API. */
 export interface IAssignment {
+	/** Present only when the signers are hidden from each other. */
+	hide_signers?: true;
+	/** Present only when the number of signers is hidden too. */
+	hide_signer_count?: true;
 	/** Resource type (`assignment`); present in single-resource responses. */
 	resource?: string;
 	id: string;
@@ -554,7 +584,25 @@ export type WebhookEventType =
 	| 'document_processing_failed'
 	| 'template_created'
 	| 'template_processed'
-	| 'template_processing_failed';
+	| 'template_processing_failed'
+	| 'signature_reminder_sent'
+	| 'signature_request_delivery_failed'
+	| 'signature_request_delivered'
+	| 'signature_request_opened'
+	| 'document_approved'
+	| 'approval_rejected'
+	| 'signer_handoff'
+	| 'signer_replaced'
+	| 'document_expiring'
+	| 'document_expired'
+	| 'document_contract_updated'
+	| 'document_contract_renewal_notice'
+	| 'document_contract_expiring'
+	| 'document_contract_expired'
+	| 'document_contract_renewed'
+	| 'document_contract_terminated'
+	| 'document_contract_amended'
+	| 'document_contract_amendment_updated';
 
 /** Rendered document-page metadata returned by document and template endpoints. */
 export interface IDocumentPage {
@@ -761,16 +809,18 @@ export interface IAssignmentListParams extends IPaginationParams {
 
 /** Template filters accept comma-separated statuses and tag IDs. */
 export interface ITemplateListParams extends IPaginationParams {
+	/** Include each template's `default_document_tags`. */
+	expand?: 'default_document_tags';
 	status?: string;
 	tags?: string;
 	search?: string;
 	sort?: 'name' | '-name' | 'updated_at' | '-updated_at';
 }
 
-/** Published signer filters plus the full-name sort extension. */
+/** Signer filters; ordered by full name by default. */
 export interface ISignerListParams extends IPaginationParams {
 	search?: string;
-	sort?: 'full_name' | '-full_name';
+	sort?: 'full_name' | '-full_name' | 'updated_at' | '-updated_at';
 }
 
 /** Signer document filters; `tags` applies only with owner credentials. */
@@ -783,10 +833,10 @@ export interface ISignerDocumentListParams extends Omit<IDocumentListParams, 'so
 export interface ICreateWorkspacePayload {
 	name: string;
 	notification_sender_type?: NotificationSenderType;
-	/** Compatibility field, absent from the published request. */
-	primary_color?: string;
-	/** Compatibility field, absent from the published request. */
-	secondary_color?: string;
+	/** Six-digit hex color without `#`. */
+	primary_color?: string | null;
+	/** Six-digit hex color without `#`. */
+	secondary_color?: string | null;
 }
 
 /** Stored logo returned after an upload. */
@@ -800,9 +850,9 @@ export interface IUpdateWorkspacePayload {
 	require_mfa?: boolean;
 	name?: string;
 	notification_sender_type?: NotificationSenderType;
-	/** Compatibility field, absent from the published request. */
+	/** Six-digit hex color without `#`; null clears it. */
 	primary_color?: string | null;
-	/** Compatibility field, absent from the published request. */
+	/** Six-digit hex color without `#`; null clears it. */
 	secondary_color?: string | null;
 }
 
@@ -866,10 +916,13 @@ export interface IAccountBalance {
 
 export interface ICreateTeamPayload {
 	name: string;
-	visibility?: 'team' | 'sender';
+	/** Null means `team`. */
+	visibility?: 'team' | 'sender' | null;
 }
-export interface ITeam extends Required<ICreateTeamPayload> {
+export interface ITeam {
 	id: string;
+	name: string;
+	visibility: 'team' | 'sender';
 	member_ids: string[];
 	created_at: string;
 	updated_at: string;
@@ -1131,8 +1184,7 @@ export interface IWebhookDispatchListParams extends IPaginationParams {
 	delivered?: boolean | 'true' | 'false';
 	from?: number;
 	to?: number;
-	/** Extension absent from the published OpenAPI. */
-	sort?: 'created_at' | '-created_at';
+	sort?: 'created_at' | '-created_at' | 'delivered' | '-delivered';
 }
 
 /** Shape of the high-level `uploadAndRequestSignatures` helper result. */
@@ -1257,15 +1309,13 @@ export interface ITemplateEditorField {
 }
 
 /** Options for creating a document from a template. */
-export interface ICreateDocumentFromTemplateOptions {
+export interface ICreateDocumentFromTemplateOptions extends IHiddenSignerOptions, ICreationOptions {
 	team_id?: string | null;
-	/** Sent as an Idempotency-Key header, never in the request body. */
-	idempotencyKey?: string;
-	max_total_credits?: number;
+	max_total_credits?: number | null;
 	/** Refuse signatures without a stored signature image; certificate signers are exempt. */
 	require_signature_image?: boolean | null;
-	name?: string;
-	message?: string;
+	name?: string | null;
+	message?: string | null;
 	expires_at?: string | number | null;
 	editor_fields?: ITemplateEditorField[];
 	/**
@@ -1409,6 +1459,7 @@ export interface IMfaMethod {
 	id: string;
 	type: 'Totp' | (string & {});
 	label: string | null;
+	created_at?: string;
 	confirmed_at: string | null;
 	last_used_at: string | null;
 }
@@ -1581,6 +1632,14 @@ export interface IInlineTag {
 	id: string;
 	name: string;
 	color?: string | null;
+}
+
+/** Workspace tag filters; request further pages until one is empty. */
+export interface ITagListParams extends IPaginationParams {
+	search?: string;
+	sort?: 'name' | '-name' | 'created_at' | '-created_at' | 'updated_at' | '-updated_at';
+	/** Comma-separated counts: in_use, documents_count, templates_count, default_for_templates_count. */
+	expand?: string;
 }
 
 /** Payload for `POST /accounts/{id}/tags`. */

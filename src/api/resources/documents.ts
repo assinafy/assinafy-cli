@@ -19,12 +19,14 @@ import type {
 	IDocumentVerifyResponse,
 	IEmptyResult,
 	IEstimateCostResponse,
+	IHiddenSignerOptions,
 	IPublicDocumentInfo,
 	ISendTokenResponse,
 	ISigner,
 	ISignerDocumentDetailsResponse,
 	ISigningProgress,
 	ITag,
+	ITagListParams,
 	ITemplateCostSigner,
 	ITemplateDetailsResponse,
 	ITemplateSigner,
@@ -42,6 +44,7 @@ import {
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateExpiration,
+	validateHiddenSigners,
 	validateMessage,
 	validateNullableBoolean,
 	validateOptionalBoolean,
@@ -80,10 +83,12 @@ export type DocumentUploadSource =
 
 export interface IDocumentUploadOptions {
 	teamId?: string | null;
-	/** Document display name. Defaults to the source file name. */
+	/** Document name; defaults to the source file name. The API stores names as plain ASCII text. */
 	name?: string;
 	/** Optional metadata sent alongside the file (JSON-encoded). */
 	metadata?: Record<string, unknown>;
+	/** Sent as an Idempotency-Key header; reuse it only to recover a lost response. */
+	idempotencyKey?: string;
 	/** Override the default account ID configured on the client. */
 	accountId?: string;
 }
@@ -149,18 +154,27 @@ export class DocumentResource extends BaseResource {
 		source: DocumentUploadSource,
 		options: IDocumentUploadOptions = {},
 	): Promise<IDocumentUploadResponse> {
+		const headers = idempotencyHeaders(options.idempotencyKey);
+		if (options.name !== undefined && !options.name.trim())
+			throw new ValidationError('name cannot be blank');
 		const { buffer, fileName } = await loadSource(source);
 		validateUpload(buffer, fileName);
 
 		const accountId = this.accountId(options.accountId);
-		const form = buildUploadForm(buffer, fileName, options.name ?? fileName, options.metadata);
+		// The API names the document after the file part and would drop anything before a slash.
+		const form = buildUploadForm(
+			buffer,
+			fileName,
+			options.name?.replace(/[\\/]/g, '-') ?? fileName,
+			options.metadata,
+		);
 		if (options.teamId != null) form.append('team_id', this.requireId(options.teamId, 'Team ID'));
 
 		this.logger.info('Uploading document', { fileName, size: buffer.byteLength });
 
 		const document = await this.call<IDocumentUploadResponse>('Document upload failed', () =>
 			this.http.post(`/accounts/${accountId}/documents`, form, {
-				headers: { 'Content-Type': 'multipart/form-data' },
+				headers: { 'Content-Type': 'multipart/form-data', ...headers },
 			}),
 		);
 
@@ -406,12 +420,18 @@ export class DocumentResource extends BaseResource {
 		return this.call('Failed to cancel document', () => this.http.put(`/documents/${id}/cancel`));
 	}
 
-	/** List the tags attached to a document. */
-	async listTags(documentId: string, accountId?: string): Promise<ITag[]> {
+	/** List the tags attached to a document, optionally with usage counts. */
+	async listTags(
+		documentId: string,
+		accountId?: string,
+		params: Pick<ITagListParams, 'expand'> = {},
+	): Promise<ITag[]> {
 		const accId = this.accountId(accountId);
 		const docId = this.requireId(documentId, 'Document ID');
 		return this.call('Failed to list document tags', () =>
-			this.http.get(`/accounts/${accId}/documents/${docId}/tags`),
+			this.http.get(`/accounts/${accId}/documents/${docId}/tags`, {
+				params: cleanParams({ ...params }),
+			}),
 		);
 	}
 
@@ -476,12 +496,13 @@ export class DocumentResource extends BaseResource {
 		const accId = this.accountId(accountId);
 		validateTemplateSigners(signers, { requireIdentity: true });
 		validateCreditCeiling(options.max_total_credits);
-		if (options.team_id != null) this.requireId(options.team_id, 'Team ID');
+		if (options.team_id) this.requireId(options.team_id, 'Team ID');
 		const { idempotencyKey, ...bodyOptions } = options;
 		const headers = idempotencyHeaders(idempotencyKey);
 		validateExpiration(options.expires_at);
 		validateNullableBoolean(options.require_signature_image, 'require_signature_image');
 		validateMessage(options.message);
+		validateHiddenSigners(options);
 		if (
 			options.editor_fields !== undefined &&
 			(!Array.isArray(options.editor_fields) ||
@@ -493,7 +514,7 @@ export class DocumentResource extends BaseResource {
 			if (!Array.isArray(options.tags)) throw new ValidationError('tags must be an array');
 			options.tags.forEach(validateTagName);
 		}
-		await this.validateCertificateTemplateMethod(tmplId, accId, signers);
+		await this.validateCertificateTemplateMethod(tmplId, accId, signers, options);
 		const body: Record<string, unknown> = { ...bodyOptions, signers };
 		this.logger.info('Creating document from template', { templateId: tmplId, accountId: accId });
 		return this.call('Failed to create document from template', () =>
@@ -506,13 +527,19 @@ export class DocumentResource extends BaseResource {
 		templateId: string,
 		signers: ITemplateCostSigner[],
 		accountId?: string,
+		options: IHiddenSignerOptions = {},
 	): Promise<IEstimateCostResponse> {
 		const tmplId = this.requireId(templateId, 'Template ID');
 		const accId = this.accountId(accountId);
 		validateTemplateSigners(signers, { requireIdentity: false });
-		await this.validateCertificateTemplateMethod(tmplId, accId, signers);
+		validateHiddenSigners(options);
+		await this.validateCertificateTemplateMethod(tmplId, accId, signers, options);
 		return this.call('Failed to estimate cost from template', () =>
-			this.http.post(`/accounts/${accId}/templates/${tmplId}/documents/estimate-cost`, { signers }),
+			this.http.post(`/accounts/${accId}/templates/${tmplId}/documents/estimate-cost`, {
+				hide_signers: options.hide_signers,
+				hide_signer_count: options.hide_signer_count,
+				signers,
+			}),
 		);
 	}
 
@@ -593,6 +620,7 @@ export class DocumentResource extends BaseResource {
 		templateId: string,
 		accountId: string,
 		signers: readonly { role_id: string; verification_method?: unknown }[],
+		options: IHiddenSignerOptions,
 	): Promise<void> {
 		if (!signers.some((signer) => signer.verification_method === 'DigitalCertificate')) return;
 		const template = await this.call<ITemplateDetailsResponse>('Failed to fetch template', () =>
@@ -610,10 +638,9 @@ export class DocumentResource extends BaseResource {
 		)
 			? 'collect'
 			: 'virtual';
-		validateDigitalCertificateMethod(
-			method,
-			signers.filter((signer) => !nonSignerRoles.has(signer.role_id)),
-		);
+		const signing = signers.filter((signer) => !nonSignerRoles.has(signer.role_id));
+		validateDigitalCertificateMethod(method, signing);
+		validateHiddenSigners(options, signing);
 	}
 }
 
@@ -709,8 +736,7 @@ function buildUploadForm(
 	metadata: Record<string, unknown> | undefined,
 ): FormData {
 	const form = new FormData();
-	appendFilePart(form, buffer, uploadContentType(fileName)!, fileName);
-	form.append('name', name);
+	appendFilePart(form, buffer, uploadContentType(fileName)!, name);
 	if (metadata) {
 		form.append('metadata', JSON.stringify(metadata));
 	}

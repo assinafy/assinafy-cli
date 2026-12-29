@@ -1,4 +1,4 @@
-import type { InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 import { AssinafyClient } from '../client';
 import type { ICreateEnvelopePayload } from '../envelope-types';
@@ -345,12 +345,10 @@ describe('envelope boundaries', () => {
 		expect(requests[3]?.body).not.toHaveProperty('idempotencyKey');
 	});
 
-	it('rejects null as an envelope ceiling', async () => {
+	it('forwards null ceilings and handoff as unset options', async () => {
 		const { client, requests } = capture();
-		await expect(
-			client.envelopes.create({ ...envelope, max_total_credits: null as never }),
-		).rejects.toBeInstanceOf(ValidationError);
-		expect(requests).toHaveLength(0);
+		await client.envelopes.create({ ...envelope, max_total_credits: null, allow_handoff: null });
+		expect(requests[0]?.body).toMatchObject({ max_total_credits: null, allow_handoff: null });
 	});
 	it.each([-1, NaN, Infinity, '0'])(
 		'rejects invalid credit ceiling %s before any send',
@@ -791,4 +789,191 @@ it('downloads the original by default with a signer code and the certified copy 
 	expect(requests.map((r) => r.url)).toEqual(
 		['certificated', 'original', 'pades'].map((name) => `/documents/doc/download/${name}`),
 	);
+});
+
+describe('hidden signers', () => {
+	const hidden = { hide_signers: true, hide_signer_count: true };
+	const signers = [{ id: 'signer' }];
+	const certificate = [{ id: 'signer', verification_method: 'DigitalCertificate' }];
+	const send = {
+		assignment: (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.assignments.create('doc', { signers: list, ...options }),
+		'assignment estimate': (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.assignments.estimateCost('doc', { signers: list, ...options }),
+		'scheduled assignment': (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.assignments.schedule('doc', { signers: list, ...options, send_at: 1893456000 }),
+		envelope: (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.envelopes.create({
+				name: 'Example',
+				signers: list as { id: string }[],
+				documents: [{ id: 'doc', signer_ids: ['signer'] }],
+				...options,
+			}),
+		template: (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.documents.createFromTemplate(
+				'template',
+				list.map((s) => ({ ...s, role_id: 'role' })),
+				options,
+			),
+		'template estimate': (c: AssinafyClient, options: object, list: object[] = signers) =>
+			c.documents.estimateCostFromTemplate(
+				'template',
+				list.map((s) => ({ ...s, role_id: 'role' })),
+				undefined,
+				options,
+			),
+	};
+
+	it.each(Object.entries(send))('forwards and validates both options on %s', async (_, run) => {
+		const { client, requests } = capture();
+		await run(client, hidden);
+		expect(requests[0]?.body).toMatchObject(hidden);
+		requests.length = 0;
+		for (const invalid of [
+			{ hide_signer_count: true },
+			{ hide_signers: false, hide_signer_count: true },
+			{ hide_signers: 'true' },
+		])
+			await expect(run(client, invalid)).rejects.toBeInstanceOf(ValidationError);
+		await expect(run(client, { hide_signers: true }, certificate)).rejects.toThrow(
+			'hide_signers does not support DigitalCertificate signers',
+		);
+		expect(requests.filter((r) => r.method !== 'get')).toHaveLength(0);
+	});
+
+	it('refuses an invalid combination in the upload workflow before uploading', async () => {
+		const { client, requests } = capture();
+		const source = { buffer: Buffer.from('%PDF-1.7'), fileName: 'example.pdf' };
+		const people = [{ name: 'Example', email: 'signer@example.com' }];
+		await expect(
+			client.uploadAndRequestSignatures({ source, signers: people, hideSignerCount: true }),
+		).rejects.toBeInstanceOf(ValidationError);
+		expect(requests).toHaveLength(0);
+	});
+});
+
+it.each<[string, (c: AssinafyClient, idempotencyKey: string) => Promise<unknown>]>([
+	[
+		'workspace',
+		(c, idempotencyKey) => c.workspaces.create({ name: 'Example' }, { idempotencyKey }),
+	],
+	[
+		'signer',
+		(c, idempotencyKey) =>
+			c.signers.create({ full_name: 'Example', email: null }, undefined, { idempotencyKey }),
+	],
+	['tag', (c, idempotencyKey) => c.tags.create({ name: 'Example' }, undefined, { idempotencyKey })],
+	[
+		'team',
+		(c, idempotencyKey) => c.teams.create({ name: 'Example' }, undefined, { idempotencyKey }),
+	],
+	[
+		'field',
+		(c, idempotencyKey) =>
+			c.fields.create({ name: 'Example', type: 'text' }, undefined, { idempotencyKey }),
+	],
+])('sends the %s creation key only as a header', async (_, run) => {
+	const { client, requests } = capture();
+	await run(client, 'example-key-1');
+	expect(requests).toHaveLength(1);
+	expect(requests[0]?.headers.get('Idempotency-Key')).toBe('example-key-1');
+	expect(JSON.stringify(requests[0]?.body)).not.toContain('example-key-1');
+	await expect(run(client, ' ')).rejects.toBeInstanceOf(ValidationError);
+	expect(requests).toHaveLength(1);
+});
+
+it('accepts null team visibility on creation only', async () => {
+	const { client, requests } = capture();
+	await client.teams.create({ name: 'Example', visibility: null });
+	expect(requests[0]?.body).toEqual({ name: 'Example', visibility: null });
+	await expect(client.teams.update('team', { visibility: null as never })).rejects.toBeInstanceOf(
+		ValidationError,
+	);
+	expect(requests).toHaveLength(1);
+});
+
+it('keeps the upload content type alongside its creation key', async () => {
+	const { client } = capture();
+	const seen: InternalAxiosRequestConfig[] = [];
+	client.getAxiosInstance().defaults.adapter = async (config) => {
+		seen.push(config);
+		const data = { status: 200, data: { id: 'doc', name: 'example.pdf' } };
+		return { config, status: 200, statusText: 'OK', headers: {}, data };
+	};
+	const source = { buffer: Buffer.from('%PDF-1.7'), fileName: 'example.pdf' };
+	await client.documents.upload(source, { idempotencyKey: 'example-key-1' });
+	expect(seen[0]?.headers.get('Idempotency-Key')).toBe('example-key-1');
+	expect(seen[0]?.headers.get('Content-Type')).toContain('multipart/form-data');
+});
+
+it('sends listing sorts, pages and counts, and the link cancellation choice', async () => {
+	const { client, requests } = capture();
+	client.getAxiosInstance().interceptors.response.use((response) => {
+		if (response.config.method === 'get') response.data = { status: 200, data: [] };
+		return response;
+	});
+	await client.signers.list({ sort: '-updated_at' });
+	await client.tags.list({ sort: '-created_at', page: 2, per_page: 50, expand: 'in_use' });
+	await client.documents.listTags('doc', undefined, { expand: 'documents_count' });
+	await client.templates.list({ expand: 'default_document_tags' });
+	await client.webhooks.listDispatches({ sort: '-delivered' });
+	expect(requests.map((r) => r.params)).toEqual([
+		{ sort: '-updated_at' },
+		{ sort: '-created_at', page: 2, 'per-page': 50, expand: 'in_use' },
+		{ expand: 'documents_count' },
+		{ expand: 'default_document_tags' },
+		{ sort: '-delivered' },
+	]);
+	await expect(client.tags.list({ sort: 'color' as never })).rejects.toBeInstanceOf(
+		ValidationError,
+	);
+	requests.length = 0;
+	const change = { email: 'new@example.com', cancel_previous_links: true };
+	await client.signers.update('signer', change);
+	expect(requests[0]?.body).toEqual(change);
+	await expect(
+		client.signers.update('signer', { cancel_previous_links: 'yes' as never }),
+	).rejects.toBeInstanceOf(ValidationError);
+});
+
+it('sends keyed signer creation to the API and reuses the contact behind a duplicate email', async () => {
+	const methods: string[] = [];
+	const contact = { id: 'existing', full_name: 'Example', email: 'signer@example.com' };
+	const { client } = capture();
+	client.getAxiosInstance().defaults.adapter = async (config) => {
+		methods.push(config.method ?? '');
+		const base = { config, statusText: '', headers: {} };
+		if (config.method === 'get')
+			return { ...base, status: 200, data: { status: 200, data: [contact] } };
+		const response = {
+			...base,
+			status: 400,
+			data: { status: 400, message: 'Duplicate', data: null },
+		};
+		throw new AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, null, response);
+	};
+	const payload = { full_name: 'Example', email: 'signer@example.com' };
+	await expect(
+		client.signers.create(payload, undefined, { idempotencyKey: 'example-key' }),
+	).resolves.toEqual(contact);
+	expect(methods).toEqual(['post', 'get']);
+	await client.signers.create(payload);
+	expect(methods).toEqual(['post', 'get', 'get']);
+});
+
+it('estimates collect without entries but still requires them to create', async () => {
+	const { client, requests } = capture();
+	const payload = { method: 'collect' as const, signers: [{ id: 'signer' }] };
+	await client.assignments.estimateCost('doc', payload);
+	expect(requests[0]?.body).toEqual(payload);
+	await expect(client.assignments.create('doc', payload)).rejects.toBeInstanceOf(ValidationError);
+	expect(requests).toHaveLength(1);
+});
+
+it('forwards an empty template team as workspace-wide', async () => {
+	const { client, requests } = capture();
+	await client.documents.createFromTemplate('template', [{ role_id: 'role', id: 'signer' }], {
+		team_id: '',
+	});
+	expect(requests.at(-1)?.body).toMatchObject({ team_id: '' });
 });

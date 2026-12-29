@@ -8,7 +8,12 @@ import { requireDocumentArtifactName } from '../api/utils';
 import { requireAccountId } from '../lib/client';
 import { saveDownload } from '../lib/files';
 import { parseJsonObject } from '../lib/json';
-import { addDownloadOptions, addPaginationOptions, addSortableListOptions } from '../lib/options';
+import {
+	addDownloadOptions,
+	addPaginationOptions,
+	addSortableListOptions,
+	idempotencyKeyOption,
+} from '../lib/options';
 import { printData } from '../lib/output';
 import { listParams } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
@@ -51,10 +56,9 @@ for (const action of ['create', 'estimate-cost'] as const) {
 		)
 		.requiredOption(
 			'--data <json>',
-			'Envelope JSON: name, signers, documents, optional allow_handoff, require_signature_image, reminder and max_total_credits',
+			'Envelope JSON: name, signers, documents, optional allow_handoff, hide_signers, hide_signer_count, require_signature_image, reminder and max_total_credits',
 		);
-	if (action === 'create')
-		cmd.option('--idempotency-key <key>', 'Creation key for recovering a lost response');
+	if (action === 'create') cmd.addOption(idempotencyKeyOption());
 	envelopesCommand.addCommand(
 		cmd.action(async (opts: { data: string; idempotencyKey?: string }, command) => {
 			await runWithClient(command, async ({ client, config }) => {

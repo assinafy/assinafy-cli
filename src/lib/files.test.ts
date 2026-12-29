@@ -1,4 +1,13 @@
-import { chmodSync, fchmodSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+	chmodSync,
+	fchmodSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -65,6 +74,16 @@ describe('writeBinary', () => {
 
 		expect(() => writeBinary(output, Buffer.from('second'))).toThrow(/--force/);
 		expect(readFileSync(output, 'utf8')).toBe('first');
+	});
+
+	it.skipIf(process.platform === 'win32')('never writes through a symbolic link', () => {
+		tempDir = mkdtempSync(path.join(os.tmpdir(), 'assinafy-files-'));
+		const target = path.join(tempDir, 'target.txt');
+		const link = path.join(tempDir, 'copy.pdf');
+		writeFileSync(target, 'keep');
+		symlinkSync(target, link);
+		expect(() => writeBinary(link, Buffer.from('new'), { force: true })).toThrow(/symbolic link/);
+		expect(readFileSync(target, 'utf8')).toBe('keep');
 	});
 
 	it('overwrites only when force is explicit', () => {

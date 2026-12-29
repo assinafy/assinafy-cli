@@ -303,18 +303,19 @@ describe('DocumentResource', () => {
 		await expect(docs.sendToken('doc1', 'signer@example.com')).resolves.toEqual(data);
 	});
 
-	it('keeps the document display name separate from the source PDF file name', async () => {
+	it('names the document through the file part', async () => {
 		const calls: CapturedCall[] = [];
 		const docs = new DocumentResource(mockHttp(calls), 'acc');
-		await docs.upload(
-			{ buffer: Buffer.from('%PDF-1.7'), fileName: 'contract.pdf' },
-			{ name: 'Contract', teamId: 'legal' },
-		);
+		const source = { buffer: Buffer.from('%PDF-1.7'), fileName: 'contract.pdf' };
+		await docs.upload(source, { name: 'Contract 1/2026', teamId: 'legal' });
 
 		const form = calls[0]?.body as FormData;
+		const file = form.get('file') as File;
 		expect(form.get('team_id')).toBe('legal');
-		expect(form.get('name')).toBe('Contract');
-		expect((form.get('file') as Blob & { name: string }).name).toBe('contract.pdf');
+		expect(file.name).toBe('Contract 1-2026');
+		expect(file.type).toBe('application/pdf');
+		await expect(docs.upload(source, { name: ' ' })).rejects.toThrow(ValidationError);
+		expect(calls).toHaveLength(1);
 	});
 
 	it('lists documents with documented query keys', async () => {

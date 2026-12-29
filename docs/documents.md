@@ -23,7 +23,7 @@ Commands:
   activities [options] <id>                      Show one page of the activity log for a document
   cancel [options] <id>                          Cancel an open document while retaining its files and history
   delete|rm [options] <id>                       Delete a document
-  tags <id>                                      List the tags attached to a document
+  tags [options] <id>                            List the tags attached to a document
   tags-set <id> [tags...]                        Replace a document tag set by name
   tags-add <id> <tags...>                        Attach additional tag names without removing existing ones
   tags-remove <id> <tagId>                       Detach a single tag from a document
@@ -50,14 +50,16 @@ Usage: assinafy documents upload [options] <file>
 Upload a PDF, DOC, DOCX or ODT file to the workspace
 
 Arguments:
-  file               Path to the file; Word and ODT are converted to PDF
+  file                     Path to the file; Word and ODT are converted to PDF
 
 Options:
-  --name <name>      Override the document name (defaults to the file name)
-  --team-id <id>     File the upload under this team
-  --metadata <json>  JSON object of metadata to attach
-  --wait             Wait until the document finishes processing
-  -h, --help         display help for command
+  --name <name>            Override the document name (defaults to the file
+                           name)
+  --team-id <id>           File the upload under this team
+  --metadata <json>        JSON object of metadata to attach
+  --idempotency-key <key>  Creation key for recovering a lost response
+  --wait                   Wait until the document finishes processing
+  -h, --help               display help for command
 ```
 
 ### `assinafy documents set-team`
@@ -268,10 +270,12 @@ Usage: assinafy documents tags [options] <id>
 List the tags attached to a document
 
 Arguments:
-  id          Document ID
+  id              Document ID
 
 Options:
-  -h, --help  display help for command
+  --expand <csv>  Counts to include: in_use, documents_count, templates_count,
+                  default_for_templates_count
+  -h, --help      display help for command
 ```
 
 ### `assinafy documents tags-set`
@@ -330,6 +334,9 @@ Arguments:
   templateId                    Template ID
 
 Options:
+  --hide-signers                Hide the signers from each other (paid plans)
+  --hide-signer-count           Also hide how many signers there are; needs
+                                --hide-signers
   --team-id <id>                File the new document under this team
   --idempotency-key <key>       Creation key for recovering a lost response
   --max-total-credits <amount>  Reject creation if its credit cost exceeds this
@@ -353,11 +360,14 @@ Usage: assinafy documents estimate-template-cost [options] <templateId>
 Estimate the credit cost of creating a document from a template
 
 Arguments:
-  templateId        Template ID
+  templateId           Template ID
 
 Options:
-  --signers <json>  JSON array of signers
-  -h, --help        display help for command
+  --hide-signers       Hide the signers from each other (paid plans)
+  --hide-signer-count  Also hide how many signers there are; needs
+                       --hide-signers
+  --signers <json>     JSON array of signers
+  -h, --help           display help for command
 ```
 
 ### `assinafy documents verify`

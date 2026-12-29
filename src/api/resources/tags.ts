@@ -1,6 +1,19 @@
 import { ValidationError } from '../errors.js';
-import type { ICreateTagPayload, IDeleteTagResponse, ITag, IUpdateTagPayload } from '../types.js';
-import { cleanParams, stripEmpty, validateOptionalBoolean } from '../utils.js';
+import type {
+	ICreateTagPayload,
+	ICreationOptions,
+	IDeleteTagResponse,
+	ITag,
+	ITagListParams,
+	IUpdateTagPayload,
+} from '../types.js';
+import {
+	cleanParams,
+	idempotencyHeaders,
+	requireSort,
+	stripEmpty,
+	validateOptionalBoolean,
+} from '../utils.js';
 import { BaseResource } from './base.js';
 
 export function validateTagName(name: string): void {
@@ -22,22 +35,35 @@ export function validateTagName(name: string): void {
  * `replaceTags`, `addTags`, `detachTag`).
  */
 export class TagResource extends BaseResource {
-	/** List the workspace's tags, ordered alphabetically. Optional case-insensitive `search`. */
-	async list(params: { search?: string } = {}, accountId?: string): Promise<ITag[]> {
+	/** Fetch one page of the workspace's tags: 20 by default, at most 50, ordered by name. */
+	async list(params: ITagListParams = {}, accountId?: string): Promise<ITag[]> {
 		const id = this.accountId(accountId);
+		requireSort(params.sort, [
+			'name',
+			'-name',
+			'created_at',
+			'-created_at',
+			'updated_at',
+			'-updated_at',
+		]);
 		return this.call('Failed to list tags', () =>
 			this.http.get(`/accounts/${id}/tags`, {
-				params: cleanParams(params as Record<string, unknown>),
+				params: cleanParams({ ...params }),
 			}),
 		);
 	}
 
 	/** Create a tag. Throws `ApiError` (409) if the name already exists (case-insensitive). */
-	async create(payload: ICreateTagPayload, accountId?: string): Promise<ITag> {
+	async create(
+		payload: ICreateTagPayload,
+		accountId?: string,
+		options: ICreationOptions = {},
+	): Promise<ITag> {
 		validateTagName(payload.name);
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		const id = this.accountId(accountId);
 		return this.call('Failed to create tag', () =>
-			this.http.post(`/accounts/${id}/tags`, stripEmpty({ ...payload })),
+			this.http.post(`/accounts/${id}/tags`, stripEmpty({ ...payload }), { headers }),
 		);
 	}
 

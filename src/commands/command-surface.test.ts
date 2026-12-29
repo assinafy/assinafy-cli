@@ -5,7 +5,9 @@ import { documentsCommand } from './documents';
 import { fieldsCommand } from './fields';
 import { sendCommand } from './send';
 import { signerCommand } from './signer';
+import { signersCommand } from './signers';
 import { tagsCommand } from './tags';
+import { teamsCommand } from './teams';
 import { templatesCommand } from './templates';
 import { usersCommand } from './users';
 import { workspacesCommand } from './workspaces';
@@ -104,6 +106,32 @@ describe('current API command coverage', () => {
 	it('does not expose API-key creation', () => {
 		const apiKeys = authCommand.commands.find((command) => command.name() === 'api-keys');
 		expect(apiKeys?.commands.map((command) => command.name())).toEqual(['get', 'delete']);
+	});
+});
+
+describe('creation and privacy options', () => {
+	it.each([
+		['documents upload', documentsCommand, 'upload'],
+		['documents create-from-template', documentsCommand, 'create-from-template'],
+		['assignments create', assignmentsCommand, 'create'],
+		['fields create', fieldsCommand, 'create'],
+		['signers create', signersCommand, 'create'],
+		['tags create', tagsCommand, 'create'],
+		['teams create', teamsCommand, 'create'],
+		['workspaces create', workspacesCommand, 'create'],
+	] as [string, CommandTree, string][])('%s accepts a creation key', (_, parent, name) => {
+		expect(hasOption(parent, name, '--idempotency-key')).toBe(true);
+	});
+
+	it.each([
+		['send', { commands: [sendCommand] }, 'send'],
+		['assignments create', assignmentsCommand, 'create'],
+		['assignments estimate-cost', assignmentsCommand, 'estimate-cost'],
+		['documents create-from-template', documentsCommand, 'create-from-template'],
+		['documents estimate-template-cost', documentsCommand, 'estimate-template-cost'],
+	] as [string, CommandTree, string][])('%s can hide the signers', (_, parent, name) => {
+		expect(hasOption(parent, name, '--hide-signers')).toBe(true);
+		expect(hasOption(parent, name, '--hide-signer-count')).toBe(true);
 	});
 });
 

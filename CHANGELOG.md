@@ -6,6 +6,33 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-29
+
+### Added
+
+- Hidden signers and signer count for assignments, scheduled sends, templates, envelopes, estimates and `send`.
+- Idempotency key on document uploads and on signer, tag, team, field and workspace creation.
+- `cancel_previous_links` on signer updates, with `signers update --cancel-previous-links`.
+- Field name and requirement overrides in collect entries.
+- Tag pagination, sorting and usage counts, default tags in template lists, and new signer and webhook delivery sorts.
+- Webhook event names for the current event catalog.
+
+### Changed
+
+- Credit ceilings and `allow_handoff` accept null.
+- `IAssignmentItem.signer` is typed as nullable, matching the API.
+
+### Fixed
+
+- The document name given on upload is applied to the document.
+- Signer creation reuses the existing contact when the API reports a duplicate email.
+- Cost estimates for `collect` assignments no longer require entries.
+- An empty `team_id` on template documents and an empty tag `--color` reach the API.
+
+### Security
+
+- `--force` downloads refuse to write through a symbolic link.
+
 ## [2.16.0] - 2026-12-24
 
 ### Added

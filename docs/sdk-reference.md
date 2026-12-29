@@ -88,11 +88,13 @@ const publicClient = new AssinafyClient({ allowUnauthenticated: true });
   expiresAt?: string | number | null;
   requireScrollToEnd?: boolean | null;
   requireSignatureImage?: boolean | null;
-  allowHandoff?: boolean;
+  allowHandoff?: boolean | null;
+  hideSigners?: boolean | null;
+  hideSignerCount?: boolean | null;
   approvers?: IAssignmentApprover[];
   copyReceivers?: string[];
   reminder?: 'daily' | 'weekly' | null;
-  maxTotalCredits?: number;
+  maxTotalCredits?: number | null;
   accountId?: string;
 }
 ```
@@ -139,12 +141,12 @@ try {
 | `activities(documentId, params?)` | [`GET /documents/{documentId}/activities`](./api-reference.md#list-document-activities) | `IDocumentActivity[]` |
 | `cancel(documentId)` | [`PUT /documents/{documentId}/cancel`](./api-reference.md#cancel-document) | `IDocumentDetailsResponse` |
 | `delete(documentId, options?)` | [`DELETE /documents/{documentId}`](./api-reference.md#delete-document); `{ unassignedOnly?: boolean }` maps to the atomic `unassigned_only` guard | `IEmptyResult` (`unknown[]`) |
-| `listTags(documentId, accountId?)` | [`GET /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#list-document-tags) | `ITag[]` |
+| `listTags(documentId, accountId?, { expand? }?)` | [`GET /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#list-document-tags) | `ITag[]` |
 | `replaceTags(documentId, tags, accountId?)` | [`PUT /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#replace-document-tags) | `ITag[]` |
 | `addTags(documentId, tags, accountId?)` | [`POST /accounts/{accountId}/documents/{documentId}/tags`](./api-reference.md#attach-document-tags) | `ITag[]` |
 | `detachTag(documentId, tagId, accountId?)` | [`DELETE /accounts/{accountId}/documents/{documentId}/tags/{tagId}`](./api-reference.md#detach-document-tag) | `IDetachTagResponse` (`{ detached: boolean }`) |
 | `createFromTemplate(templateId, signers, options?, accountId?)` | [`POST /accounts/{accountId}/templates/{templateId}/documents`](./api-reference.md#create-document-from-template) | `IDocumentDetailsResponse` |
-| `estimateCostFromTemplate(templateId, signers, accountId?)` | [`POST /accounts/{accountId}/templates/{templateId}/documents/estimate-cost`](./api-reference.md#estimate-document-from-template-cost) | `IEstimateCostResponse` |
+| `estimateCostFromTemplate(templateId, signers, accountId?, { hide_signers?, hide_signer_count? }?)` | [`POST /accounts/{accountId}/templates/{templateId}/documents/estimate-cost`](./api-reference.md#estimate-document-from-template-cost) | `IEstimateCostResponse` |
 | `verify(hash)` | [`GET /documents/{signatureHash}/verify`](./api-reference.md#verify-a-signed-document) | `IDocumentVerifyResponse` including `certificated_at`, the first recorded certification time or null |
 | `statuses()` | [`GET /documents/statuses`](./api-reference.md#list-document-statuses) | `IDocumentStatusInfo[]` |
 | `getPublic(documentId)` | [`GET /public/documents/{documentId}`](./api-reference.md#view-public-document) | `IPublicDocumentInfo` |
@@ -163,11 +165,14 @@ type DocumentUploadSource =
 
 interface IDocumentUploadOptions {
   teamId?: string | null;
-  name?: string; // display name, independent of the physical .pdf file name
+  name?: string; // defaults to the source file name
   metadata?: Record<string, unknown>;
   accountId?: string;
+  idempotencyKey?: string;
 }
 ```
+
+The API names the document after the uploaded file part, so the SDK sends `name` there and replaces slashes with hyphens. Uploads and `rename` store names as plain ASCII text: `Locação 1/2026` becomes `Locacao 1-2026`. Read `name` from the response.
 
 `getSigningProgress` and `isFullySigned` prefer the assignment summary. When it is absent they count signer records with `completed: true`. No signers gives zero progress. A document with status `certificated` is fully signed even if signer details are absent.
 
@@ -175,7 +180,7 @@ Use `teamId` for uploads and `uploadAndRequestSignatures`, or `team_id` for temp
 
 Uploads must be non-empty PDF, DOC, DOCX or ODT files up to 25 MiB. The API converts Word and OpenDocument files to PDF. `DocumentArtifactName` is `original | certificated | certificate-page | pades | bundle`; `bundle` is ZIP and the other document artifacts are PDF. `download` defaults to `certificated`, or to `original` with `signerAccessCode`; the API refuses other artifacts to signers. `sendToken(documentId, 'signer@example.com')` emails a one-time access token to a signer who has not signed a pending document yet and sends `{ "channel": "email", "recipient": "signer@example.com" }`. Only the `email` channel is accepted; any other channel is rejected locally. The `{ email }` overload sends the same body.
 
-Template document creation sends `{ signers, name?, message?, expires_at?, editor_fields?, tags?, team_id?, max_total_credits?, require_signature_image? }`. Options also accept `idempotencyKey`, sent only in the `Idempotency-Key` header. Each signer is `{ role_id, id?, email?, name?, whatsapp_phone_number?, verification_method?, notification_methods?, step?, embedded?, sign_as? }`; supply an existing ID or an email for creation/reuse (an ID takes precedence); each editor field is `{ field_id, value: string }`. Template cost estimation publishes `{ signers: Array<{ role_id, verification_method?, notification_methods?, sign_as? }> }`. The optional cost-signer `id` and `step` properties remain compatibility extensions for existing integrations. A template with placed signer fields creates a `collect` assignment, so it cannot use a `DigitalCertificate` signer. For certificate-bearing template create and estimate calls, the SDK reads the template details first and rejects placed Signer-role fields with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`.
+Template document creation sends `{ signers, name?, message?, expires_at?, editor_fields?, tags?, team_id?, max_total_credits?, require_signature_image?, hide_signers?, hide_signer_count? }`. Options also accept `idempotencyKey`, sent only in the `Idempotency-Key` header. Each signer is `{ role_id, id?, email?, name?, whatsapp_phone_number?, verification_method?, notification_methods?, step?, embedded?, sign_as? }`; supply an existing ID or an email for creation/reuse (an ID takes precedence); each editor field is `{ field_id, value: string }`. Template cost estimation publishes `{ signers: Array<{ role_id, verification_method?, notification_methods?, sign_as? }> }`. The optional cost-signer `id` and `step` properties remain compatibility extensions for existing integrations. A template with placed signer fields creates a `collect` assignment, so it cannot use a `DigitalCertificate` signer. For certificate-bearing template create and estimate calls, the SDK reads the template details first and rejects placed Signer-role fields with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`.
 
 Document list params are `{ page?, per_page?, status?, method?, tags?, search?, sort?, envelope_id? }`; search params accept the same filters plus `expand: "awaiting_certification"`. `status` accepts several values separated by commas and matches any of them. `tags` takes comma-separated tag IDs and matches documents holding all of them. Supported sort values are `name`, `-name`, `updated_at`, and `-updated_at`.
 
@@ -216,9 +221,11 @@ Complete creation body (optional controls shown):
 ```ts
 interface ICreateEnvelopePayload {
   name: string; // 1–255 characters, no <
-  allow_handoff?: boolean;
+  allow_handoff?: boolean | null;
+  hide_signers?: boolean | null;
+  hide_signer_count?: boolean | null;
   message?: string | null;
-  max_total_credits?: number;
+  max_total_credits?: number | null;
   reminder?: 'daily' | 'weekly' | null;
   signers: Array<{
     id: string;
@@ -507,7 +514,9 @@ Assignment payload:
 
 ```ts
 {
-  allow_handoff?: boolean;
+  allow_handoff?: boolean | null;
+  hide_signers?: boolean | null;
+  hide_signer_count?: boolean | null;
   approvers?: Array<{ id: string; verification_method?: 'Email' | 'Whatsapp' }>;
   method?: 'virtual' | 'collect';
   signers?: Array<string | {
@@ -537,11 +546,15 @@ For assignments, template sends and expiration updates, `expires_at` accepts an 
 
 `copy_receiver_ids` is the current request field. The deprecated `copy_receivers` SDK alias remains accepted and is normalized to that wire key; supplying both is rejected locally. `reminder` accepts `daily`, `weekly`, or null and is set only when creating or scheduling the request. Automatic reminders go only by email, can cost credits, and stop after signing, closure, deadline, delivery failure, the server limit, or the signer's `stopReminders` call. `max_total_credits` is a finite non-negative ceiling; `0` allows only a free request. A higher live price returns `409`/`CreditCeilingExceeded` before creation or charging. The high-level helper calls these options `copyReceivers`, `reminder`, and `maxTotalCredits`; CLI `send` and `assignments create` expose `--copy-receivers`, `--reminder`, and `--max-total-credits`. A null balance means unlimited, not zero. `embedded: true` requires Email or Whatsapp verification and the workspace Embed feature; signing links return `url: null`.
 
+Set `hide_signers: true` so signers cannot see one another. Add `hide_signer_count: true` to hide how many there are; it requires `hide_signers`. Both work on assignments, scheduled sends, template documents and envelopes, and on their estimates. `uploadAndRequestSignatures` takes `hideSigners` and `hideSignerCount`. The CLI flags are `--hide-signers` and `--hide-signer-count` on `send`, `assignments create|estimate-cost` and `documents create-from-template|estimate-template-cost`; envelopes and schedules take the fields in `--data`. A paid plan is required (403 `PlanRestricted`), and `DigitalCertificate` signers are not supported. An assignment response includes each field only when it is true.
+
+In `collect` entries, a field may carry `field_name` and `field_required` to replace the definition's name and requirement for that placement. Assignment items return both values.
+
 Creation options are `{ idempotencyKey? }`, sent only in the `Idempotency-Key` header (CLI `assignments create --idempotency-key`). The case-sensitive key belongs to the document and does not expire. After a lost response, repeat the call with the same key: the API returns the original assignment as it stands now, and sends and charges nothing. While the first request is still running, the API returns 409 `IdempotencyKeyInUse`. An OAuth token needs `documents:read` for the key to take effect. Scheduling does not accept a key. The SDK never retries on its own.
 
 An omitted or empty `notification_methods` array sends an invitation through the verification method’s default channel. With both options omitted, the default is Email. Choose the intended supported channel explicitly before creating an assignment.
 
-`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id`, and the second bypasses signing-order and certificate-step checks for estimates. Virtual requests require signers. For `collect`, supply at least one field. If signers are omitted, creation, scheduling and estimation use one signer per distinct `entries[].fields[].signer_id`. Include explicit signer descriptors to select verification, notifications, capacity or steps. Each listed signer must own a field. A placement looks like `{"page_id":"example_page","fields":[{"signer_id":"example_signer","field_id":"example_field","display_settings":{"top":10,"left":10,"width":250,"height":90,"fontSize":12}}]}`. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step` and accepts `method`, `signers`, `entries`, `approvers` and `allow_handoff`; `estimateCost` skips the create-only step rule and does not send message, expiration, copy receivers, reminders, or a credit ceiling. Assignment lists accept pagination and sort by `created_at` (default), `expires_at` or `id`. Prefix with `-` for descending order. An API key requires the camelCase `accountId` query. An OAuth token identifies the workspace when no ID is configured. Assignment `search` is unsupported and rejected locally.
+`buildAssignmentPayload(payload, options?)` is exported for callers that need the same normalization. It resolves synchronously to the JSON assignment body above; no HTTP call occurs. Options are `{ allowSignersWithoutId?: boolean; skipDigitalCertificateStepValidation?: boolean }`, both false by default. Both support cost estimation: the first accepts signer descriptors without an `id` and `collect` without entries, and the second bypasses signing-order and certificate-step checks for estimates. Virtual requests require signers. To create or schedule a `collect` assignment, supply at least one field. Estimates need `entries` only when signers are omitted or one contact signs in two capacities. If signers are omitted, creation, scheduling and estimation use one signer per distinct `entries[].fields[].signer_id`. Include explicit signer descriptors to select verification, notifications, capacity or steps. Each listed signer must own a field. A placement looks like `{"page_id":"example_page","fields":[{"signer_id":"example_signer","field_id":"example_field","display_settings":{"top":10,"left":10,"width":250,"height":90,"fontSize":12}}]}`. `DigitalCertificate` signers require `method: 'virtual'`: `create` and `estimateCost` reject `collect` before sending a request with `ValidationError.errors.code` set to `digital_certificate_requires_virtual`. `create` also enforces complete contiguous signing steps from 1 when supplied and requires each digital-certificate signer to be alone in its step. The estimate schema has no `step` and accepts `method`, `signers`, `entries`, `approvers` and `allow_handoff`; `estimateCost` skips the create-only step rule and does not send message, expiration, copy receivers, reminders, or a credit ceiling. Assignment lists accept pagination and sort by `created_at` (default), `expires_at` or `id`. Prefix with `-` for descending order. An API key requires the camelCase `accountId` query. An OAuth token identifies the workspace when no ID is configured. Assignment `search` is unsupported and rejected locally.
 
 `estimateResendCost(documentId, assignmentId, signerId)` sends a POST without a body. Its production result is:
 
@@ -613,14 +626,14 @@ Every mutation returns this unwrapped shape (IDs and timestamps shown are synthe
 
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
-| `create(payload, accountId?)` | [`POST /accounts/{accountId}/signers`](./api-reference.md#create-signer) | `ISigner` |
+| `create(payload, accountId?, { idempotencyKey? }?)` | [`POST /accounts/{accountId}/signers`](./api-reference.md#create-signer) | `ISigner` |
 | `get(signerId, accountId?)` | [`GET /accounts/{accountId}/signers/{signerId}`](./api-reference.md#get-signer) | `ISigner` |
 | `list(params?, accountId?)` | [`GET /accounts/{accountId}/signers`](./api-reference.md#list-signers) | `ISignerListResponse` |
 | `update(signerId, payload, accountId?)` | [`PUT /accounts/{accountId}/signers/{signerId}`](./api-reference.md#update-signer) | `ISigner` |
 | `delete(signerId, accountId?)` | [`DELETE /accounts/{accountId}/signers/{signerId}`](./api-reference.md#delete-signer) | `IEmptyResult` (`unknown[]`) |
 | `findByEmail(email, accountId?)` | SDK helper over `list({ search: email })` | `ISigner | null` |
 
-Create payload: `{ full_name: string; email?; whatsapp_phone_number?; government_id?; phone?; cpf?; metadata? }`. Update payload: `{ full_name?; email?; whatsapp_phone_number?; phone?; government_id?; cpf? }`. `government_id` accepts CPF or numeric/alphanumeric CNPJ and is forwarded unchanged for server normalization. `phone`, create-time `cpf`/`metadata`, and update-time `cpf` are compatibility extensions; the `cpf` alias retains its digit-only normalization. New integrations should use the published fields. Creation is idempotent by exact case-insensitive email when email is supplied; full-name-only signers are valid. Existing email matches are reused without updating their government ID; call `update` explicitly when needed. Update `email`, `whatsapp_phone_number` and `government_id` with `null` or `""` to clear them; omitted values stay unchanged. `findByEmail` requests the server maximum of 50 records per page so a capped page cannot end its search early. List params support published `search` and compatible `sort?: 'full_name' | '-full_name'`; ignored sort fields are rejected locally.
+Create payload: `{ full_name: string; email?; whatsapp_phone_number?; government_id?; phone?; cpf?; metadata? }`. Update payload: `{ full_name?; email?; whatsapp_phone_number?; phone?; government_id?; cpf?; cancel_previous_links? }`. `cancel_previous_links: true` invalidates the links already sent to the signer (CLI `signers update --cancel-previous-links`). `government_id` accepts CPF or numeric/alphanumeric CNPJ and is forwarded unchanged for server normalization. `phone`, create-time `cpf`/`metadata`, and update-time `cpf` are compatibility extensions; the `cpf` alias retains its digit-only normalization. New integrations should use the published fields. Creation is idempotent by exact case-insensitive email when email is supplied; full-name-only signers are valid. Existing email matches are reused without updating their government ID; call `update` explicitly when needed. Update `email`, `whatsapp_phone_number` and `government_id` with `null` or `""` to clear them; omitted values stay unchanged. `findByEmail` requests the server maximum of 50 records per page so a capped page cannot end its search early. List params support published `search` and `sort?: 'full_name' | '-full_name' | 'updated_at' | '-updated_at'`; other sort fields are rejected locally.
 
 For signer creation, handoff and nonempty updates, send WhatsApp numbers as strings containing digits. The API normalizes the number. The upload helper checks the contact before uploading the PDF.
 
@@ -896,7 +909,7 @@ assinafy documents download example_document --artifact pades -o signed-pades.pd
 
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
-| `create(payload)` | [`POST /accounts`](./api-reference.md#create-account) | `IWorkspaceResponse` |
+| `create(payload, { idempotencyKey? }?)` | [`POST /accounts`](./api-reference.md#create-account) | `IWorkspaceResponse` |
 | `list()` | [`GET /accounts`](./api-reference.md#list-my-accounts) | `IWorkspaceListResponse` |
 | `get(accountId, params?)` | [`GET /accounts/{accountId}`](./api-reference.md#get-account) | `IWorkspaceResponse` |
 | `getCustomer(accountId)` | [`GET /accounts/{accountId}/customer`](./api-reference.md#get-account-identity), no body | `IAccountIdentity` |
@@ -1039,7 +1052,7 @@ Metadata, discovery, token, and revoke calls remove owner headers. UserInfo uses
 
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
-| `create(payload, accountId?)` | [`POST /accounts/{accountId}/fields`](./api-reference.md#create-field) | `IFieldDefinition` |
+| `create(payload, accountId?, { idempotencyKey? }?)` | [`POST /accounts/{accountId}/fields`](./api-reference.md#create-field) | `IFieldDefinition` |
 | `list(params?, accountId?)` | [`GET /accounts/{accountId}/fields`](./api-reference.md#list-fields) | `IFieldDefinition[]` |
 | `get(fieldId, accountId?)` | [`GET /accounts/{accountId}/fields/{fieldId}`](./api-reference.md#get-field) | `IFieldDefinition` |
 | `update(fieldId, payload, accountId?)` | [`PUT /accounts/{accountId}/fields/{fieldId}`](./api-reference.md#update-field) | `IFieldDefinition` |
@@ -1061,7 +1074,7 @@ All paths below start with `/accounts/{accountId}`. Use the default workspace or
 | SDK method | HTTP operation and input | Result |
 | --- | --- | --- |
 | `list(accountId?)` | `GET /teams` | `ITeam[]` ordered by name |
-| `create(payload, accountId?)` | `POST /teams` with `{ name, visibility? }` | `ITeam` |
+| `create(payload, accountId?, { idempotencyKey? }?)` | `POST /teams` with `{ name, visibility? }` | `ITeam` |
 | `update(teamId, payload, accountId?)` | `PUT /teams/{teamId}` with `{ name?, visibility? }` | `ITeam` |
 | `delete(teamId, options?)` | `DELETE /teams/{teamId}`, options `{ accountId?, teamId? }` | `{ deleted: boolean }` |
 | `move(teamId, destination, accountId?)` | `PUT /teams/{teamId}/move` with `{ team_id: destination }` | `{ documents: number, envelopes: number, templates: number }` |
@@ -1082,10 +1095,12 @@ Tag names must contain 1–64 characters after trimming and collapsing whitespac
 
 | SDK method | HTTP operation | Resolves to |
 | --- | --- | --- |
-| `list({ search? }?, accountId?)` | [`GET /accounts/{accountId}/tags`](./api-reference.md#list-tags) | `ITag[]` |
-| `create({ name, color? }, accountId?)` | [`POST /accounts/{accountId}/tags`](./api-reference.md#create-tag) | `ITag` |
+| `list({ search?, sort?, expand?, page?, per_page? }?, accountId?)` | [`GET /accounts/{accountId}/tags`](./api-reference.md#list-tags) | `ITag[]` |
+| `create({ name, color? }, accountId?, { idempotencyKey? }?)` | [`POST /accounts/{accountId}/tags`](./api-reference.md#create-tag) | `ITag` |
 | `update(tagId, { name?, color? }, accountId?)` | [`PUT /accounts/{accountId}/tags/{tagId}`](./api-reference.md#update-tag) | `ITag`; `color: null` clears it |
 | `delete(tagId, { force?, accountId? }?)` | [`DELETE /accounts/{accountId}/tags/{tagId}`](./api-reference.md#delete-tag) | `IDeleteTagResponse` (`{ deleted: boolean }`) |
+
+`tags.list` returns one page: 20 tags by default, at most 50. Sort by `name`, `created_at` or `updated_at`, with a leading `-` for descending order. `expand` takes a comma-separated list of `in_use`, `documents_count`, `templates_count` and `default_for_templates_count`, and adds those values to each tag. `documents.listTags` accepts the same `expand`. The CLI exposes these as `tags list --sort --expand --page --per-page` and `documents tags --expand`.
 
 ## Templates (`client.templates`)
 
@@ -1134,7 +1149,7 @@ interface ITemplateDetailsResponse {
 
 `downloadPage` returns the raw JPEG response as a Node.js `Buffer`; it does not unwrap JSON.
 
-`templates.list` accepts pagination, `search`, comma-separated `status` values, `tags` (all listed tag IDs) and `sort` by `name` or `updated_at`, optionally prefixed with `-`. The default is `-updated_at`. Use `templates list --status Ready --sort=-updated_at`.
+`templates.list` accepts pagination, `expand: "default_document_tags"`, `search`, comma-separated `status` values, `tags` (all listed tag IDs) and `sort` by `name` or `updated_at`, optionally prefixed with `-`. The default is `-updated_at`. Use `templates list --status Ready --sort=-updated_at`.
 
 `templates set-team <id> --team-id <team>` moves a template. The creator can file it in a team they belong to. Owners can move any template or use `--unfile` (SDK `null`). OAuth requires `templates:write`. All team members can see the template even under sender visibility. Future documents inherit its team. Previously sent documents keep their visibility.
 
@@ -1178,11 +1193,24 @@ const { secret } = endpoint;
 
 When signing is enabled, endpoint creation returns `secret` once, including to OAuth applications. Enabling signing on an existing endpoint also returns its new secret once (`IWebhookEndpointUpdateResponse`); list/get responses omit it. OAuth applications can rotate a lost secret with `webhooks:write`. The CLI prints returned secrets in human and JSON output; store that output securely. `webhooks endpoints list --url <url>` and `delete-by-url --url <url> [--yes]` match the exact registered URL, including its query string. Deletion returns 404 if no endpoint matches. Existing endpoint-ID and subscription methods remain supported.
 
-Registration payload: `{ url: string; email: string; events?: string[]; is_active?: boolean }`. When `events` is omitted on `register` or `createEndpoint`, the SDK uses `document_ready`, `document_prepared`, `signer_signed_document`, `signer_rejected_document`, and `document_processing_failed`; pass `[]` deliberately for none. Dispatch filters extend pagination with `{ endpoint_id?, event?, delivered?, from?, to?, sort?: 'created_at' | '-created_at' }`; sort is a compatibility extension. Dispatch records include `endpoint_id`. Dispatch `search` is unsupported and rejected locally. Retrying re-sends only to that entry's endpoint and requires the endpoint to be active. There is no delete-subscription operation; delete a specific endpoint with `deleteEndpoint` or deactivate the oldest with `inactivate`.
+Registration payload: `{ url: string; email: string; events?: string[]; is_active?: boolean }`. When `events` is omitted on `register` or `createEndpoint`, the SDK uses `document_ready`, `document_prepared`, `signer_signed_document`, `signer_rejected_document`, and `document_processing_failed`; pass `[]` deliberately for none. Dispatch filters extend pagination with `{ endpoint_id?, event?, delivered?, from?, to?, sort?: 'created_at' | '-created_at' | 'delivered' | '-delivered' }`. Dispatch records include `endpoint_id`. Dispatch `search` is unsupported and rejected locally. Retrying re-sends only to that entry's endpoint and requires the endpoint to be active. There is no delete-subscription operation; delete a specific endpoint with `deleteEndpoint` or deactivate the oldest with `inactivate`.
 
 Decline operations require a non-empty reason of at most 2,000 Unicode characters. `signers.findByEmail` follows pagination metadata until an exact case-insensitive email match is found or the search is exhausted; when a response carries no pagination metadata a partial page ends the search, and the scan is bounded at 100 pages.
 
 Biometric identity status can be read with OAuth `documents:read`. Evidence downloads and review decisions are unavailable to OAuth applications; use the supported owner credential for those operations. CLI downloads create and replace files with owner-only POSIX permissions (`0600`).
+
+## Idempotent creation
+
+These methods accept `idempotencyKey` and send it only in the `Idempotency-Key` header: `documents.upload`, `documents.createFromTemplate`, `assignments.create`, `envelopes.create`, `signers.create`, `tags.create`, `teams.create`, `fields.create` and `workspaces.create`. The CLI option is `--idempotency-key` on the matching commands.
+
+```ts
+import { randomUUID } from 'node:crypto';
+
+const idempotencyKey = randomUUID(); // Save it with the operation before sending.
+const document = await client.documents.upload({ filePath: './contract.pdf' }, { idempotencyKey });
+```
+
+Repeat the call with the same key after a lost response to receive the original record, whatever the new body says. Use a new key for each new operation. Keys are case-sensitive. A key belongs to the document for assignments, to the workspace for envelopes and to the template for template documents. Elsewhere it belongs to the user, workspace and route. If the created record was deleted, the API returns 404. 409 `IdempotencyKeyInUse` means the first request is still running. An OAuth token needs the resource's `read` scope for the key to take effect. Without a key, `signers.create` first looks for the email and reuses an existing contact. With a key it goes straight to the API, and reuses the existing contact only if the email is taken. The SDK never retries on its own.
 
 ## Responses, pagination, errors, and binary data
 

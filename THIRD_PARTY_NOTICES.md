@@ -2,7 +2,7 @@
 
 The self-contained Assinafy CLI bundle includes the following third-party software. Each section preserves the license notice distributed by that package.
 
-## @clack/core 1.6.0
+## @clack/core 1.6.1
 
 License: MIT
 
@@ -18,7 +18,7 @@ Source: git+https://github.com/bombshell-dev/clack.git
 
     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## @clack/prompts 1.9.0
+## @clack/prompts 1.9.1
 
 License: MIT
 
@@ -469,7 +469,7 @@ Source: github:fabiospampinato/fast-string-width
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
 
-## fast-wrap-ansi 0.2.2
+## fast-wrap-ansi 0.2.4
 
 License: MIT
 
@@ -888,7 +888,7 @@ Source: alexeyraspopov/picocolors
     ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
     OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-## sisteransi 2.0.0
+## sisteransi 2.0.1
 
 License: MIT
 

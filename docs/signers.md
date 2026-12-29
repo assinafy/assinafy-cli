@@ -29,13 +29,14 @@ Usage: assinafy signers create [options]
 Create a signer (reuses an existing one with the same email)
 
 Options:
-  --name <name>         Signer full name
-  --email <email>       Email address
-  --phone <number>      WhatsApp phone number (E.164)
-  --cpf <cpf>           Brazilian tax ID (CPF/CNPJ), sent as government_id
-  --government-id <id>  CPF or numeric/alphanumeric CNPJ
-  --metadata <json>     JSON object of metadata
-  -h, --help            display help for command
+  --name <name>            Signer full name
+  --email <email>          Email address
+  --phone <number>         WhatsApp phone number (E.164)
+  --cpf <cpf>              Brazilian tax ID (CPF/CNPJ), sent as government_id
+  --government-id <id>     CPF or numeric/alphanumeric CNPJ
+  --metadata <json>        JSON object of metadata
+  --idempotency-key <key>  Creation key for recovering a lost response
+  -h, --help               display help for command
 ```
 
 ### `assinafy signers list`
@@ -49,7 +50,8 @@ Options:
   --page <n>        Page number to fetch
   --per-page <n>    Items per page
   --search <query>  Filter by a search query
-  --sort <field>    Sort by full_name (prefix with - for descending)
+  --sort <field>    Sort by full_name or updated_at (prefix with - for
+                    descending)
   -h, --help        display help for command
 ```
 
@@ -75,15 +77,17 @@ Usage: assinafy signers update [options] <id>
 Update a signer
 
 Arguments:
-  id                    Signer ID
+  id                       Signer ID
 
 Options:
-  --name <name>         Signer full name
-  --email <email>       Email address
-  --phone <number>      WhatsApp phone number (E.164)
-  --cpf <cpf>           Brazilian tax ID (CPF/CNPJ), sent as government_id
-  --government-id <id>  CPF or numeric/alphanumeric CNPJ
-  -h, --help            display help for command
+  --name <name>            Signer full name
+  --email <email>          Email address
+  --phone <number>         WhatsApp phone number (E.164)
+  --cpf <cpf>              Brazilian tax ID (CPF/CNPJ), sent as government_id
+  --government-id <id>     CPF or numeric/alphanumeric CNPJ
+  --cancel-previous-links  Stop code-free signing links already sent to the
+                           replaced email or phone
+  -h, --help               display help for command
 ```
 
 ### `assinafy signers delete`

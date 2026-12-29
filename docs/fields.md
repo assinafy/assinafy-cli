@@ -30,15 +30,16 @@ Usage: assinafy fields create [options]
 Create a custom field definition
 
 Options:
-  --type <type>      Field type (see `fields types`)
-  --name <name>      Field name
-  --regex <regex>    Validation regex
-  --required         Require a value
-  --optional         Allow an empty value
-  --choices <json>   JSON array of 2–20 distinct choices
-  --display <style>  Choice presentation (choices: "menu", "radio")
-  --inactive         Create the field inactive
-  -h, --help         display help for command
+  --type <type>            Field type (see `fields types`)
+  --name <name>            Field name
+  --regex <regex>          Validation regex
+  --required               Require a value
+  --optional               Allow an empty value
+  --choices <json>         JSON array of 2–20 distinct choices
+  --display <style>        Choice presentation (choices: "menu", "radio")
+  --inactive               Create the field inactive
+  --idempotency-key <key>  Creation key for recovering a lost response
+  -h, --help               display help for command
 ```
 
 ### `assinafy fields list`

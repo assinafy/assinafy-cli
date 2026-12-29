@@ -71,12 +71,36 @@ export function addDownloadOptions<
 		.option('--force', 'Overwrite the output file if it already exists');
 }
 
-export function addWorkflowOptions<
+/** Key for repeating a creation whose response was lost. */
+export function idempotencyKeyOption() {
+	return new Option('--idempotency-key <key>', 'Creation key for recovering a lost response');
+}
+
+/** Usage counts that tag listings can include. */
+export function tagCountsOption() {
+	return new Option(
+		'--expand <csv>',
+		'Counts to include: in_use, documents_count, templates_count, default_for_templates_count',
+	);
+}
+
+/** Attach the privacy flags shared by assignment, template and send commands. */
+export function addHiddenSignerOptions<
 	Args extends unknown[],
 	Opts extends OptionValues,
 	Globals extends OptionValues,
 >(command: Command<Args, Opts, Globals>) {
 	return command
+		.option('--hide-signers', 'Hide the signers from each other (paid plans)')
+		.option('--hide-signer-count', 'Also hide how many signers there are; needs --hide-signers');
+}
+
+export function addWorkflowOptions<
+	Args extends unknown[],
+	Opts extends OptionValues,
+	Globals extends OptionValues,
+>(command: Command<Args, Opts, Globals>) {
+	return addHiddenSignerOptions(command)
 		.option('--allow-handoff', 'Permit a verified signer to transfer the request once')
 		.option(
 			'--approvers <json>',

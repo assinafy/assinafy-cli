@@ -11,6 +11,7 @@ import type {
 import { ValidationError } from '../errors.js';
 import type {
 	DocumentArtifactName,
+	ICreationOptions,
 	IDocumentActivityListParams,
 	IEmptyResult,
 	IEstimateCostResponse,
@@ -27,6 +28,7 @@ import {
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
+	validateHiddenSigners,
 	validateIds,
 	validateMessage,
 	validateNullableBoolean,
@@ -93,7 +95,7 @@ export class EnvelopeResource extends BaseResource {
 	/** Creates assignments and sends invitations; persist the result before checking delivery. */
 	async create(
 		payload: ICreateEnvelopePayload,
-		options: { accountId?: string; idempotencyKey?: string } = {},
+		options: ICreationOptions & { accountId?: string } = {},
 	): Promise<IDocumentEnvelope> {
 		const id = this.accountId(options.accountId);
 		validateCreate(payload);
@@ -210,7 +212,7 @@ export class EnvelopeResource extends BaseResource {
 	/** Adds a processed document for existing envelope signers and sends updated invitations. */
 	async addDocument(
 		envelopeId: string,
-		payload: IEnvelopeDocumentPayload & { max_total_credits?: number },
+		payload: IEnvelopeDocumentPayload & { max_total_credits?: number | null },
 		accountId?: string,
 	): Promise<IDocumentEnvelope> {
 		const id = this.accountId(accountId);
@@ -287,6 +289,7 @@ function validateCreate(payload: ICreateEnvelopePayload): void {
 		if ('step' in signer) throw new ValidationError('Envelope signers do not accept step');
 		validateSignerOptions(signer);
 	}
+	validateHiddenSigners(payload, payload.signers);
 	if (
 		!Array.isArray(payload.documents) ||
 		!payload.documents.length ||

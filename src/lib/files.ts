@@ -37,7 +37,8 @@ export function writeBinary(
 	try {
 		const descriptor = openSync(
 			resolved,
-			options.force ? constants.O_WRONLY | constants.O_CREAT : 'wx',
+			// O_NOFOLLOW is undefined on Windows, where it counts as zero.
+			options.force ? constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW : 'wx',
 			0o600,
 		);
 		try {
@@ -51,6 +52,9 @@ export function writeBinary(
 	} catch (err) {
 		if (err && typeof err === 'object' && 'code' in err && err.code === 'EEXIST') {
 			throw new CliError(`File "${resolved}" already exists. Pass --force to overwrite it.`);
+		}
+		if (err && typeof err === 'object' && 'code' in err && err.code === 'ELOOP') {
+			throw new CliError(`"${resolved}" is a symbolic link. Choose a regular file path.`);
 		}
 		throw new CliError(
 			`Failed to write file "${resolved}": ${err instanceof Error ? err.message : String(err)}`,

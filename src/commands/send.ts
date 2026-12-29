@@ -98,6 +98,8 @@ export const sendCommand = addWorkflowOptions(new Command('send'))
 				waitForReady: opts.wait,
 				teamId: opts.teamId,
 				allowHandoff: opts.allowHandoff,
+				hideSigners: opts.hideSigners,
+				hideSignerCount: opts.hideSignerCount,
 				approvers: parseApprovers(opts.approvers),
 			};
 			if (opts.message) params.message = opts.message;

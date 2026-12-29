@@ -1,6 +1,7 @@
 import { ValidationError } from '../errors.js';
 import type {
 	ICreateFieldPayload,
+	ICreationOptions,
 	IEmptyResult,
 	IFieldDefinition,
 	IFieldType,
@@ -8,7 +9,7 @@ import type {
 	IFieldValidationResult,
 	IUpdateFieldPayload,
 } from '../types.js';
-import { cleanParams, signerAccessConfig } from '../utils.js';
+import { cleanParams, idempotencyHeaders, signerAccessConfig } from '../utils.js';
 import { BaseResource } from './base.js';
 
 // The certificate renders choices in Windows-1252, including its printable 0x80–0x9F mappings.
@@ -43,13 +44,18 @@ function validateChoices(payload: IUpdateFieldPayload, creating = false) {
 
 export class FieldsResource extends BaseResource {
 	/** Create a field definition. */
-	async create(payload: ICreateFieldPayload, accountId?: string): Promise<IFieldDefinition> {
+	async create(
+		payload: ICreateFieldPayload,
+		accountId?: string,
+		options: ICreationOptions = {},
+	): Promise<IFieldDefinition> {
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		validateChoices(payload, true);
 		if (!payload.type) throw new ValidationError('field type is required');
 		if (!payload.name) throw new ValidationError('field name is required');
 		const id = this.accountId(accountId);
 		return this.call('Failed to create field definition', () =>
-			this.http.post(`/accounts/${id}/fields`, payload),
+			this.http.post(`/accounts/${id}/fields`, payload, { headers }),
 		);
 	}
 

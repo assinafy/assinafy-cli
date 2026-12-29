@@ -1,6 +1,7 @@
 import { Command, Option } from '@commander-js/extra-typings';
 import { CliError } from '../lib/errors';
 import { parseJsonObject, splitList } from '../lib/json';
+import { idempotencyKeyOption } from '../lib/options';
 import { printData } from '../lib/output';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient } from '../lib/run';
@@ -27,10 +28,13 @@ teamsCommand.addCommand(
 		.description('Create a team')
 		.requiredOption('--name <name>', 'Team name (up to 64 characters)')
 		.addOption(visibility())
+		.addOption(idempotencyKeyOption())
 		.action(async (opts, command) => {
 			await runWithClient(command, async ({ client, config }) =>
 				printData(
-					await client.teams.create({ name: opts.name, visibility: opts.visibility }),
+					await client.teams.create({ name: opts.name, visibility: opts.visibility }, undefined, {
+						idempotencyKey: opts.idempotencyKey,
+					}),
 					config,
 				),
 			);

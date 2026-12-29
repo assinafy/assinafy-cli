@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.angry-pisco.stage.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "050091289bedc22e4cd774b6cfbe4124d88e597db52f9be79aa16c2f542f365d",
+  "hash": "59dee05c4c9300ceb112c80e72ede33fa50b1ae50a61708479e0c33e400fe42e",
   "operations": [
     {
       "method": "GET",
@@ -203,11 +203,19 @@
       "hasRequestBody": true
     },
     {
-      "method": "POST",
-      "path": "/v1/authentication/mfa/verify",
-      "tag": "Authentication",
-      "summary": "Complete a two-factor login",
-      "operationId": "9ea9814ff561803efd9f68fe549ef5a5",
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/customer",
+      "tag": "Accounts",
+      "summary": "Get account identity",
+      "operationId": "0d2c19a9017aec8066448852d8eccca3",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/customer",
+      "tag": "Accounts",
+      "summary": "Update account identity",
+      "operationId": "5808665972b9a85d97ab53bd559e0c5f",
       "hasRequestBody": true
     },
     {
@@ -315,6 +323,14 @@
       "hasRequestBody": true
     },
     {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/cancel",
+      "tag": "Documents",
+      "summary": "Cancel document",
+      "operationId": "c793201fa6dbc4e109bbea08894c3ab5",
+      "hasRequestBody": false
+    },
+    {
       "method": "GET",
       "path": "/v1/documents/{documentId}/download/{artifactName}",
       "tag": "Documents",
@@ -328,6 +344,62 @@
       "tag": "Documents",
       "summary": "Verify a signed document",
       "operationId": "1785911435e8ea338aed4c7ecf0b008c",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/team",
+      "tag": "Teams",
+      "summary": "Move a document to a team",
+      "operationId": "a9d65c63ae948e9ad4c5c1d710fadca2",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/document-retention",
+      "tag": "Accounts",
+      "summary": "Get the document retention period",
+      "operationId": "65fc9aecd58cfa13862829269542498f",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/document-retention",
+      "tag": "Accounts",
+      "summary": "Set the document retention period",
+      "operationId": "7ba07009167e7139501cb04fb8e09d09",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/retention",
+      "tag": "Documents",
+      "summary": "Get a document's retention",
+      "operationId": "ed15db9de88aa378b0effa1623f986b2",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/documents/{documentId}/retention/keep",
+      "tag": "Documents",
+      "summary": "Keep a document",
+      "operationId": "7b9f6739631e1513f7ef55046c9476c5",
+      "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/document-retention/hidden",
+      "tag": "Accounts",
+      "summary": "List documents hidden by retention",
+      "operationId": "138fe387d94a986f5e1abf8913892fc1",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/document-retention/hidden/{documentId}/restore",
+      "tag": "Accounts",
+      "summary": "Restore a document hidden by retention",
+      "operationId": "7cb5ca14632b0bf6ec8eda9d776d3ba4",
       "hasRequestBody": false
     },
     {
@@ -531,6 +603,14 @@
       "hasRequestBody": false
     },
     {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/envelopes/{envelopeId}/team",
+      "tag": "Teams",
+      "summary": "Move an envelope to a team",
+      "operationId": "a3a45fc1b74a3d1d9933f0a5951b99cd",
+      "hasRequestBody": true
+    },
+    {
       "method": "GET",
       "path": "/v1/accounts/{accountId}/fields",
       "tag": "Fields",
@@ -593,46 +673,6 @@
       "summary": "List field types",
       "operationId": "f6ac99a60d22a08e8f58568c50d904d8",
       "hasRequestBody": false
-    },
-    {
-      "method": "GET",
-      "path": "/v1/users/self/mfa",
-      "tag": "Authentication",
-      "summary": "List two-factor methods",
-      "operationId": "9147d8d9d2e6bd305d6d574107a6edba",
-      "hasRequestBody": false
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/self/mfa/totp",
-      "tag": "Authentication",
-      "summary": "Start authenticator enrollment",
-      "operationId": "555fe2357f9fc70f9c05fe884a6cd99b",
-      "hasRequestBody": true
-    },
-    {
-      "method": "PUT",
-      "path": "/v1/users/self/mfa/totp/confirm",
-      "tag": "Authentication",
-      "summary": "Confirm authenticator enrollment",
-      "operationId": "777393d6a37829f88147df5345af6175",
-      "hasRequestBody": true
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/self/mfa/recovery-codes",
-      "tag": "Authentication",
-      "summary": "Regenerate recovery codes",
-      "operationId": "cdb12748ba14cede2779c111f1c6e01e",
-      "hasRequestBody": true
-    },
-    {
-      "method": "DELETE",
-      "path": "/v1/users/self/mfa/{customId}",
-      "tag": "Authentication",
-      "summary": "Remove a two-factor method",
-      "operationId": "fec05054a3e21e9ef5b248edcb736873",
-      "hasRequestBody": true
     },
     {
       "method": "GET",
@@ -939,6 +979,22 @@
       "hasRequestBody": false
     },
     {
+      "method": "PUT",
+      "path": "/v1/signers/language",
+      "tag": "Signing",
+      "summary": "Choose the signer's language",
+      "operationId": "45c447728d5ab9525da59627b79fc2b7",
+      "hasRequestBody": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/signers/stop-reminders",
+      "tag": "Signing",
+      "summary": "Stop automatic reminders (signer)",
+      "operationId": "ec03bd6e41a9c530ff8a0bbff522738e",
+      "hasRequestBody": false
+    },
+    {
       "method": "POST",
       "path": "/v1/signature",
       "tag": "Signing",
@@ -995,6 +1051,14 @@
       "hasRequestBody": false
     },
     {
+      "method": "GET",
+      "path": "/v1/signers/downloads/{token}/pades",
+      "tag": "Signing",
+      "summary": "Download the PAdES version from a sent link",
+      "operationId": "38cd9c6ea441567ddef7ee44bb338aac",
+      "hasRequestBody": false
+    },
+    {
       "method": "POST",
       "path": "/v1/signers/downloads/{token}/resend",
       "tag": "Signing",
@@ -1003,19 +1067,43 @@
       "hasRequestBody": false
     },
     {
+      "method": "GET",
+      "path": "/v1/signers/workflow",
+      "tag": "Signing",
+      "summary": "Read the verified participant's role and hand-off scope",
+      "operationId": "104646a0bee1e6a993311ba080f81272",
+      "hasRequestBody": false
+    },
+    {
       "method": "POST",
-      "path": "/v1/authentication/social-login",
-      "tag": "Authentication",
-      "summary": "Social login",
-      "operationId": "63a7589594fbd879ed3c6ff94e730d70",
+      "path": "/v1/signers/handoff",
+      "tag": "Signing",
+      "summary": "Transfer the pending documents to a new recipient",
+      "operationId": "142c675d94b4cf3b92e263d7769a24e8",
       "hasRequestBody": true
     },
     {
       "method": "POST",
-      "path": "/v1/auth/link-social-login",
-      "tag": "Authentication",
-      "summary": "Link social login",
-      "operationId": "5bbe27d54e92cff16e0792930a74403d",
+      "path": "/v1/signers/approve",
+      "tag": "Signing",
+      "summary": "Approve the current document without signing",
+      "operationId": "3a13e5e18235fedf1df60772307057bf",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/documents/{documentId}/signers/{signerId}/replacement",
+      "tag": "Assignments",
+      "summary": "Preview a sender replacement and invitation credits",
+      "operationId": "24a7ef771cc3e628471b16ea2c940201",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/documents/{documentId}/signers/{signerId}/replacement",
+      "tag": "Assignments",
+      "summary": "Replace a pending signer with a selected workspace contact",
+      "operationId": "1e1d9368a6f0559aa4e54faa327b24d9",
       "hasRequestBody": true
     },
     {
@@ -1068,11 +1156,91 @@
     },
     {
       "method": "GET",
+      "path": "/v1/accounts/{accountId}/teams",
+      "tag": "Teams",
+      "summary": "List teams",
+      "operationId": "21989a0c1feca3010bd1ec1cee14df6f",
+      "hasRequestBody": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/teams",
+      "tag": "Teams",
+      "summary": "Create team",
+      "operationId": "c8088402576c93dd3c376ff4398c8c51",
+      "hasRequestBody": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}",
+      "tag": "Teams",
+      "summary": "Update team",
+      "operationId": "731d472a2f89953fc1c7a53792df5edd",
+      "hasRequestBody": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}",
+      "tag": "Teams",
+      "summary": "Delete team",
+      "operationId": "17624ee6a343a53b0f3092f9764fb8d5",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/move",
+      "tag": "Teams",
+      "summary": "Move everything a team holds",
+      "operationId": "f7036e4554cf6da820e303f7566b5811",
+      "hasRequestBody": true
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/members",
+      "tag": "Teams",
+      "summary": "Add team members",
+      "operationId": "caf4caed09a175b99262719199a9c620",
+      "hasRequestBody": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/teams/{teamId}/members/{userId}",
+      "tag": "Teams",
+      "summary": "Remove a team member",
+      "operationId": "9141f0cedf01fb8ca488e5a7a9b791ea",
+      "hasRequestBody": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/members/{userId}/credentials",
+      "tag": "Teams",
+      "summary": "Get a member's credential reach",
+      "operationId": "07c098d88863c016bf2af22338045921",
+      "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/members/{userId}/credentials",
+      "tag": "Teams",
+      "summary": "Set a member's credential reach",
+      "operationId": "ef6e124a41e3e8bdbe9bd6f7812b8ea2",
+      "hasRequestBody": true
+    },
+    {
+      "method": "GET",
       "path": "/v1/accounts/{accountId}/templates",
       "tag": "Templates",
       "summary": "List templates",
       "operationId": "2047ea16e15daf13b32fb3dbe7d16962",
       "hasRequestBody": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/templates/{templateId}/team",
+      "tag": "Teams",
+      "summary": "Move a template to a team",
+      "operationId": "5e624fa0649e15a0198b4fe2337672b0",
+      "hasRequestBody": true
     },
     {
       "method": "POST",
@@ -1096,30 +1264,6 @@
       "tag": "Users",
       "summary": "Get the authenticated user",
       "operationId": "072ee2a4df4601447e3e35ab26f528fa",
-      "hasRequestBody": false
-    },
-    {
-      "method": "GET",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Get API key",
-      "operationId": "cd9aacf93332736955494b6d76520244",
-      "hasRequestBody": false
-    },
-    {
-      "method": "POST",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Create API key",
-      "operationId": "693178f8c4dffa8ee8b2db24eef8b9d5",
-      "hasRequestBody": true
-    },
-    {
-      "method": "DELETE",
-      "path": "/v1/users/api-keys",
-      "tag": "Authentication",
-      "summary": "Delete API key",
-      "operationId": "12fa71cc0dbac4b53a00629fa206d577",
       "hasRequestBody": false
     },
     {

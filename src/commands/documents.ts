@@ -24,15 +24,18 @@ import {
 import {
 	addDocumentFilterOptions,
 	addDownloadOptions,
+	addHiddenSignerOptions,
 	addListOptions,
 	addSortableListOptions,
+	idempotencyKeyOption,
+	tagCountsOption,
 } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { documentListParams, listParams, tableWithFooter } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
 import { withSpinner } from '../lib/spinner';
-import { type Column, renderKeyValue, renderTable } from '../lib/table';
+import { type Column, renderKeyValue, renderTable, renderTagTable } from '../lib/table';
 import { setTeamCommand } from './teams';
 
 const uploadCommand = new Command('upload')
@@ -41,6 +44,7 @@ const uploadCommand = new Command('upload')
 	.option('--name <name>', 'Override the document name (defaults to the file name)')
 	.option('--team-id <id>', 'File the upload under this team')
 	.option('--metadata <json>', 'JSON object of metadata to attach')
+	.addOption(idempotencyKeyOption())
 	.option('--wait', 'Wait until the document finishes processing')
 	.action(async (file, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
@@ -50,6 +54,7 @@ const uploadCommand = new Command('upload')
 			if (opts.teamId !== undefined) uploadOptions.teamId = opts.teamId;
 			if (metadata) uploadOptions.metadata = metadata;
 			if (opts.name) uploadOptions.name = opts.name;
+			uploadOptions.idempotencyKey = opts.idempotencyKey;
 
 			let doc = await withSpinner('Uploading document', config, () =>
 				client.documents.upload({ filePath: file }, uploadOptions),
@@ -331,19 +336,14 @@ const cancelCommand = new Command('cancel')
 const tagsCommand = new Command('tags')
 	.description('List the tags attached to a document')
 	.argument('<id>', 'Document ID')
-	.action(async (id, _opts, command) => {
+	.addOption(tagCountsOption())
+	.action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
 			const tags = await withSpinner('Fetching tags', config, () =>
-				client.documents.listTags(id, accountId),
+				client.documents.listTags(id, accountId, { expand: opts.expand }),
 			);
-			printData(tags, config, (rows) =>
-				renderTable(rows, [
-					{ header: 'ID', value: (r) => r.id },
-					{ header: 'NAME', value: (r) => r.name },
-					{ header: 'COLOR', value: (r) => r.color },
-				]),
-			);
+			printData(tags, config, (rows) => renderTagTable(rows, opts.expand));
 		});
 	});
 
@@ -392,9 +392,9 @@ const tagsRemoveCommand = new Command('tags-remove')
 		});
 	});
 
-const createFromTemplateCommand = new Command('create-from-template')
+const createFromTemplateCommand = addHiddenSignerOptions(new Command('create-from-template'))
 	.option('--team-id <id>', 'File the new document under this team')
-	.option('--idempotency-key <key>', 'Creation key for recovering a lost response')
+	.addOption(idempotencyKeyOption())
 	.option('--max-total-credits <amount>', 'Reject creation if its credit cost exceeds this amount')
 	.option('--require-signature-image', 'Require a stored signature image before signing')
 	.description('Create a document from a template')
@@ -420,6 +420,8 @@ const createFromTemplateCommand = new Command('create-from-template')
 				team_id: opts.teamId,
 				max_total_credits: parseCreditCeiling(opts.maxTotalCredits),
 				require_signature_image: opts.requireSignatureImage,
+				hide_signers: opts.hideSigners,
+				hide_signer_count: opts.hideSignerCount,
 				name: opts.name,
 				message: opts.message,
 				expires_at: opts.expiresAt,
@@ -434,7 +436,7 @@ const createFromTemplateCommand = new Command('create-from-template')
 		});
 	});
 
-const estimateTemplateCostCommand = new Command('estimate-template-cost')
+const estimateTemplateCostCommand = addHiddenSignerOptions(new Command('estimate-template-cost'))
 	.description('Estimate the credit cost of creating a document from a template')
 	.argument('<templateId>', 'Template ID')
 	.requiredOption('--signers <json>', 'JSON array of signers')
@@ -443,7 +445,10 @@ const estimateTemplateCostCommand = new Command('estimate-template-cost')
 			const accountId = requireAccountId(config);
 			const signers = parseJsonArray(opts.signers, '--signers') as ITemplateCostSigner[];
 			const result = await withSpinner('Estimating cost', config, () =>
-				client.documents.estimateCostFromTemplate(templateId, signers, accountId),
+				client.documents.estimateCostFromTemplate(templateId, signers, accountId, {
+					hide_signers: opts.hideSigners,
+					hide_signer_count: opts.hideSignerCount,
+				}),
 			);
 			printData(result, config);
 		});

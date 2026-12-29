@@ -215,6 +215,7 @@ Options:
                                 "User", "Account")
   --primary-color <hex>         Primary brand color
   --secondary-color <hex>       Secondary brand color
+  --idempotency-key <key>       Creation key for recovering a lost response
   -h, --help                    display help for command
 ```
 

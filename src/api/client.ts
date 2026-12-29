@@ -38,6 +38,7 @@ import {
 	validateAutomaticReminder,
 	validateCreditCeiling,
 	validateExpiration,
+	validateHiddenSigners,
 	validateMessage,
 	validateNullableBoolean,
 	validateSignerOptions,
@@ -260,9 +261,13 @@ export class AssinafyClient {
 		expiresAt?: string | number | null;
 		requireScrollToEnd?: boolean | null;
 		requireSignatureImage?: boolean | null;
-		allowHandoff?: boolean;
+		allowHandoff?: boolean | null;
+		/** Hide the signers from each other; paid plans, without DigitalCertificate signers. */
+		hideSigners?: boolean | null;
+		/** Also hide how many signers there are. Requires `hideSigners`. */
+		hideSignerCount?: boolean | null;
 		approvers?: ICreateAssignmentPayload['approvers'];
-		maxTotalCredits?: number;
+		maxTotalCredits?: number | null;
 		copyReceivers?: string[];
 		reminder?: AutomaticReminder | null;
 		accountId?: string;
@@ -309,6 +314,11 @@ export class AssinafyClient {
 			return { reference, payload };
 		});
 		validateSigningSteps(options.signers);
+		const hidden = {
+			hide_signers: options.hideSigners,
+			hide_signer_count: options.hideSignerCount,
+		};
+		validateHiddenSigners(hidden, options.signers);
 
 		this.logger.info('Starting upload + signature workflow', {
 			signerCount: options.signers.length,
@@ -347,6 +357,7 @@ export class AssinafyClient {
 				require_scroll_to_end: options.requireScrollToEnd,
 				require_signature_image: options.requireSignatureImage,
 				allow_handoff: options.allowHandoff,
+				...hidden,
 				approvers: options.approvers,
 			};
 			if (options.message !== undefined) assignmentPayload.message = options.message;

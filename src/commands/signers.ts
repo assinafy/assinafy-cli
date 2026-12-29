@@ -2,7 +2,7 @@ import { Command, Option } from '@commander-js/extra-typings';
 import type { ICreateSignerPayload, IUpdateSignerPayload } from '../api';
 import { requireAccountId } from '../lib/client';
 import { parseJsonObject } from '../lib/json';
-import { addListOptions } from '../lib/options';
+import { addListOptions, idempotencyKeyOption } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { listParams, tableWithFooter } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
@@ -30,6 +30,7 @@ const createCommand = new Command('create')
 		new Option('--government-id <id>', 'CPF or numeric/alphanumeric CNPJ').conflicts('cpf'),
 	)
 	.option('--metadata <json>', 'JSON object of metadata')
+	.addOption(idempotencyKeyOption())
 	.action(async (opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
@@ -41,7 +42,7 @@ const createCommand = new Command('create')
 			const metadata = parseJsonObject(opts.metadata, '--metadata');
 			if (metadata) payload.metadata = metadata;
 			const signer = await withSpinner('Creating signer', config, () =>
-				client.signers.create(payload, accountId),
+				client.signers.create(payload, accountId, { idempotencyKey: opts.idempotencyKey }),
 			);
 			printSuccess(`Signer ${signer.id}`, config);
 			printData(signer, config, (s) =>
@@ -57,7 +58,7 @@ const createCommand = new Command('create')
 
 const listCommand = addListOptions(
 	new Command('list').description('List signers in the workspace'),
-	'Sort by full_name (prefix with - for descending)',
+	'Sort by full_name or updated_at (prefix with - for descending)',
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
@@ -94,10 +95,15 @@ const updateCommand = new Command('update')
 	.addOption(
 		new Option('--government-id <id>', 'CPF or numeric/alphanumeric CNPJ').conflicts('cpf'),
 	)
+	.option(
+		'--cancel-previous-links',
+		'Stop code-free signing links already sent to the replaced email or phone',
+	)
 	.action(async (id, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
 			const payload: IUpdateSignerPayload = {};
+			if (opts.cancelPreviousLinks) payload.cancel_previous_links = true;
 			if (opts.name !== undefined) payload.full_name = opts.name;
 			if (opts.email !== undefined) payload.email = opts.email;
 			if (opts.phone !== undefined) payload.whatsapp_phone_number = opts.phone;

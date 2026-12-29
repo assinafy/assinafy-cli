@@ -862,6 +862,20 @@ const cases: Case[] = [
 	],
 ];
 
+// Working routes the published contract does not list.
+const unlistedOperations = [
+	'DELETE /v1/users/api-keys',
+	'DELETE /v1/users/self/mfa/{customId}',
+	'GET /v1/users/api-keys',
+	'GET /v1/users/self/mfa',
+	'POST /v1/auth/link-social-login',
+	'POST /v1/authentication/mfa/verify',
+	'POST /v1/authentication/social-login',
+	'POST /v1/users/self/mfa/recovery-codes',
+	'POST /v1/users/self/mfa/totp',
+	'PUT /v1/users/self/mfa/totp/confirm',
+];
+
 const operations = ['', '-staging'].flatMap((suffix) => {
 	const manifest = JSON.parse(
 		readFileSync(new URL(`../../docs/api-operations${suffix}.json`, import.meta.url), 'utf8'),
@@ -872,7 +886,9 @@ const operations = ['', '-staging'].flatMap((suffix) => {
 });
 
 it('has a transport case for every supported published operation', () => {
-	expect(cases.map(([operation]) => operation).sort()).toEqual([...new Set(operations)].sort());
+	expect(cases.map(([operation]) => operation).sort()).toEqual(
+		[...new Set([...operations, ...unlistedOperations])].sort(),
+	);
 });
 
 describe('published HTTP contracts', () => {

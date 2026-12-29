@@ -9,6 +9,7 @@ import type {
 	IAssignmentApprover,
 	IDocumentStatsParams,
 	IHandoffPayload,
+	IHiddenSignerOptions,
 	IReplaceSignerPayload,
 	Logger,
 } from './types.js';
@@ -252,8 +253,27 @@ export function validateMessage(value: string | null | undefined): void {
 		throw new ValidationError('message must be text or null');
 }
 
-export function validateWorkflow(allowHandoff?: boolean, approvers?: IAssignmentApprover[]): void {
-	validateOptionalBoolean(allowHandoff, 'allow_handoff');
+/** The count can only be hidden with the names; a certificate signer's single file shows everyone. */
+export function validateHiddenSigners(
+	options: IHiddenSignerOptions,
+	signers: readonly { verification_method?: unknown }[] = [],
+): void {
+	validateNullableBoolean(options.hide_signers, 'hide_signers');
+	validateNullableBoolean(options.hide_signer_count, 'hide_signer_count');
+	if (options.hide_signer_count && !options.hide_signers)
+		throw new ValidationError('hide_signer_count requires hide_signers');
+	if (
+		options.hide_signers &&
+		signers.some((signer) => signer.verification_method === 'DigitalCertificate')
+	)
+		throw new ValidationError('hide_signers does not support DigitalCertificate signers');
+}
+
+export function validateWorkflow(
+	allowHandoff?: boolean | null,
+	approvers?: IAssignmentApprover[],
+): void {
+	validateNullableBoolean(allowHandoff, 'allow_handoff');
 	if (approvers === undefined) return;
 	if (!Array.isArray(approvers)) throw new ValidationError('approvers must be an array');
 	if (!approvers.length) return;
@@ -325,8 +345,8 @@ export function validateSignerOptions(input: {
 }
 
 /** A zero ceiling is meaningful: reject non-finite or negative costs before a send. */
-export function validateCreditCeiling(value: number | undefined): void {
-	if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) {
+export function validateCreditCeiling(value: number | null | undefined): void {
+	if (value != null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) {
 		throw new ValidationError('max_total_credits must be a finite non-negative number');
 	}
 }

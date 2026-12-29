@@ -11,7 +11,7 @@ Options:
   -h, --help                display help for command
 
 Commands:
-  list [options]            List workspace tags (alphabetical)
+  list [options]            List workspace tags, 20 per page by default
   create [options]          Create a tag
   update [options] <id>     Update a tag name and/or color
   delete|rm [options] <id>  Delete a tag
@@ -23,10 +23,16 @@ Commands:
 ```text
 Usage: assinafy tags list [options]
 
-List workspace tags (alphabetical)
+List workspace tags, 20 per page by default
 
 Options:
-  --search <query>  Case-insensitive name filter
+  --page <n>        Page number to fetch
+  --per-page <n>    Items per page
+  --search <query>  Filter by a search query
+  --sort <field>    Sort by name, created_at or updated_at (prefix with - for
+                    descending)
+  --expand <csv>    Counts to include: in_use, documents_count, templates_count,
+                    default_for_templates_count
   -h, --help        display help for command
 ```
 
@@ -38,9 +44,10 @@ Usage: assinafy tags create [options]
 Create a tag
 
 Options:
-  --name <name>  Tag name (unique per workspace)
-  --color <hex>  6-char hex color, with or without leading #
-  -h, --help     display help for command
+  --name <name>            Tag name (unique per workspace)
+  --color <hex>            6-char hex color, with or without leading #
+  --idempotency-key <key>  Creation key for recovering a lost response
+  -h, --help               display help for command
 ```
 
 ### `assinafy tags update`

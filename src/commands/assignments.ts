@@ -10,7 +10,7 @@ import {
 	parseJsonObject,
 	splitList,
 } from '../lib/json';
-import { addSignerRefOptions, addSortableListOptions } from '../lib/options';
+import { addSignerRefOptions, addSortableListOptions, idempotencyKeyOption } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { listParams, tableWithFooter } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
@@ -70,7 +70,7 @@ const createCommand = addSignerRefOptions(
 	.option('--max-total-credits <amount>', 'Reject the send if its credit cost exceeds this amount')
 	.option('--require-scroll-to-end', 'Require signers to scroll to the end before signing')
 	.option('--require-signature-image', 'Require a stored signature image before signing')
-	.option('--idempotency-key <key>', 'Creation key for recovering a lost response')
+	.addOption(idempotencyKeyOption())
 	.option('--expires-at <time>', 'ISO date or timestamp, or Unix seconds', parseExpiration)
 	.option('--copy-receivers <csv>', 'Comma-separated signer IDs to receive a copy of the document')
 	.addOption(
@@ -88,6 +88,8 @@ const createCommand = addSignerRefOptions(
 			const payload: ICreateAssignmentPayload = {
 				method: opts.method,
 				allow_handoff: opts.allowHandoff,
+				hide_signers: opts.hideSigners,
+				hide_signer_count: opts.hideSignerCount,
 				approvers: parseApprovers(opts.approvers),
 				signers: resolveAssignmentSignerRefs(
 					opts.signers,
@@ -135,7 +137,7 @@ const estimateCostCommand = addSignerRefOptions(
 	)
 	.option(
 		'--entries <json>',
-		'JSON array of field placement entries, required for --method collect',
+		'JSON array of field placements; needed only when one contact signs in two capacities',
 	)
 	.action(async (documentId, opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
@@ -143,6 +145,8 @@ const estimateCostCommand = addSignerRefOptions(
 			const payload: ICreateAssignmentPayload = {
 				method,
 				allow_handoff: opts.allowHandoff,
+				hide_signers: opts.hideSigners,
+				hide_signer_count: opts.hideSignerCount,
 				approvers: parseApprovers(opts.approvers),
 				signers: resolveAssignmentSignerRefs(opts.signers, opts.signerIds, method === 'virtual'),
 			};

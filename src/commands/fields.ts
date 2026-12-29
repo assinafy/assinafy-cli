@@ -2,6 +2,7 @@ import { Command, Option } from '@commander-js/extra-typings';
 import type { ICreateFieldPayload, IFieldValidateMultipleEntry, IUpdateFieldPayload } from '../api';
 import { requireAccountId } from '../lib/client';
 import { parseJsonArray } from '../lib/json';
+import { idempotencyKeyOption } from '../lib/options';
 import { printData, printSuccess } from '../lib/output';
 import { confirmDestructive } from '../lib/prompts';
 import { runWithClient, runWithPublicClient } from '../lib/run';
@@ -53,6 +54,7 @@ const createCommand = new Command('create')
 	.addOption(choicesOption())
 	.addOption(displayOption())
 	.option('--inactive', 'Create the field inactive')
+	.addOption(idempotencyKeyOption())
 	.action(async (opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const accountId = requireAccountId(config);
@@ -63,7 +65,7 @@ const createCommand = new Command('create')
 			};
 			if (opts.regex) payload.regex = opts.regex;
 			const field = await withSpinner('Creating field', config, () =>
-				client.fields.create(payload, accountId),
+				client.fields.create(payload, accountId, { idempotencyKey: opts.idempotencyKey }),
 			);
 			printSuccess(`Created field ${field.id}`, config);
 			printData(field, config, (f) => renderKeyValue({ id: f.id, name: f.name, type: f.type }));

@@ -10,6 +10,7 @@ import { AuthenticationResource } from '../api/resources/authentication';
 import { DocumentResource } from '../api/resources/documents';
 import { SignerDocumentsResource } from '../api/resources/signer-documents';
 import { SignerResource } from '../api/resources/signers';
+import { TagResource } from '../api/resources/tags';
 import { WebhookResource } from '../api/resources/webhooks';
 import * as cliClient from '../lib/client';
 import { readConfigFile, writeConfigFile } from '../lib/config';
@@ -23,6 +24,7 @@ import { loginCommand } from './login';
 import { oauthCommand } from './oauth';
 import { signerCommand } from './signer';
 import { signersCommand } from './signers';
+import { tagsCommand } from './tags';
 import { webhooksCommand } from './webhooks';
 
 let directory: string;
@@ -317,6 +319,7 @@ it('forwards government IDs unchanged from signer create and update', async () =
 	expect(create).toHaveBeenCalledWith(
 		{ full_name: 'Example Signer', government_id: 'AB.CDE.FGH/0001-00' },
 		'example-account',
+		{ idempotencyKey: undefined },
 	);
 	await program.parseAsync(
 		['--json', 'signers', 'update', 'signer', '--government-id', 'AB.CDE.FGH/0001-00'],
@@ -327,6 +330,58 @@ it('forwards government IDs unchanged from signer create and update', async () =
 		{ government_id: 'AB.CDE.FGH/0001-00' },
 		'example-account',
 	);
+});
+
+it('passes creation keys, hidden signers, link cancellation and tag listing options to the SDK', async () => {
+	const file = path.join(directory, 'example.pdf');
+	writeFileSync(file, '%PDF-1.7');
+	const upload = vi.spyOn(DocumentResource.prototype, 'upload').mockResolvedValue(uploaded);
+	const assign = vi
+		.spyOn(AssignmentResource.prototype, 'create')
+		.mockResolvedValue({ id: 'assignment' } as never);
+	const update = vi
+		.spyOn(SignerResource.prototype, 'update')
+		.mockResolvedValue({ id: 'signer' } as never);
+	const tags = vi
+		.spyOn(TagResource.prototype, 'list')
+		.mockResolvedValue([
+			{ id: 'tag', name: 'Example', color: null, in_use: true, documents_count: 7 } as never,
+		]);
+	const run = (...args: string[]) =>
+		new Command()
+			.option('--json')
+			.addCommand(documentsCommand)
+			.addCommand(assignmentsCommand)
+			.addCommand(signersCommand)
+			.addCommand(tagsCommand)
+			.parseAsync(args, { from: 'user' });
+
+	await run('--json', 'documents', 'upload', file, '--idempotency-key', 'example-key');
+	expect(upload.mock.calls[0]?.[1]).toMatchObject({ idempotencyKey: 'example-key' });
+	await run(
+		...['--json', 'assignments', 'create', 'doc', '--signer-ids', 'signer'],
+		...['--hide-signers', '--hide-signer-count'],
+	);
+	expect(assign.mock.calls[0]?.[1]).toMatchObject({ hide_signers: true, hide_signer_count: true });
+	await run(
+		...['--json', 'signers', 'update', 'signer', '--email', 'new@example.com'],
+		'--cancel-previous-links',
+	);
+	expect(update.mock.calls[0]?.[1]).toEqual({
+		email: 'new@example.com',
+		cancel_previous_links: true,
+	});
+	await run(
+		...['tags', 'list', '--sort=-updated_at', '--page', '2', '--per-page', '50'],
+		...['--expand', 'in_use,documents_count'],
+	);
+	expect(tags.mock.calls[0]?.[0]).toMatchObject({
+		sort: '-updated_at',
+		page: 2,
+		expand: 'in_use,documents_count',
+	});
+	expect(stdout).toContain('DOCUMENTS');
+	expect(stdout).toContain('7');
 });
 
 it('prints the webhook creation secret in human output and supports exact URL lookup and deletion', async () => {

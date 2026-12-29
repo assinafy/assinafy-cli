@@ -4,7 +4,7 @@ import type { IDocumentStatsParams, IUpdateWorkspacePayload } from '../api';
 import { DOCUMENT_RETENTION_PERIODS } from '../api';
 import { readBinary, saveDownload } from '../lib/files';
 import { parseJsonObject } from '../lib/json';
-import { addDownloadOptions, addPaginationOptions } from '../lib/options';
+import { addDownloadOptions, addPaginationOptions, idempotencyKeyOption } from '../lib/options';
 import { printData, printPaginatedData, printSuccess } from '../lib/output';
 import { listParams } from '../lib/pagination';
 import { confirmDestructive } from '../lib/prompts';
@@ -23,15 +23,19 @@ const createCommand = new Command('create')
 	)
 	.option('--primary-color <hex>', 'Primary brand color')
 	.option('--secondary-color <hex>', 'Secondary brand color')
+	.addOption(idempotencyKeyOption())
 	.action(async (opts, command) => {
 		await runWithClient(command, async ({ client, config }) => {
 			const workspace = await withSpinner('Creating workspace', config, () =>
-				client.workspaces.create({
-					name: opts.name,
-					notification_sender_type: opts.notificationSender,
-					primary_color: opts.primaryColor,
-					secondary_color: opts.secondaryColor,
-				}),
+				client.workspaces.create(
+					{
+						name: opts.name,
+						notification_sender_type: opts.notificationSender,
+						primary_color: opts.primaryColor,
+						secondary_color: opts.secondaryColor,
+					},
+					{ idempotencyKey: opts.idempotencyKey },
+				),
 			);
 			printSuccess(`Created workspace ${workspace.id}`, config);
 			printData(workspace, config, (w) => renderKeyValue({ id: w.id, name: w.name }));

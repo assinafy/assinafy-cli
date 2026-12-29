@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import pc from 'picocolors';
-import type { IDocumentStatsRow } from '../api';
+import type { IDocumentStatsRow, ITag } from '../api';
 import { sanitizeTerminalText } from './terminal';
 
 export interface Column<T> {
@@ -55,6 +55,20 @@ export function renderDocumentStats(rows: IDocumentStatsRow[]): string {
 		{ header: 'VIEWED', value: (row) => row.signature_requests_viewed },
 		{ header: 'COMPLETED', value: (row) => row.signature_requests_completed },
 		{ header: 'CERTIFIED', value: (row) => row.documents_certified },
+	]);
+}
+
+/** Render tags with one extra column per value requested through `--expand`. */
+export function renderTagTable(rows: ITag[], expand = ''): string {
+	const extra = expand.split(',').filter(Boolean) as (keyof ITag)[];
+	return renderTable(rows, [
+		{ header: 'ID', value: (row) => row.id },
+		{ header: 'NAME', value: (row) => row.name },
+		{ header: 'COLOR', value: (row) => row.color },
+		...extra.map((key) => ({
+			header: key.toUpperCase().replaceAll('_', ' '),
+			value: (row: ITag) => row[key],
+		})),
 	]);
 }
 

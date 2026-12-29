@@ -5,6 +5,7 @@ import type {
 	AutomaticReminder,
 	ICollectAssignmentEntry,
 	IDocumentActivity,
+	IHiddenSignerOptions,
 	IPaginationParams,
 	ISigningUrl,
 	SignerCapacity,
@@ -29,13 +30,14 @@ export interface IEnvelopeDocumentPayload {
 	copy_receiver_ids?: string[];
 }
 
-export interface ICreateEnvelopePayload {
+/** Hidden-signer options also apply to documents added later. */
+export interface ICreateEnvelopePayload extends IHiddenSignerOptions {
 	name: string;
-	allow_handoff?: boolean;
+	allow_handoff?: boolean | null;
 	/** Applies to every document, including those added later. */
 	require_signature_image?: boolean | null;
 	message?: string | null;
-	max_total_credits?: number;
+	max_total_credits?: number | null;
 	reminder?: AutomaticReminder | null;
 	signers: IEnvelopeSigner[];
 	documents: IEnvelopeDocumentPayload[];

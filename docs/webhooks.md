@@ -260,7 +260,8 @@ Options:
   --to <unix>              End of time range (unix seconds)
   --page <n>               Page number to fetch
   --per-page <n>           Items per page
-  --sort <field>           Sort by created_at (prefix with - for descending)
+  --sort <field>           Sort by created_at or delivered (prefix with - for
+                           descending)
   -h, --help               display help for command
 ```
 

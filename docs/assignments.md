@@ -55,6 +55,9 @@ Arguments:
   documentId                    Document ID
 
 Options:
+  --hide-signers                Hide the signers from each other (paid plans)
+  --hide-signer-count           Also hide how many signers there are; needs
+                                --hide-signers
   --allow-handoff               Permit a verified signer to transfer the request
                                 once
   --approvers <json>            JSON array of {id, verification_method?}
@@ -90,21 +93,24 @@ Usage: assinafy assignments estimate-cost [options] <documentId>
 Estimate the credit cost of an assignment
 
 Arguments:
-  documentId          Document ID
+  documentId           Document ID
 
 Options:
-  --allow-handoff     Permit a verified signer to transfer the request once
-  --approvers <json>  JSON array of {id, verification_method?} contacts who must
-                      approve before signing
-  --signer-ids <csv>  Comma-separated signer IDs (required for virtual unless
-                      using --signers)
-  --signers <json>    JSON array of signer refs, with verification_method, step,
-                      …
-  --method <method>   virtual or collect (choices: "virtual", "collect",
-                      default: "virtual")
-  --entries <json>    JSON array of field placement entries, required for
-                      --method collect
-  -h, --help          display help for command
+  --hide-signers       Hide the signers from each other (paid plans)
+  --hide-signer-count  Also hide how many signers there are; needs
+                       --hide-signers
+  --allow-handoff      Permit a verified signer to transfer the request once
+  --approvers <json>   JSON array of {id, verification_method?} contacts who
+                       must approve before signing
+  --signer-ids <csv>   Comma-separated signer IDs (required for virtual unless
+                       using --signers)
+  --signers <json>     JSON array of signer refs, with verification_method,
+                       step, …
+  --method <method>    virtual or collect (choices: "virtual", "collect",
+                       default: "virtual")
+  --entries <json>     JSON array of field placements; needed only when one
+                       contact signs in two capacities
+  -h, --help           display help for command
 ```
 
 ### `assinafy assignments reset-expiration`

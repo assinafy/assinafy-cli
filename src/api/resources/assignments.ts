@@ -6,6 +6,7 @@ import type {
 	ICollectAssignmentEntry,
 	ICreateAssignmentPayload,
 	ICreateAssignmentResponse,
+	ICreationOptions,
 	IdentityVerificationImageName,
 	IEmptyResult,
 	IEstimateCostResponse,
@@ -32,6 +33,7 @@ import {
 	validateCreditCeiling,
 	validateDigitalCertificateMethod,
 	validateExpiration,
+	validateHiddenSigners,
 	validateMessage,
 	validateNullableBoolean,
 	validateRecipientChange,
@@ -63,7 +65,7 @@ export function buildAssignmentPayload(
 		throw new ValidationError('method must be virtual or collect');
 	}
 	let signers = extractSignerRefs(payload);
-	if (payload.max_total_credits !== null) validateCreditCeiling(payload.max_total_credits);
+	validateCreditCeiling(payload.max_total_credits);
 	validateAutomaticReminder(payload.reminder);
 	if (payload.copy_receiver_ids !== undefined && payload.copy_receivers !== undefined) {
 		throw new ValidationError('Provide only one of copy_receiver_ids or copy_receivers');
@@ -102,7 +104,8 @@ export function buildAssignmentPayload(
 			);
 	}
 	validateDigitalCertificateMethod(method, normalisedSigners);
-	if (method === 'collect' && !fields.length) {
+	validateHiddenSigners(payload, normalisedSigners);
+	if (method === 'collect' && !fields.length && !options.allowSignersWithoutId) {
 		throw new ValidationError('entries are required for collect assignments');
 	}
 	const contacts = options.allowSignersWithoutId
@@ -122,6 +125,8 @@ export function buildAssignmentPayload(
 			reminder: payload.reminder,
 			require_scroll_to_end: payload.require_scroll_to_end,
 			require_signature_image: payload.require_signature_image,
+			hide_signers: payload.hide_signers,
+			hide_signer_count: payload.hide_signer_count,
 			entries: payload.entries,
 			max_total_credits: payload.max_total_credits,
 		}).filter(([, value]) => value !== undefined),
@@ -354,7 +359,7 @@ export class AssignmentResource extends BaseResource {
 	async create(
 		documentId: string,
 		payload: ICreateAssignmentPayload,
-		options: { idempotencyKey?: string } = {},
+		options: ICreationOptions = {},
 	): Promise<ICreateAssignmentResponse> {
 		const docId = this.requireId(documentId, 'Document ID');
 		const body = buildAssignmentPayload(payload);
@@ -378,8 +383,17 @@ export class AssignmentResource extends BaseResource {
 			allowSignersWithoutId: true,
 			skipDigitalCertificateStepValidation: true,
 		});
-		const { method, signers, entries, allow_handoff, approvers } = body;
-		const estimateBody = stripEmpty({ method, signers, entries, allow_handoff, approvers });
+		const { method, signers, entries, allow_handoff, approvers, hide_signers, hide_signer_count } =
+			body;
+		const estimateBody = stripEmpty({
+			method,
+			signers,
+			entries,
+			allow_handoff,
+			approvers,
+			hide_signers,
+			hide_signer_count,
+		});
 		return this.call('Failed to estimate assignment cost', () =>
 			this.http.post(`/documents/${docId}/assignments/estimate-cost`, estimateBody),
 		);

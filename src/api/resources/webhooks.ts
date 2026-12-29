@@ -247,7 +247,7 @@ export class WebhookResource extends BaseResource {
 	): Promise<PaginatedResult<IWebhookDispatch>> {
 		const id = this.accountId(accountId);
 		if ('search' in params) throw new ValidationError('webhook dispatch search is not supported');
-		requireSort(params.sort, ['created_at', '-created_at']);
+		requireSort(params.sort, ['created_at', '-created_at', 'delivered', '-delivered']);
 		return this.callList<IWebhookDispatch>('Failed to list webhook dispatches', () =>
 			this.http.get(`/accounts/${id}/webhooks`, {
 				params: cleanParams(params as unknown as Record<string, unknown>),

@@ -2,13 +2,21 @@ import { ApiError, ValidationError } from '../errors.js';
 import type {
 	ICreateSignerPayload,
 	ICreateSignerResponse,
+	ICreationOptions,
 	IEmptyResult,
 	ISigner,
 	ISignerListParams,
 	ISignerListResponse,
 	IUpdateSignerPayload,
 } from '../types.js';
-import { cleanParams, requireEmail, requireSort, stripEmpty } from '../utils.js';
+import {
+	cleanParams,
+	idempotencyHeaders,
+	requireEmail,
+	requireSort,
+	stripEmpty,
+	validateNullableBoolean,
+} from '../utils.js';
 import { BaseResource } from './base.js';
 
 function signerPhone(payload: IUpdateSignerPayload) {
@@ -26,9 +34,9 @@ function validatePhone(phone: string | null): void {
 export function validateCreateSignerPayload(payload: ICreateSignerPayload): void {
 	if (typeof payload?.full_name !== 'string' || !payload.full_name.trim())
 		throw new ValidationError('Signer full name is required');
-	if (payload.email !== undefined) requireEmail(payload.email);
+	if (payload.email != null) requireEmail(payload.email);
 	const phone = signerPhone(payload);
-	if (phone !== undefined) validatePhone(phone);
+	if (phone != null) validatePhone(phone);
 }
 
 export class SignerResource extends BaseResource {
@@ -39,11 +47,17 @@ export class SignerResource extends BaseResource {
 	 * idempotent by email: an existing signer with that address is reused instead
 	 * of duplicated.
 	 */
-	async create(payload: ICreateSignerPayload, accountId?: string): Promise<ICreateSignerResponse> {
+	async create(
+		payload: ICreateSignerPayload,
+		accountId?: string,
+		options: ICreationOptions = {},
+	): Promise<ICreateSignerResponse> {
 		const id = this.accountId(accountId);
+		const headers = idempotencyHeaders(options.idempotencyKey);
 		validateCreateSignerPayload(payload);
 
-		if (payload.email) {
+		// A replayed key must reach the API, which answers with the contact it first created.
+		if (payload.email && !headers) {
 			const existing = await this.findByEmail(payload.email, id);
 			if (existing) {
 				this.logger.info('Using existing signer', { signerId: existing.id });
@@ -54,10 +68,10 @@ export class SignerResource extends BaseResource {
 		this.logger.info('Creating signer', { hasEmail: Boolean(payload.email) });
 		try {
 			return await this.call('Failed to create signer', () =>
-				this.http.post(`/accounts/${id}/signers`, normaliseSignerPayload(payload)),
+				this.http.post(`/accounts/${id}/signers`, normaliseSignerPayload(payload), { headers }),
 			);
 		} catch (err) {
-			if (err instanceof ApiError && err.statusCode === 409 && payload.email) {
+			if (err instanceof ApiError && [400, 409].includes(err.statusCode) && payload.email) {
 				const duplicate = await this.findByEmail(payload.email, id);
 				if (duplicate) {
 					this.logger.info('Signer already exists, using existing signer', {
@@ -79,10 +93,10 @@ export class SignerResource extends BaseResource {
 		);
 	}
 
-	/** List signers (`sort` accepts `full_name` / `-full_name`). */
+	/** List signers (`sort` accepts `full_name` or `updated_at`, with `-` for descending). */
 	async list(params: ISignerListParams = {}, accountId?: string): Promise<ISignerListResponse> {
 		const id = this.accountId(accountId);
-		requireSort(params.sort, ['full_name', '-full_name']);
+		requireSort(params.sort, ['full_name', '-full_name', 'updated_at', '-updated_at']);
 		return this.callList<ISigner>('Failed to list signers', () =>
 			this.http.get(`/accounts/${id}/signers`, {
 				params: cleanParams(params as unknown as Record<string, unknown>),
@@ -107,6 +121,7 @@ export class SignerResource extends BaseResource {
 		if (payload.email != null && payload.email !== '') requireEmail(payload.email);
 		const phone = signerPhone(payload);
 		if (phone != null && phone !== '') validatePhone(phone);
+		validateNullableBoolean(payload.cancel_previous_links, 'cancel_previous_links');
 		return this.call('Failed to update signer', () =>
 			this.http.put(`/accounts/${id}/signers/${sid}`, normaliseSignerPayload(payload, true)),
 		);
@@ -167,6 +182,9 @@ function normaliseSignerPayload(
 		const digits = payload.cpf.replace(/\D/g, '');
 		if (digits) normalised.government_id = digits;
 	}
+
+	if ('cancel_previous_links' in payload)
+		normalised.cancel_previous_links = payload.cancel_previous_links;
 
 	if ('metadata' in payload && payload.metadata !== undefined) {
 		normalised.metadata = payload.metadata;

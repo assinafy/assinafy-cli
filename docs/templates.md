@@ -28,6 +28,8 @@ List templates in the workspace
 Options:
   --status <csv>    Comma-separated template statuses
   --tags <csv>      Match all listed tag IDs
+  --expand <field>  Include the tags given to new documents (choices:
+                    "default_document_tags")
   --page <n>        Page number to fetch
   --per-page <n>    Items per page
   --search <query>  Filter by a search query

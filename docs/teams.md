@@ -42,10 +42,11 @@ Usage: assinafy teams create [options]
 Create a team
 
 Options:
-  --name <name>         Team name (up to 64 characters)
-  --visibility <scope>  Who can see team documents besides owners (choices:
-                        "team", "sender")
-  -h, --help            display help for command
+  --name <name>            Team name (up to 64 characters)
+  --visibility <scope>     Who can see team documents besides owners (choices:
+                           "team", "sender")
+  --idempotency-key <key>  Creation key for recovering a lost response
+  -h, --help               display help for command
 ```
 
 ### `assinafy teams update`

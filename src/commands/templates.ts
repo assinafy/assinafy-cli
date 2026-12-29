@@ -1,4 +1,4 @@
-import { Command } from '@commander-js/extra-typings';
+import { Command, Option } from '@commander-js/extra-typings';
 import { requireAccountId } from '../lib/client';
 import { saveDownload } from '../lib/files';
 import { addDownloadOptions, addListOptions } from '../lib/options';
@@ -13,14 +13,19 @@ const listCommand = addListOptions(
 	new Command('list')
 		.description('List templates in the workspace')
 		.option('--status <csv>', 'Comma-separated template statuses')
-		.option('--tags <csv>', 'Match all listed tag IDs'),
+		.option('--tags <csv>', 'Match all listed tag IDs')
+		.addOption(
+			new Option('--expand <field>', 'Include the tags given to new documents').choices([
+				'default_document_tags',
+			] as const),
+		),
 	'Sort by name or updated_at (prefix with - for descending)',
 ).action(async (opts, command) => {
 	await runWithClient(command, async ({ client, config }) => {
 		const accountId = requireAccountId(config);
 		const result = await withSpinner('Fetching templates', config, () =>
 			client.templates.list(
-				{ ...listParams(opts), status: opts.status, tags: opts.tags },
+				{ ...listParams(opts), status: opts.status, tags: opts.tags, expand: opts.expand },
 				accountId,
 			),
 		);

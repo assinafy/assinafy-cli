@@ -11,6 +11,9 @@ Arguments:
   file                          Path to the PDF, DOC, DOCX or ODT file
 
 Options:
+  --hide-signers                Hide the signers from each other (paid plans)
+  --hide-signer-count           Also hide how many signers there are; needs
+                                --hide-signers
   --allow-handoff               Permit a verified signer to transfer the request
                                 once
   --approvers <json>            JSON array of {id, verification_method?}
