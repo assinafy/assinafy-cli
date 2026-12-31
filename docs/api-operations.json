@@ -1,6 +1,6 @@
 {
   "specUrl": "https://api.assinafy.com.br/v1/docs/openapi.json",
-  "hash": "28981a5d45ae81772f2cbf1b4b1dddd5297b290318b7533ed61096c516fd265c",
+  "hash": "a7059b2adeb8977d0d8fcfd00de92e6e1f8035f85cc1d08cb3dc0ea3ae3c3c83",
   "operations": [
     {
       "method": "GET",

@@ -6,6 +6,12 @@ All notable changes to `@assinafy/cli` are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.2] - 2026-12-31
+
+### Fixed
+
+- SDK password changes expose the replacement access token returned by the API.
+
 ## [2.17.1] - 2026-12-29
 
 ### Security

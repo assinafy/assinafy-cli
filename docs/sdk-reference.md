@@ -1005,7 +1005,7 @@ Push reads/writes return all eight booleans. Update accepts a non-empty partial 
 | `login(email, password)` | [`POST /login`](./api-reference.md#login) | `{ email, password }` → `ILoginResponse \| IMfaChallengeResponse` |
 | `socialLogin({ provider, token, has_accepted_terms })` | `POST /authentication/social-login` | Google token → `ILoginResponse` |
 | `linkSocialLogin({ provider, token })` | `POST /auth/link-social-login` | Google token → `IStatusResponse` |
-| `changePassword({ email, password, new_password })` | [`PUT /authentication/change-password`](./api-reference.md#change-password) | `{ email }` |
+| `changePassword({ email, password, new_password })` | [`PUT /authentication/change-password`](./api-reference.md#change-password) | `{ email, access_token }`; existing login sessions end |
 | `requestPasswordReset(email)` | [`PUT /authentication/request-password-reset`](./api-reference.md#request-password-reset) | `{ email }` |
 | `resetPassword({ email, token?, new_password })` | [`PUT /authentication/reset-password`](./api-reference.md#reset-password) | `{ email }` |
 | `getApiKey()` | `GET /users/api-keys` | `IMaskedApiKeyResponse`; 404 means no key |

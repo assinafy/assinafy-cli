@@ -154,12 +154,15 @@ export class AuthenticationResource extends BaseResource {
 		return this.call('Failed to delete API key', () => this.http.delete('/users/api-keys'));
 	}
 
-	/** `PUT /authentication/change-password` — change the authenticated user's password. */
+	/**
+	 * `PUT /authentication/change-password` — change the password and return a new
+	 * access token. Earlier login sessions are revoked by the API.
+	 */
 	async changePassword(payload: {
 		email: string;
 		password: string;
 		new_password: string;
-	}): Promise<{ email: string }> {
+	}): Promise<{ email: string; access_token: string }> {
 		if (!payload.email) throw new ValidationError('email is required');
 		if (!payload.password) throw new ValidationError('password is required');
 		if (!payload.new_password) throw new ValidationError('new_password is required');

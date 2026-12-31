@@ -1615,6 +1615,20 @@ describe('WorkspaceResource', () => {
 });
 
 describe('AuthenticationResource', () => {
+	it('returns the replacement session token after changing a password', async () => {
+		const http = {
+			...mockHttp(),
+			put: async () => ok({ email: 'person@example.com', access_token: 'example-credential' }),
+		} as unknown as AxiosInstance;
+		const result = await new AuthenticationResource(http).changePassword({
+			email: 'person@example.com',
+			password: 'old-secret',
+			new_password: 'new-secret',
+		});
+		expect(result).toEqual({ email: 'person@example.com', access_token: 'example-credential' });
+		expectTypeOf(result).toEqualTypeOf<{ email: string; access_token: string }>();
+	});
+
 	it('exchanges a Google token via social login and rejects other providers', async () => {
 		const calls: CapturedCall[] = [];
 		const auth = new AuthenticationResource(mockHttp(calls));

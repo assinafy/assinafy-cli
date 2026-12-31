@@ -7,7 +7,7 @@ The renderer reuses a generic 400 envelope for several non-400 errors; top-level
 - OpenAPI: 3.1.0
 - API document version: 1.0.0
 - Operations: 175
-- Contract SHA-256: `28981a5d45ae81772f2cbf1b4b1dddd5297b290318b7533ed61096c516fd265c`
+- Contract SHA-256: `a7059b2adeb8977d0d8fcfd00de92e6e1f8035f85cc1d08cb3dc0ea3ae3c3c83`
 
 ## Accounts
 
@@ -260,7 +260,7 @@ By default the request fails with `400` when the workspace has an active paid su
 
 Fields (`application/json`):
 
-- `force` (boolean) — When `true`, cancels any active paid subscription on this workspace and proceeds with deletion immediately. Defaults to `false`.
+- `force` (boolean) — When `true`, cancels any active paid subscription on this workspace and proceeds with deletion immediately. Defaults to `false`. `1`, `0` and the texts `true`, `false`, `yes`, `no`, `on` and `off`, in any letter case, count as such, and an empty value as `false`; any other value answers `400`.
 
 Example:
 
@@ -708,6 +708,16 @@ Remove the account logo image.
 }
 ```
 
+##### 500 — The logo could not be deleted and is still there. Retry later.
+
+```json
+{
+    "status": 500,
+    "message": "An unexpected error occurred.",
+    "data": null
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -724,16 +734,6 @@ Remove the account logo image.
 {
     "status": 403,
     "message": "You are not allowed to perform this action.",
-    "data": null
-}
-```
-
-##### 500 — Unexpected server error.
-
-```json
-{
-    "status": 500,
-    "message": "An unexpected error occurred.",
     "data": null
 }
 ```
@@ -1153,6 +1153,16 @@ Example:
 }
 ```
 
+##### 404 — The requested resource does not exist.
+
+```json
+{
+    "status": 404,
+    "message": "The requested resource was not found.",
+    "data": null
+}
+```
+
 ##### 401 — Missing or invalid credentials.
 
 ```json
@@ -1160,16 +1170,6 @@ Example:
     "status": 401,
     "data": null,
     "message": "Your request was made with invalid credentials."
-}
-```
-
-##### 404 — The workspace does not exist.
-
-```json
-{
-    "status": 404,
-    "message": "Account not found.",
-    "data": null
 }
 ```
 
@@ -3322,7 +3322,7 @@ Example:
 }
 ```
 
-##### 400 — A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space and an emoji as its stored code, about 13 characters), in `errors` naming `name`; nothing is attached.
+##### 400 — `tags` sent as `true` or `false`, or with more than 1,000 names, in `errors` naming `tags`; or a tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space and an emoji as its stored code, about 13 characters), in `errors` naming `name`; nothing is attached.
 
 ```json
 {
@@ -3445,7 +3445,7 @@ Example:
 }
 ```
 
-##### 400 — A tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space and an emoji as its stored code, about 13 characters), in `errors` naming `name`; nothing is attached.
+##### 400 — `tags` sent with more than 1,000 names, in `errors` naming `tags`; or a tag name a new tag can't take (not text, such as a list or an object, or over 64 characters once trimmed, each run of whitespace counted as one space and an emoji as its stored code, about 13 characters), in `errors` naming `name`; nothing is attached.
 
 ```json
 {
@@ -3991,7 +3991,7 @@ Fields (`application/json`):
 - `name` (string or null) — Title for the document. Defaults to the template name.
 - `message` (string or null) — Optional message sent to signers.
 - `expires_at` (string or integer or null) — The assignment's expiration: an ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.
-- `tags` (array) — Tag names to attach to the new document. Names that don't exist are auto-created; one a new tag can't take (over 64 characters once trimmed, each run of whitespace counted as one space) answers `400` with `errors`, before any document is made; the entry names the field `name`. The template's default-document-tags are always applied; values here are merged on top (duplicates removed).
+- `tags` (array) — Tag names to attach to the new document. Names that don't exist are auto-created; one a new tag can't take (over 64 characters once trimmed, each run of whitespace counted as one space) answers `400` with `errors`, before any document is made; the entry names the field `name`. The template's default-document-tags are always applied; values here are merged on top (duplicates removed), and only they count toward the 1,000 names a request takes: more answer `400` with `errors` naming `tags`.
 - `team_id` (string or null) — Files the document under a team you belong to (owners: any team of the workspace); its members see it, as the team is set up. Left out, `null` or an empty string, no team: everyone in the workspace sees it, as before. A template filed under a team files every document sent from it under that team instead, one the sender must belong to (owners: any): leave `team_id` out or name that team; another team answers `400`.
 - `require_signature_image` (boolean or null) — `true`: a signer signs only once they have a signature image, as in **Create assignment**; the assignment is made with it. `false`, `null` or left out, signing as before; anything else answers `400`, before any document is made. A `DigitalCertificate` signer needs none.
 - `hide_signers` (boolean or null) — Paid plans only (`403`, `PlanRestricted`). `true`: the signers are hidden from each other, as in **Create assignment**; the assignment is made with it. Not with a `DigitalCertificate` signer (`400`). `false`, `null` or left out, as before; anything else answers `400`.
@@ -4532,7 +4532,7 @@ Fields (`application/json`):
 - `message` (string) — Text included in the invitation, by e-mail or WhatsApp.
 - `expires_at` (string or integer or null) — An ISO 8601 date-time or date, or a Unix time; `null`, the number `0`, an empty string or left out, no expiration. Must be at least one hour in the future and no later than 2106-02-07T06:28:15Z. A UTC offset in the value is honored (`2026-12-31T23:59:59-03:00` is `2027-01-01T02:59:59Z`); a value without one is read as UTC, and a date alone (`2026-12-31`) means 23:59 UTC that day. A number, or text that is one, is Unix time in seconds; a value that can't be read as a date, an impossible one such as `2030-02-30` included, answers `400`.
 - `copy_receiver_ids` (array) — IDs of the workspace contacts selected to receive a copy of the signed document. A copy recipient without an email address is accepted by ID but receives no copy by email. An empty or unknown ID answers `400`.
-- `reminder` (string or null) — Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification methods include `Email` and who have an e-mail address (an invitation that lists no notification method, as older ones may, counts as `Email`), and are charged as a manual e-mail reminder (one the balance can't pay is skipped, and tried again the next hour). Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when the document closes or its deadline passes, and while the last e-mail of their request bounced for good or was reported as spam (a later e-mail sent, as a manual reminder to a corrected address, lets them go on). Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.
+- `reminder` (string or null) — Automatic reminders by e-mail to each signer who hasn't signed: `daily` or `weekly`, counted from the invitation or the last reminder, manual or automatic, up to 5 per signer. They go out on weekdays from 9h to 18h, São Paulo time, only to signers whose notification methods include `Email` and who have an e-mail address (an invitation that lists no notification method, as older ones may, counts as `Email`), and are charged as a manual e-mail reminder (one the balance can't pay is skipped, and tried again the next hour). Not on the free plan: `403` with code `PlanRestricted`, and a workspace that moves to it sends none. They stop when the signer signs or stops them from the link each one carries (**Stop automatic reminders**), when their identity check is declined or abandoned, when the document closes or its deadline passes, and while the last e-mail of their request bounced for good or was reported as spam (a later e-mail sent, as a manual reminder to a corrected address, lets them go on). Each records `signature_requested` and `signature_reminder_sent`, with the document as the subject. Left out or `null`, none; anything else answers `400`. Set on creation only.
 - `require_scroll_to_end` (boolean or null) — `true`: each signer must scroll the document to its end on the signing page before signing. The page holds its signing action until then and signs with `?scrolled_to_end=true`, its statement that the signer did; every signing route, signing several documents at once and with a digital certificate included, refuses this document's signature without it, with `400` and code `ScrollToEndRequired`. The signer's row of the certificate page reads "O signatário declarou ter percorrido o documento até o fim": the page's statement, not a proof. `false`, `null` or left out, signing as before; anything but a JSON boolean (text such as `"true"` included) answers `400`. Set on creation only; the signing page reads it with `GET /v1/sign?expand=require_scroll_to_end`.
 - `require_signature_image` (boolean or null) — `true`: a signer signs only once they have a signature image (`POST /v1/signature`). Without one, **Sign assignment items** and **Sign multiple documents** refuse this document's signature with `400` and code `SignatureMissing`. An image the signer created for an earlier document counts. It matters for `method: virtual`, which otherwise signs without an image and leaves it out of the certificate page; `collect` always needs one. A `DigitalCertificate` signer draws none and signs as before. `false`, `null` or left out, signing as before; anything else answers `400`. Set on creation only.
 - `hide_signers` (boolean or null) — Paid plans only (`403`, `PlanRestricted`). `true`: the signers are hidden from each other. In the answers a signer's code reads, and in the messages they get, no other signer, approver or copy receiver is named; the number of signers stays, unless `hide_signer_count`. Who sent the document is still named, also when they sign it. Each signer's certified copy shows their own fields, their own signature and their own events, and how many others signed (unless `hide_signer_count`). You, the approvers and the copy receivers get the whole document, and the people who follow it are told who declined, also a signer who is one of them: each message and link gives what its role gets. Not with a `DigitalCertificate` signer (`400`), whose signature stays in the one file every signer adds theirs to. The document's own text is not changed: a name written in it is read by all. The assignment then answers `hide_signers: true`; without it, the key is left out. `false`, `null` or left out, as before; anything else answers `400`. Set on creation only.
@@ -5412,7 +5412,7 @@ Resend the signature-request notification to a signer of the assignment who has 
 }
 ```
 
-##### 400 — The assignment no longer waits for signatures, the document is closed (certificated, declined, cancelled, expired or failed) or its deadline (`expires_at`) has passed, the signer is not part of the assignment, has already signed, or waits for an earlier signing step; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; for a document of an envelope, a reminder through the envelope or any of its documents counts); or the account lacks credits for the reminder.
+##### 400 — The assignment no longer waits for signatures, the document is closed (certificated, declined, cancelled, expired or failed) or its deadline (`expires_at`) has passed, the signer is not part of the assignment, has already signed, waits for an earlier signing step, or had their identity check declined or abandoned (they need a new assignment); the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; for a document of an envelope, a reminder through the envelope or any of its documents counts); or the account lacks credits for the reminder.
 
 ```json
 {
@@ -5487,7 +5487,7 @@ Resend the signature-request notification to a signer of the assignment who has 
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/estimate-resend-cost`
 
-Estimate the cost of resending the signature request to a signer. The response has its own shape (`total`, not `total_credits`), because a reminder uses no document. It does not check whether the reminder would be accepted now: the reminder itself refuses a document past its deadline, or a signer reminded too recently or too often (`400`).
+Estimate the cost of resending the signature request to a signer. The response has its own shape (`total`, not `total_credits`), because a reminder uses no document. It does not check whether the reminder would be accepted now: the reminder itself refuses a document past its deadline, or a signer whose identity check was declined or abandoned, or who was reminded too recently or too often (`400`).
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header) or an OAuth app's token with `documents:write`.
 
@@ -5566,7 +5566,7 @@ Estimate the cost of resending the signature request to a signer. The response h
 
 `PUT /v1/documents/{documentId}/assignments/{assignmentId}/reset-expiration`
 
-Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Of the pending signers, only those invited by e-mail whose turn has come are told, by e-mail. Not allowed once the document is closed. `404` when the document is not found, or the assignment is not found on it.
+Set a new expiration date for an assignment, or remove its expiration by sending `expires_at: null`. Of the pending signers, only those invited by e-mail whose turn has come are told, by e-mail; sending the expiration it already has tells nobody. Not allowed once the document is closed. `404` when the document is not found, or the assignment is not found on it.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header) or an OAuth app's token with `documents:write`.
 
@@ -7195,7 +7195,7 @@ Example:
 
 `PUT /v1/authentication/change-password`
 
-Change the authenticated user's password. The body's `email` must be their own address (any letter case); any other address is refused (`403`), whether or not it has an account, and an `email` that is not text answers `400`.
+Change the authenticated user's password. The body's `email` must be their own address (any letter case); any other address is refused (`403`), whether or not it has an account, and an `email` that is not text answers `400`. Every login session of the user ends, the one that made the request too: it goes on with the `access_token` answered. Assinafy's own apps, the mobile ones, are signed out too. The API key and the other connected apps keep working.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -7226,7 +7226,8 @@ Example:
     "status": 200,
     "message": "",
     "data": {
-        "email": "user10@example.com"
+        "email": "user10@example.com",
+        "access_token": "example_credential"
     }
 }
 ```
@@ -10036,7 +10037,7 @@ Stop allowing an origin to embed the workspace's signing pages. Removing the las
 
 `POST /v1/documents/{documentId}/assignments/{assignmentId}/signers/{signerId}/embed-sessions`
 
-Mint a single-use embed URL for a signer created with `embedded: true`. Load the URL in an iframe on one of the workspace's embed origins within 5 minutes; opening it spends the token, so mint a fresh one each time the signer opens the page. The signer's access code is never returned. Refused with `400` (`embed_not_enabled_for_signer`) for a signer that is not embedded, `409` when the signer already finished (`already_signed`), the document is still being uploaded or processed (`document_not_ready`: retry in a moment), the document can no longer be signed or the signer's step has not started (`document_unavailable`), or the workspace has no embed origin (`embed_origins_missing`), `403` with code `PlanRestricted` when the plan does not include embedded signing, and `429` after 30 sessions for one signer in an hour.
+Mint a single-use embed URL for a signer created with `embedded: true`. Load the URL in an iframe on one of the workspace's embed origins within 5 minutes; opening it spends the token, so mint a fresh one each time the signer opens the page. The signer's access code is never returned. Refused with `400` (`embed_not_enabled_for_signer`) for a signer that is not embedded, `409` when the signer already finished (`already_signed`), the document is still being uploaded or processed (`document_not_ready`: retry in a moment), the document can no longer be signed or the signer's step has not started (`document_unavailable`), or the workspace has no embed origin (`embed_origins_missing`), `403` with code `PlanRestricted` when the plan does not include embedded signing and `403` for a member who is not an owner or organizer, and `429` after 30 sessions for one signer of an assignment in an hour.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header).
 
@@ -10104,12 +10105,12 @@ Mint a single-use embed URL for a signer created with `embedded: true`. Load the
 }
 ```
 
-##### 429 — More than 30 sessions for this signer in the last hour.
+##### 429 — More than 30 sessions for this signer of the assignment in an hour, or too many API requests. Wait the `Retry-After` seconds.
 
 ```json
 {
     "status": 429,
-    "message": "More than 30 sessions for this signer in the last hour.",
+    "message": "More than 30 sessions for this signer of the assignment in an hour, or too many API requests. Wait the `Retry-After` seconds.",
     "data": null
 }
 ```
@@ -10152,7 +10153,7 @@ Called by Assinafy's embed page, not by integrations. Public: the token is the c
 
 Fields (`application/json`):
 
-- `parent_origin` (string) — The origin of the page hosting the iframe, recorded for audit.
+- `parent_origin` (string) — The origin of the page hosting the iframe, as the caller reports it. Kept for audit only: we do not verify it, so it does not prove where the frame was hosted.
 
 Example:
 
@@ -10179,6 +10180,16 @@ Example:
             "https://example.com/example-url-20"
         ]
     }
+}
+```
+
+##### 400 — The request was rejected because of its current state or invalid input.
+
+```json
+{
+    "status": 400,
+    "message": "The request could not be processed.",
+    "data": null
 }
 ```
 
@@ -11351,7 +11362,7 @@ Reminds a signer of the whole envelope at once: one message, the envelope's invi
 }
 ```
 
-##### 400 — The signer has nothing left to sign in the envelope: every document of theirs is signed, closed or past its deadline; the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; a reminder through any document of the envelope counts); or the account lacks credits for the reminder.
+##### 400 — The signer has nothing left to sign in the envelope: every document of theirs is signed, closed or past its deadline; their identity check was declined or abandoned (they need a new signature request); the signer was reminded less than 2 minutes ago, or is being reminded now, or the workspace already reminded them 10 times in the 24 hours since the first of those reminders (one that may have gone out counts; the signer asking for their link again doesn't; a reminder through any document of the envelope counts); or the account lacks credits for the reminder.
 
 ```json
 {
@@ -11436,7 +11447,7 @@ Reminds a signer of the whole envelope at once: one message, the envelope's invi
 
 `POST /v1/accounts/{accountId}/envelopes/{envelopeId}/signers/{signerId}/estimate-resend-cost`
 
-What reminding a signer of the whole envelope would cost, sending and charging nothing. The reminder is one message per notification method for all of the envelope's documents, so it costs what one document's reminder costs, whatever the number of documents, at the workspace's reminder prices: nothing by e-mail and the WhatsApp resend price by WhatsApp, unless its plan prices them otherwise. Answers as a document's reminder estimate. It does not check whether a reminder would be accepted now: the reminder itself refuses a closed envelope (`409`), and a signer with nothing left to sign or one reminded too recently or too often (`400`).
+What reminding a signer of the whole envelope would cost, sending and charging nothing. The reminder is one message per notification method for all of the envelope's documents, so it costs what one document's reminder costs, whatever the number of documents, at the workspace's reminder prices: nothing by e-mail and the WhatsApp resend price by WhatsApp, unless its plan prices them otherwise. Answers as a document's reminder estimate. It does not check whether a reminder would be accepted now: the reminder itself refuses a closed envelope (`409`), and a signer with nothing left to sign, one whose identity check was declined or abandoned or one reminded too recently or too often (`400`).
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header) or an OAuth app's token with `documents:write`.
 
@@ -12186,7 +12197,7 @@ Example:
 }
 ```
 
-##### 400 — A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` that is not text or is over 255 characters, an invalid `regex`, a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
+##### 400 — A body that isn't an object; a standard type (`signature`, `initial`, `signatureDate`); or, in `errors`, `name` or `type` missing (`Required`), an unknown type, a `name` or `regex` that is not text or is over 255 characters, an invalid `regex`, an `is_required` or `is_active` that is neither true nor false (`1`, `true` and `yes` in lower case are read as true; `0`, `false`, `no` and `off` in any case, an empty text and `null` as false), a `choice` without valid `choices`, or a non-null `display` other than `menu` or `radio` on a `choice` (`Invalid`).
 
 ```json
 {
@@ -14965,6 +14976,16 @@ Example:
 }
 ```
 
+##### 409 — The signer was replaced, or their e-mail or WhatsApp number changed, meanwhile: the code no longer counts.
+
+```json
+{
+    "status": 409,
+    "message": "The signing request changed.",
+    "data": null
+}
+```
+
 ##### 429 — Too many wrong codes. Try again once 15 minutes have passed since the first one.
 
 ```json
@@ -15059,7 +15080,7 @@ Example:
 }
 ```
 
-##### 400 — An e-mail or WhatsApp number the signer's methods need is missing, one sent is invalid or not theirs, or the signer's step has not started yet (sequential signing). A newly supplied undeliverable e-mail returns code `InvalidEmail`.
+##### 400 — An e-mail or WhatsApp number the signer's methods need is missing, one sent is invalid or not theirs, another save of the same new e-mail or number is still running (`Error create or update signer. Please try again.`), or the signer's step has not started yet (sequential signing). A newly supplied undeliverable e-mail returns code `InvalidEmail`.
 
 ```json
 {
@@ -16277,7 +16298,7 @@ Example:
 }
 ```
 
-##### 400 — `reason` is missing, blank, longer than 255 characters or holds HTML; the new person's name is missing or invalid; their e-mail or WhatsApp number is missing or invalid, is the signer's own, or belongs to a contact of the workspace; the workspace lacks the credits for the new invitation (`InsufficientCredits`); a user's token or key was sent without an access code; the signer's step has not started yet (sequential signing), their code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`).
+##### 400 — `reason` is missing, blank, longer than 255 characters or holds HTML; the new person's name is missing or invalid; their e-mail or WhatsApp number is missing or invalid, is the signer's own, or belongs to a contact of the workspace; another save of the same e-mail or number is still running (`Error create or update signer. Please try again.`); the workspace lacks the credits for the new invitation (`InsufficientCredits`); a user's token or key was sent without an access code; the signer's step has not started yet (sequential signing), their code or identity check is not done yet (`EmailVerificationRequired`, `WhatsappVerificationRequired`, `IdentityVerificationRequired`), or a digital-certificate signer has not confirmed their data (`SignerDataUnconfirmed`) or accepted the terms (`TermsNotAccepted`).
 
 ```json
 {
@@ -16766,7 +16787,7 @@ Example:
 }
 ```
 
-##### 400 — A field is invalid (with `errors`, e.g. `Full Name cannot be blank.`), `cancel_previous_links` is not `true`, `false` or `null`, or is `true` while the request clears the e-mail or WhatsApp number, or the change would replace an e-mail or WhatsApp number the signer has verified on an active document, or another save of the same e-mail or number is still running (`Error create or update signer. Please try again.`).
+##### 400 — A field is invalid (with `errors`, e.g. `Full Name cannot be blank.`), `cancel_previous_links` is not `true`, `false` or `null`, or is `true` while the request clears the e-mail or WhatsApp number, or the change would replace an e-mail or WhatsApp number the signer has verified on an active document, or another save of the same e-mail or number is still running or the signer verified the one being replaced meanwhile (`Error create or update signer. Please try again.`).
 
 ```json
 {
@@ -17572,7 +17593,7 @@ Update the account's oldest webhook endpoint (creating it if the account has non
 Fields (`application/json`):
 
 - `events` (array, required) — Event type codes to subscribe to (see `GET /v1/webhooks/event-types`).
-- `is_active` (boolean, required) — Whether events should be delivered to the webhook. `1`, `"true"`, `"1"` and `"yes"` also count as `true`.
+- `is_active` (boolean, required) — Whether events should be delivered to the webhook. `1`, `"true"`, `"1"` and `"yes"` also count as `true`; `0`, `"0"`, `"false"`, `"no"` and `"off"` in any case, an empty text and `null` as `false`. A value that is neither, such as `"TRUE"`, `"on"`, `2` or a list, is refused with `400`.
 - `url` (string, required) — The URL that will receive events: `https` for a new or changed URL (a URL stored before keeps working). A host that resolves to a private or reserved address, or a URL another endpoint of the workspace uses, is refused with `400`; one that does not resolve is accepted, but gets no deliveries until it resolves to a public address. Redirects are not followed.
 - `email` (string, required) — Email that receives important webhook-communication notices.
 
@@ -18680,7 +18701,7 @@ Return the secret used to sign deliveries to this endpoint (see **Webhook Payloa
 
 `POST /v1/accounts/{accountId}/webhooks/endpoints/{endpointId}/secret/rotate`
 
-Replace the endpoint's signing secret and return the new one. The old secret stops working immediately, so update your receiver right away; or send `keep_previous: true` to keep it signing deliveries beside the new one for 24 hours (`previous_secret_expires_at`): during that time `webhook-signature` carries both signatures, so your receiver can switch to the new secret without failing verification. Only the secret just replaced is kept: rotating again within those 24 hours stops the one kept before. Two rotations sent at once take effect one after the other, each answering the secret it set. Returns `400` when signing is disabled or `keep_previous` is not a boolean. Requires the `webhooks:write` OAuth scope.
+Replace the endpoint's signing secret and return the new one. The old secret stops working immediately, so update your receiver right away; or send `keep_previous: true` to keep it signing deliveries beside the new one for 24 hours (`previous_secret_expires_at`): during that time `webhook-signature` carries both signatures, so your receiver can switch to the new secret without failing verification. Only the secret just replaced is kept: rotating again within those 24 hours stops the one kept before. Two rotations sent at once take effect one after the other, each answering the secret it set. Returns `400`, and the secret stays, when signing is disabled, `keep_previous` is not a boolean, or the body has anything else in it. Requires the `webhooks:write` OAuth scope.
 
 **Authentication:** Bearer access token (`Authorization: Bearer ...`) or API key (`X-Api-Key` header) or an OAuth app's token with `webhooks:write`.
 
@@ -18720,7 +18741,7 @@ Example:
 }
 ```
 
-##### 400 — Signing is not enabled for this endpoint, or `keep_previous` is not a boolean.
+##### 400 — Signing is not enabled for this endpoint; `keep_previous` is not a boolean; a body that is a text, a number or a boolean, or one with another key (`UnknownField`, in `errors`). An empty list or `null` counts as no body.
 
 ```json
 {
